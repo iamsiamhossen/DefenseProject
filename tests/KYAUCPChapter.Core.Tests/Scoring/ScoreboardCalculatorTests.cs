@@ -63,7 +63,7 @@ public class ScoreboardCalculatorTests
     public void Solve_time_uses_received_time_not_judged_time()
     {
         var registration = RegisterStudent(_contest);
-        var submission = Submission.Create(_contest, _a, registration, null, registration.StudentUserId!.Value, "C++17", "code", At(15));
+        var submission = Submission.Create(_contest, _a, registration, null, registration.StudentUserId!.Value, "cpp17", "code", At(15));
         submission.StartProcessing();
         submission.Complete(Verdict.Accepted, 1, 1, At(90));
 
@@ -89,8 +89,8 @@ public class ScoreboardCalculatorTests
     public void Only_completed_submissions_count()
     {
         var registration = RegisterStudent(_contest);
-        var pending = Submission.Create(_contest, _a, registration, null, registration.StudentUserId!.Value, "C++17", "code", At(5));
-        var cancelled = Submission.Create(_contest, _b, registration, null, registration.StudentUserId!.Value, "C++17", "code", At(6));
+        var pending = Submission.Create(_contest, _a, registration, null, registration.StudentUserId!.Value, "cpp17", "code", At(5));
+        var cancelled = Submission.Create(_contest, _b, registration, null, registration.StudentUserId!.Value, "cpp17", "code", At(6));
         cancelled.Cancel("Excluded", Guid.NewGuid(), At(7));
 
         var row = Assert.Single(ScoreboardCalculator.CalculateFull(_contest, [Entry(registration)], [pending, cancelled]));
@@ -168,7 +168,7 @@ public class ScoreboardCalculatorTests
     public void Public_board_includes_pre_freeze_submission_judged_after_freeze()
     {
         var registration = RegisterStudent(_contest);
-        var submission = Submission.Create(_contest, _a, registration, null, registration.StudentUserId!.Value, "C++17", "code", FreezeAt.AddTicks(-1));
+        var submission = Submission.Create(_contest, _a, registration, null, registration.StudentUserId!.Value, "cpp17", "code", FreezeAt.AddTicks(-1));
         submission.StartProcessing();
         submission.RecordRemoteSubmission("RUN-1");
         submission.Complete(Verdict.Accepted, null, null, FreezeAt.AddMinutes(30));

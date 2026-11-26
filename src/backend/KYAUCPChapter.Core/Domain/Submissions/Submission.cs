@@ -1,3 +1,4 @@
+using System.Text;
 using KYAUCPChapter.Core.Common;
 using KYAUCPChapter.Core.Domain.Contests;
 using KYAUCPChapter.Core.Domain.Registrations;
@@ -7,6 +8,8 @@ namespace KYAUCPChapter.Core.Domain.Submissions;
 
 public sealed class Submission
 {
+    public const int MaxSourceCodeBytes = 64 * 1024;
+
     private Submission(Guid registrationId, Guid problemId, Guid submittedByUserId, string language, string sourceCode, DateTime receivedAt)
     {
         Id = Guid.CreateVersion7();
@@ -87,7 +90,18 @@ public sealed class Submission
             throw new DomainException("Source code is required.");
         }
 
-        return new Submission(registration.Id, problem.Id, submittedByUserId, Guard.Required(language, "Language"), sourceCode, receivedAt);
+        if (Encoding.UTF8.GetByteCount(sourceCode) > MaxSourceCodeBytes)
+        {
+            throw new DomainException("Source code must be at most 64 KB.");
+        }
+
+        var languageId = Guard.Required(language, "Language");
+        if (!SubmissionLanguage.IsSupported(languageId))
+        {
+            throw new DomainException("Choose a supported language.");
+        }
+
+        return new Submission(registration.Id, problem.Id, submittedByUserId, languageId, sourceCode, receivedAt);
     }
 
     public void StartProcessing()

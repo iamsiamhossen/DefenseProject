@@ -1,8 +1,10 @@
 @import "tailwindcss";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/jetbrains-mono";
 
 @theme {
   --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   --color-ground: #eef2f1;
   --color-surface: #ffffff;
@@ -13,6 +15,8 @@
   --color-action-strong: #08524e;
   --color-danger: #b4332e;
   --color-success: #1e7f4f;
+  --color-verdict-limit: #a35f00;
+  --color-verdict-runtime: #6a4aa3;
 
   --color-balloon-a: #c0392b;
   --color-balloon-b: #1f6fb2;

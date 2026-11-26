@@ -17,6 +17,10 @@ public static class DependencyInjection
         services.AddScoped<ContestQueries>();
         services.AddScoped<ProblemManagementService>();
         services.AddScoped<ProblemQueries>();
+        services.AddScoped<ParticipationQueries>();
+        services.AddScoped<ParticipantProblemQueries>();
+        services.AddScoped<SubmissionService>();
+        services.AddScoped<SubmissionQueries>();
         services.AddScoped<AccountService>();
         return services;
     }

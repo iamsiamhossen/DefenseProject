@@ -14,6 +14,10 @@ export function LoadFailure({ error, onRetry, notFoundTitle = "Not found" }: Loa
     return <StatusPage title={notFoundTitle} message="It doesn't exist, or it isn't available to you." />;
   }
 
+  if (error.status === 403) {
+    return <StatusPage title="Not available" message={error.message} />;
+  }
+
   return (
     <Alert tone="error">
       <p>{error.message}</p>

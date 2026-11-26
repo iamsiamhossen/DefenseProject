@@ -61,6 +61,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await _lockConnection.OpenAsync();
         await using (var command = new MySqlCommand("SELECT GET_LOCK(@name, @timeout)", _lockConnection))
         {
+            command.CommandTimeout = LockTimeoutSeconds + 30;
             command.Parameters.AddWithValue("@name", TestDatabaseLockName);
             command.Parameters.AddWithValue("@timeout", LockTimeoutSeconds);
             if (Convert.ToInt32(await command.ExecuteScalarAsync()) != 1)
@@ -75,10 +76,19 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        if (_lockConnection is not null)
+        if (_lockConnection is null)
         {
-            await _lockConnection.DisposeAsync();
+            return;
         }
+
+        await using (var command = new MySqlCommand("SELECT RELEASE_LOCK(@name)", _lockConnection))
+        {
+            command.Parameters.AddWithValue("@name", TestDatabaseLockName);
+            await command.ExecuteScalarAsync();
+        }
+
+        MySqlConnection.ClearPool(_lockConnection);
+        await _lockConnection.DisposeAsync();
     }
 
     private sealed class FixedTimeProvider(DateTime utcNow) : TimeProvider

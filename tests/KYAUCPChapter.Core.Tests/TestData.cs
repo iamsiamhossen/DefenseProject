@@ -48,7 +48,7 @@ internal static class TestData
 
     public static Submission Judged(Contest contest, Problem problem, ContestRegistration registration, DateTime receivedAt, Verdict verdict)
     {
-        var submission = Submission.Create(contest, problem, registration, null, registration.StudentUserId!.Value, "C++17", "int main() {}", receivedAt);
+        var submission = Submission.Create(contest, problem, registration, null, registration.StudentUserId!.Value, "cpp17", "int main() {}", receivedAt);
         submission.StartProcessing();
         submission.Complete(verdict, 15, 1024, receivedAt.AddSeconds(5));
         return submission;

@@ -83,7 +83,7 @@ public class ContestFinalizerTests
     private ScoreboardEntry[] Entries() => [new(_solver.Id, "Solver"), new(_idle.Id, "Idle")];
 
     private Submission Submit() =>
-        Submission.Create(_contest, _contest.Problems.Single(), _solver, null, _solver.StudentUserId!.Value, "C++17", "code", DuringContest);
+        Submission.Create(_contest, _contest.Problems.Single(), _solver, null, _solver.StudentUserId!.Value, "cpp17", "code", DuringContest);
 
     private Submission InStatus(SubmissionStatus status)
     {

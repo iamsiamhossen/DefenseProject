@@ -9,6 +9,7 @@ import { LoadingState } from "../components/LoadingState";
 import { ContestDetailsView } from "../contests/ContestDetailsView";
 import { organizerContestsApi, type OrganizerContest } from "../contests/contestsApi";
 import { ProblemsSection } from "./ProblemsSection";
+import { RegistrationsSection } from "./RegistrationsSection";
 
 export function OrganizerContestPage() {
   const { contestId = "" } = useParams();
@@ -49,6 +50,7 @@ export function OrganizerContestPage() {
         extraDetails={[{ term: "Problems", value: problemCount === 1 ? "1 problem" : `${problemCount} problems` }]}
       />
       <ProblemsSection contestId={contest.id} editable={editable} />
+      {contest.phase !== "Draft" && <RegistrationsSection contest={contest} />}
       {contest.phase === "Draft" && <PublishPanel contestId={contest.id} onPublished={replace} />}
     </section>
   );

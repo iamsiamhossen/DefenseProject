@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using KYAUCPChapter.API.Auth;
 using KYAUCPChapter.API.Errors;
 using KYAUCPChapter.API.Security;
+using KYAUCPChapter.API.Submissions;
 using KYAUCPChapter.Infrastructure;
 using KYAUCPChapter.Infrastructure.Persistence;
 
@@ -11,6 +12,7 @@ builder.Services.AddInfrastructure(
     builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' is not configured."));
 builder.Services.AddApiSecurity(builder.Configuration);
+builder.Services.AddSubmissionRateLimit();
 builder.Services
     .AddControllers(options => options.Filters.Add<ValidateAntiforgeryTokenFilter>())
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -41,6 +43,7 @@ app.UseHttpsRedirection();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
 

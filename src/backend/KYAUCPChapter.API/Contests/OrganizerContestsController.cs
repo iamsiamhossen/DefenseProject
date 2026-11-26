@@ -30,6 +30,17 @@ public sealed class OrganizerContestsController(
         return contest is null ? NotFound() : await ToResponseAsync(contest, cancellationToken);
     }
 
+    [HttpGet("{id:guid}/registrations")]
+    public async Task<ActionResult<ContestRegistrationsView>> Registrations(Guid id, [FromServices] ParticipationQueries participation, CancellationToken cancellationToken)
+    {
+        if (await queries.FindAsync(id, includeDrafts: true, cancellationToken) is null)
+        {
+            return NotFound();
+        }
+
+        return await participation.ListForOrganizerAsync(id, cancellationToken);
+    }
+
     [HttpPost]
     public async Task<ActionResult<OrganizerContestResponse>> Create(ContestRequest request, CancellationToken cancellationToken)
     {

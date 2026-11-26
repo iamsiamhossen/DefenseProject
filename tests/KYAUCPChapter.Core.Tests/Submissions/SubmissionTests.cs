@@ -44,7 +44,7 @@ public class SubmissionTests
     {
         var otherProblem = AddJudgeableProblem(DraftContest(), "A");
 
-        Assert.Throws<DomainException>(() => Submission.Create(_contest, otherProblem, _registration, null, _student, "C++17", "code", DuringContest));
+        Assert.Throws<DomainException>(() => Submission.Create(_contest, otherProblem, _registration, null, _student, "cpp17", "code", DuringContest));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class SubmissionTests
         var other = PublishedContest();
         var otherRegistration = RegisterStudent(other, _student);
 
-        Assert.Throws<DomainException>(() => Submission.Create(_contest, _contest.Problems.Single(), otherRegistration, null, _student, "C++17", "code", DuringContest));
+        Assert.Throws<DomainException>(() => Submission.Create(_contest, _contest.Problems.Single(), otherRegistration, null, _student, "cpp17", "code", DuringContest));
     }
 
     [Fact]
@@ -63,11 +63,41 @@ public class SubmissionTests
     }
 
     [Theory]
-    [InlineData("C++17", " ")]
+    [InlineData("cpp17", " ")]
     [InlineData(" ", "int main() {}")]
     public void Language_and_source_code_are_required(string language, string sourceCode)
     {
         Assert.Throws<DomainException>(() => Submission.Create(_contest, _contest.Problems.Single(), _registration, null, _student, language, sourceCode, DuringContest));
+    }
+
+    [Theory]
+    [InlineData("C++17")]
+    [InlineData("rust")]
+    public void Only_supported_languages_are_accepted(string language)
+    {
+        var error = Assert.Throws<DomainException>(() => Submission.Create(_contest, _contest.Problems.Single(), _registration, null, _student, language, "code", DuringContest));
+
+        Assert.Equal("Choose a supported language.", error.Message);
+    }
+
+    [Theory]
+    [InlineData("c")]
+    [InlineData("cpp17")]
+    [InlineData("java")]
+    [InlineData("python3")]
+    public void Every_listed_language_is_accepted(string language)
+    {
+        Assert.Equal(language, Submission.Create(_contest, _contest.Problems.Single(), _registration, null, _student, language, "code", DuringContest).Language);
+    }
+
+    [Fact]
+    public void Source_code_is_limited_to_64_KB_of_UTF8()
+    {
+        var atLimit = new string('a', Submission.MaxSourceCodeBytes - 2) + "é";
+        var overLimit = new string('a', Submission.MaxSourceCodeBytes - 1) + "é";
+
+        Assert.Equal(atLimit, Submit(sourceCode: atLimit).SourceCode);
+        Assert.Equal("Source code must be at most 64 KB.", Assert.Throws<DomainException>(() => Submit(sourceCode: overLimit)).Message);
     }
 
     [Fact]
@@ -80,7 +110,7 @@ public class SubmissionTests
         team.Join(contest, member, DuringRegistration);
         var registration = ContestRegistration.ForTeam(contest, team, DuringRegistration);
 
-        var submission = Submission.Create(contest, contest.Problems.Single(), registration, team, member, "C++17", "code", DuringContest);
+        var submission = Submission.Create(contest, contest.Problems.Single(), registration, team, member, "cpp17", "code", DuringContest);
 
         Assert.Equal(member, submission.SubmittedByUserId);
         Assert.Equal(registration.Id, submission.RegistrationId);
@@ -93,7 +123,7 @@ public class SubmissionTests
         var team = Team.Create(contest, "Team", Guid.NewGuid(), DuringRegistration);
         var registration = ContestRegistration.ForTeam(contest, team, DuringRegistration);
 
-        Assert.Throws<DomainException>(() => Submission.Create(contest, contest.Problems.Single(), registration, team, Guid.NewGuid(), "C++17", "code", DuringContest));
+        Assert.Throws<DomainException>(() => Submission.Create(contest, contest.Problems.Single(), registration, team, Guid.NewGuid(), "cpp17", "code", DuringContest));
     }
 
     [Fact]
@@ -105,8 +135,8 @@ public class SubmissionTests
         var otherTeam = Team.Create(contest, "Other", leader, DuringRegistration);
         var registration = ContestRegistration.ForTeam(contest, team, DuringRegistration);
 
-        Assert.Throws<ArgumentException>(() => Submission.Create(contest, contest.Problems.Single(), registration, null, leader, "C++17", "code", DuringContest));
-        Assert.Throws<ArgumentException>(() => Submission.Create(contest, contest.Problems.Single(), registration, otherTeam, leader, "C++17", "code", DuringContest));
+        Assert.Throws<ArgumentException>(() => Submission.Create(contest, contest.Problems.Single(), registration, null, leader, "cpp17", "code", DuringContest));
+        Assert.Throws<ArgumentException>(() => Submission.Create(contest, contest.Problems.Single(), registration, otherTeam, leader, "cpp17", "code", DuringContest));
     }
 
     [Fact]
@@ -259,6 +289,6 @@ public class SubmissionTests
         Assert.Throws<DomainException>(cancelled.StartProcessing);
     }
 
-    private Submission Submit(Guid? userId = null, DateTime? receivedAt = null) =>
-        Submission.Create(_contest, _contest.Problems.Single(), _registration, null, userId ?? _student, "C++17", "int main() {}", receivedAt ?? DuringContest);
+    private Submission Submit(Guid? userId = null, DateTime? receivedAt = null, string sourceCode = "int main() {}") =>
+        Submission.Create(_contest, _contest.Problems.Single(), _registration, null, userId ?? _student, "cpp17", sourceCode, receivedAt ?? DuringContest);
 }

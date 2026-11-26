@@ -66,7 +66,7 @@ public sealed class PersistenceMappingTests(DatabaseFixture fixture) : DatabaseT
         var student = await AddStudentAsync();
         var registration = ContestRegistration.ForStudent(contest, student, DuringRegistration);
         var localTime = DateTime.SpecifyKind(DuringContest, DateTimeKind.Local);
-        var submission = Submission.Create(contest, contest.Problems.Single(), registration, null, student, "C++17", "int main() {}", localTime);
+        var submission = Submission.Create(contest, contest.Problems.Single(), registration, null, student, "cpp17", "int main() {}", localTime);
 
         await using var db = Fixture.CreateContext();
         db.ContestRegistrations.Add(registration);
@@ -93,7 +93,7 @@ public sealed class PersistenceMappingTests(DatabaseFixture fixture) : DatabaseT
 
         await using (var scope = Participation(DuringRegistration.AddMinutes(5)))
         {
-            await scope.Service.JoinTeamAsync(inviteCode, member, CancellationToken.None);
+            await scope.Service.JoinTeamAsync(contest.Id, inviteCode, member, CancellationToken.None);
         }
 
         await using var db = Fixture.CreateContext();
@@ -118,11 +118,11 @@ public sealed class PersistenceMappingTests(DatabaseFixture fixture) : DatabaseT
             registration = await scope.Service.RegisterStudentAsync(contest.Id, student, CancellationToken.None);
         }
 
-        var accepted = Submission.Create(contest, contest.Problems.Single(), registration, null, student, "C++17", "int main() {}", DuringContest);
+        var accepted = Submission.Create(contest, contest.Problems.Single(), registration, null, student, "cpp17", "int main() {}", DuringContest);
         accepted.StartProcessing();
         accepted.RecordRemoteSubmission("RUN-42");
         accepted.Complete(Verdict.Accepted, 15, 2048, DuringContest.AddSeconds(30));
-        var cancelled = Submission.Create(contest, contest.Problems.Single(), registration, null, student, "Python 3", "print(1)", DuringContest.AddMinutes(1));
+        var cancelled = Submission.Create(contest, contest.Problems.Single(), registration, null, student, "python3", "print(1)", DuringContest.AddMinutes(1));
         cancelled.Cancel("Duplicate remote run", organizer, AfterContest);
 
         await using (var db = Fixture.CreateContext())

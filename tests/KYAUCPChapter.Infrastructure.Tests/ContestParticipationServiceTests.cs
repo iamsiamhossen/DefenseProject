@@ -77,7 +77,7 @@ public sealed class ContestParticipationServiceTests(DatabaseFixture fixture) : 
         }
 
         await using var joinScope = Participation(DuringRegistration);
-        await Assert.ThrowsAsync<DomainException>(() => joinScope.Service.JoinTeamAsync(otherInviteCode, leader, CancellationToken.None));
+        await Assert.ThrowsAsync<DomainException>(() => joinScope.Service.JoinTeamAsync(contest.Id, otherInviteCode, leader, CancellationToken.None));
 
         await using var db = Fixture.CreateContext();
         Assert.Equal(2, await db.Teams.CountAsync());
@@ -112,13 +112,13 @@ public sealed class ContestParticipationServiceTests(DatabaseFixture fixture) : 
 
         await using (var scope = Participation(DuringRegistration))
         {
-            var team = await scope.Service.JoinTeamAsync($"  {inviteCode.ToLowerInvariant()} ", member, CancellationToken.None);
+            var team = await scope.Service.JoinTeamAsync(contest.Id, $"  {inviteCode.ToLowerInvariant()} ", member, CancellationToken.None);
             Assert.True(team.HasMember(member));
         }
 
         var outsider = await AddStudentAsync();
         await using var invalid = Participation(DuringRegistration);
-        await Assert.ThrowsAsync<DomainException>(() => invalid.Service.JoinTeamAsync("NOTACODE00", outsider, CancellationToken.None));
+        await Assert.ThrowsAsync<DomainException>(() => invalid.Service.JoinTeamAsync(contest.Id, "NOTACODE00", outsider, CancellationToken.None));
     }
 
     [Fact]
@@ -133,14 +133,14 @@ public sealed class ContestParticipationServiceTests(DatabaseFixture fixture) : 
 
         await using (var scope = Participation(DuringRegistration))
         {
-            await scope.Service.JoinTeamAsync(inviteCode, await AddStudentAsync(), CancellationToken.None);
+            await scope.Service.JoinTeamAsync(contest.Id, inviteCode, await AddStudentAsync(), CancellationToken.None);
         }
 
         var joiners = new[] { await AddStudentAsync(), await AddStudentAsync(), await AddStudentAsync() };
         var results = await Task.WhenAll(joiners.Select(user => TryAsync(async () =>
         {
             await using var scope = Participation(DuringRegistration);
-            await scope.Service.JoinTeamAsync(inviteCode, user, CancellationToken.None);
+            await scope.Service.JoinTeamAsync(contest.Id, inviteCode, user, CancellationToken.None);
         })));
 
         Assert.Equal(1, results.Count(succeeded => succeeded));

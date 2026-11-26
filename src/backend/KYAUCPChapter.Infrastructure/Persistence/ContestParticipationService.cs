@@ -20,6 +20,16 @@ public sealed class ContestParticipationService(AppDbContext db, TimeProvider ti
             return registration;
         }, cancellationToken);
 
+    public Task<ContestRegistration> WithdrawAsync(Guid contestId, Guid studentUserId, CancellationToken cancellationToken) =>
+        InLockedContestAsync(contestId, async (contest, now) =>
+        {
+            var registration = await db.ContestRegistrations.SingleOrDefaultAsync(r => r.ContestId == contestId && r.StudentUserId == studentUserId, cancellationToken)
+                ?? throw new DomainException("You aren't registered individually for this contest.");
+            registration.EnsureCanWithdraw(contest, now);
+            db.ContestRegistrations.Remove(registration);
+            return registration;
+        }, cancellationToken);
+
     public Task<Team> CreateTeamAsync(Guid contestId, string name, Guid leaderUserId, CancellationToken cancellationToken) =>
         InLockedContestAsync(contestId, async (contest, now) =>
         {
@@ -35,28 +45,50 @@ public sealed class ContestParticipationService(AppDbContext db, TimeProvider ti
             return team;
         }, cancellationToken);
 
-    public async Task<Team> JoinTeamAsync(string inviteCode, Guid userId, CancellationToken cancellationToken)
+    public Task<Team> JoinTeamAsync(Guid contestId, string inviteCode, Guid userId, CancellationToken cancellationToken)
     {
-        var code = Guard(inviteCode);
-        var contestId = await db.Teams
-            .Where(t => t.InviteCode == code)
-            .Select(t => (Guid?)t.ContestId)
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new DomainException("The invitation code is not valid.");
-
-        return await InLockedContestAsync(contestId, async (contest, now) =>
+        var code = NormalizeInviteCode(inviteCode);
+        return InLockedContestAsync(contestId, async (contest, now) =>
         {
-            var team = await db.Teams.Include(t => t.Members).SingleAsync(t => t.InviteCode == code, cancellationToken);
+            var team = await db.Teams.Include(t => t.Members).SingleOrDefaultAsync(t => t.ContestId == contestId && t.InviteCode == code, cancellationToken)
+                ?? throw new DomainException("The invitation code is not valid for this contest.");
             await EnsureNotParticipatingAsync(contestId, userId, cancellationToken);
             team.Join(contest, userId, now);
             return team;
         }, cancellationToken);
     }
 
-    private static string Guard(string inviteCode) =>
+    public Task<Team> LeaveTeamAsync(Guid contestId, Guid userId, CancellationToken cancellationToken) =>
+        InLockedTeamAsync(contestId, userId, (contest, team, now) => team.Leave(contest, userId, now), cancellationToken);
+
+    public Task<Team> RemoveMemberAsync(Guid contestId, Guid leaderUserId, Guid memberUserId, CancellationToken cancellationToken) =>
+        InLockedTeamAsync(contestId, leaderUserId, (contest, team, now) => team.RemoveMember(contest, leaderUserId, memberUserId, now), cancellationToken);
+
+    public Task<Team> TransferLeadershipAsync(Guid contestId, Guid leaderUserId, Guid newLeaderUserId, CancellationToken cancellationToken) =>
+        InLockedTeamAsync(contestId, leaderUserId, (contest, team, now) => team.TransferLeadership(contest, leaderUserId, newLeaderUserId, now), cancellationToken);
+
+    public Task<Team> DisbandTeamAsync(Guid contestId, Guid leaderUserId, CancellationToken cancellationToken) =>
+        InLockedTeamAsync(contestId, leaderUserId, (contest, team, now) =>
+        {
+            team.EnsureCanBeDisbandedBy(contest, leaderUserId, now);
+            db.Teams.Remove(team);
+        }, cancellationToken);
+
+    private static string NormalizeInviteCode(string inviteCode) =>
         string.IsNullOrWhiteSpace(inviteCode)
-            ? throw new DomainException("The invitation code is not valid.")
+            ? throw new DomainException("The invitation code is not valid for this contest.")
             : inviteCode.Trim().ToUpperInvariant();
+
+    private Task<Team> InLockedTeamAsync(Guid contestId, Guid memberUserId, Action<Contest, Team, DateTime> change, CancellationToken cancellationToken) =>
+        InLockedContestAsync(contestId, async (contest, now) =>
+        {
+            var team = await db.Teams
+                .Include(t => t.Members)
+                .SingleOrDefaultAsync(t => t.ContestId == contestId && t.Members.Any(m => m.UserId == memberUserId), cancellationToken)
+                ?? throw new DomainException("You aren't a member of a team in this contest.");
+            change(contest, team, now);
+            return team;
+        }, cancellationToken);
 
     private async Task<T> InLockedContestAsync<T>(Guid contestId, Func<Contest, DateTime, Task<T>> action, CancellationToken cancellationToken)
     {

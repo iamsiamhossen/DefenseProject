@@ -13,6 +13,9 @@ import { OrganizerContestPage } from "./organizer/OrganizerContestPage";
 import { OrganizerContestsPage } from "./organizer/OrganizerContestsPage";
 import { ProblemFormPage } from "./organizer/ProblemFormPage";
 import { ProblemPage } from "./organizer/ProblemPage";
+import { ContestProblemPage } from "./problems/ContestProblemPage";
+import { ContestSubmissionsPage } from "./submissions/ContestSubmissionsPage";
+import { SubmissionPage } from "./submissions/SubmissionPage";
 
 export const routes: RouteObject[] = [
   {
@@ -24,6 +27,9 @@ export const routes: RouteObject[] = [
       { path: "account", element: <RequireAuth><AccountPage /></RequireAuth> },
       { path: "contests", element: <ContestListPage /> },
       { path: "contests/:contestId", element: <ContestDetailsPage /> },
+      { path: "contests/:contestId/problems/:problemId", element: <RequireAuth role="Student"><ContestProblemPage /></RequireAuth> },
+      { path: "contests/:contestId/submissions", element: <RequireAuth role="Student"><ContestSubmissionsPage /></RequireAuth> },
+      { path: "contests/:contestId/submissions/:submissionId", element: <RequireAuth role="Student"><SubmissionPage /></RequireAuth> },
       { path: "organizer/contests", element: <RequireAuth role="Organizer"><OrganizerContestsPage /></RequireAuth> },
       { path: "organizer/contests/new", element: <RequireAuth role="Organizer"><ContestFormPage /></RequireAuth> },
       { path: "organizer/contests/:contestId", element: <RequireAuth role="Organizer"><OrganizerContestPage /></RequireAuth> },
