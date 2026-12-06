@@ -199,6 +199,36 @@ public sealed class ContestManagementTests(ApiFixture fixture) : ApiTest(fixture
     }
 
     [Fact]
+    public async Task Organizers_add_contest_specific_rules_that_are_trimmed_limited_and_editable()
+    {
+        using var organizer = await SignedInOrganizerAsync();
+        var body = new Dictionary<string, object?>
+        {
+            ["title"] = "KYAU Monthly Contest",
+            ["mode"] = "Team",
+            ["registrationOpensAt"] = OpensAt,
+            ["registrationClosesAt"] = ClosesAt,
+            ["startsAt"] = StartsAt,
+            ["durationMinutes"] = 180,
+            ["rules"] = "  Bring your student ID.\nNo phones on the desk.  "
+        };
+
+        var created = await PostAsync(organizer, "/api/organizer/contests", body);
+        var contest = (await ReadJsonAsync(created)).GetProperty("contest");
+        var id = contest.GetProperty("id").GetGuid();
+        Assert.Equal("Bring your student ID.\nNo phones on the desk.", contest.GetProperty("rules").GetString());
+
+        body["rules"] = "Only C++ and Python.";
+        Assert.Equal(HttpStatusCode.OK, (await SendRawJsonAsync(organizer, HttpMethod.Put, $"/api/organizer/contests/{id}", JsonSerializer.Serialize(body))).StatusCode);
+        var updated = (await ReadJsonAsync(await organizer.GetAsync($"/api/organizer/contests/{id}"))).GetProperty("contest");
+        Assert.Equal("Only C++ and Python.", updated.GetProperty("rules").GetString());
+
+        body["rules"] = new string('r', 4001);
+        Assert.Equal(["Rules"], await ErrorKeysAsync(await PostAsync(organizer, "/api/organizer/contests", body)));
+        Assert.Equal("", (await ReadJsonAsync(await PostAsync(organizer, "/api/organizer/contests", ContestBody()))).GetProperty("contest").GetProperty("rules").GetString());
+    }
+
+    [Fact]
     public async Task Contest_cannot_be_edited_after_it_starts()
     {
         using var organizer = await SignedInOrganizerAsync();
@@ -207,6 +237,38 @@ public sealed class ContestManagementTests(ApiFixture fixture) : ApiTest(fixture
         var response = await SendRawJsonAsync(organizer, HttpMethod.Put, $"/api/organizer/contests/{id}", JsonSerializer.Serialize(ContestBody()));
 
         Assert.Equal("A contest cannot be edited after it starts.", await DetailAsync(response));
+    }
+
+    [Fact]
+    public async Task Organizer_unpublishes_a_contest_before_registration_opens_and_deletes_the_draft()
+    {
+        using var organizer = await SignedInOrganizerAsync();
+        var id = await CreateAsync(organizer);
+        await AddProblemAsync(id, withTestCase: true);
+        await PostAsync(organizer, $"/api/organizer/contests/{id}/publish");
+
+        Assert.Equal("Only a draft contest can be deleted.", await DetailAsync(await DeleteAsync(organizer, $"/api/organizer/contests/{id}")));
+        var unpublished = await PostAsync(organizer, $"/api/organizer/contests/{id}/unpublish");
+        Assert.Equal(HttpStatusCode.OK, unpublished.StatusCode);
+        Assert.Equal("Draft", await PhaseAsync(organizer, id));
+        using var anonymous = NewClient();
+        Assert.DoesNotContain(id, await IdsAsync(anonymous, "/api/contests"));
+
+        using var student = await SignedInStudentAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await DeleteAsync(student, $"/api/organizer/contests/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteAsync(organizer, $"/api/organizer/contests/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await organizer.GetAsync($"/api/organizer/contests/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await DeleteAsync(organizer, $"/api/organizer/contests/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_contest_whose_registration_has_opened_cannot_be_unpublished()
+    {
+        using var organizer = await SignedInOrganizerAsync();
+        var id = await SeedPublishedContestAsync(started: false);
+
+        Assert.Equal("A contest can be unpublished only before its registration opens.", await DetailAsync(await PostAsync(organizer, $"/api/organizer/contests/{id}/unpublish")));
+        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(organizer, $"/api/organizer/contests/{Guid.NewGuid()}/unpublish")).StatusCode);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 import { render } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, type RouteObject } from "react-router";
 import { vi } from "vitest";
 import type { CurrentUser } from "../auth/authApi";
@@ -23,10 +24,15 @@ export function json(status: number, body?: unknown): Response {
 
 export const student: CurrentUser = {
   id: "0198b6a0-0000-7000-8000-00000000aaaa",
-  email: "anika@students.kyau.test",
+  email: null,
   fullName: "Anika Rahman",
   studentId: "221-15-001",
+  batch: "52",
+  department: "CSE",
+  approvalStatus: "Approved",
+  approvalReason: null,
   roles: ["Student"],
+  mustChangePassword: false,
 };
 
 export const organizer: CurrentUser = {
@@ -34,7 +40,34 @@ export const organizer: CurrentUser = {
   email: "organizer@kyau.test",
   fullName: "Club Organizer",
   studentId: null,
+  batch: null,
+  department: null,
+  approvalStatus: null,
+  approvalReason: null,
   roles: ["Organizer"],
+  mustChangePassword: false,
+};
+
+export const organizerProfileRoutes = {
+  "GET /api/organizer/me": () =>
+    json(200, {
+      id: organizer.id,
+      fullName: organizer.fullName,
+      email: organizer.email,
+      designation: null,
+      department: null,
+      phone: null,
+      activity: {
+        clarificationsAnswered: 0,
+        studentsReviewed: 0,
+        participantActions: 0,
+        submissionsCancelled: 0,
+        accountsDisabled: 0,
+        pendingStudents: 0,
+        contests: { draft: 0, upcoming: 0, running: 0, ended: 0, finalized: 0 },
+      },
+    }),
+  "GET /api/organizer/team": () => json(200, []),
 };
 
 export const unauthorized = () => json(401, { title: "Unauthorized", status: 401 });
@@ -73,4 +106,9 @@ export function renderApp(path: string, routeObjects: RouteObject[] = routes) {
     </AuthProvider>,
   );
   return router;
+}
+
+export async function cleared(user: ReturnType<typeof userEvent.setup>, editor: HTMLElement): Promise<HTMLElement> {
+  await user.clear(editor);
+  return editor;
 }

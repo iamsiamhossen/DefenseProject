@@ -10,10 +10,11 @@ public sealed class Submission
 {
     public const int MaxSourceCodeBytes = 64 * 1024;
 
-    private Submission(Guid registrationId, Guid problemId, Guid submittedByUserId, string language, string sourceCode, DateTime receivedAt)
+    private Submission(Guid? registrationId, Guid problemId, Guid submittedByUserId, string language, string sourceCode, DateTime receivedAt)
     {
         Id = Guid.CreateVersion7();
         RegistrationId = registrationId;
+        IsPractice = registrationId is null;
         ProblemId = problemId;
         SubmittedByUserId = submittedByUserId;
         Language = language;
@@ -24,7 +25,9 @@ public sealed class Submission
 
     public Guid Id { get; private set; }
 
-    public Guid RegistrationId { get; private set; }
+    public Guid? RegistrationId { get; private set; }
+
+    public bool IsPractice { get; private set; }
 
     public Guid ProblemId { get; private set; }
 
@@ -83,8 +86,30 @@ public sealed class Submission
             throw new DomainException("Submissions are only accepted while the contest is running.");
         }
 
-        EnsureSubmitterBelongsToRegistration(registration, team, submittedByUserId);
+        registration.EnsureParticipant(team, submittedByUserId);
+        registration.EnsureActive();
+        var code = ValidSourceCode(sourceCode);
+        return new Submission(registration.Id, problem.Id, submittedByUserId, ValidLanguage(language), code, receivedAt);
+    }
 
+    public static Submission CreatePractice(Contest contest, Problem problem, Guid submittedByUserId, string language, string sourceCode, DateTime receivedAt)
+    {
+        if (!contest.HasProblem(problem.Id))
+        {
+            throw new DomainException("The problem does not belong to this contest.");
+        }
+
+        if (!contest.IsOpenForPractice(receivedAt))
+        {
+            throw new DomainException("Practice opens once the contest's final standings are published.");
+        }
+
+        var code = ValidSourceCode(sourceCode);
+        return new Submission(null, problem.Id, submittedByUserId, ValidLanguage(language), code, receivedAt);
+    }
+
+    private static string ValidSourceCode(string sourceCode)
+    {
         if (string.IsNullOrWhiteSpace(sourceCode))
         {
             throw new DomainException("Source code is required.");
@@ -95,13 +120,18 @@ public sealed class Submission
             throw new DomainException("Source code must be at most 64 KB.");
         }
 
+        return sourceCode;
+    }
+
+    private static string ValidLanguage(string language)
+    {
         var languageId = Guard.Required(language, "Language");
         if (!SubmissionLanguage.IsSupported(languageId))
         {
             throw new DomainException("Choose a supported language.");
         }
 
-        return new Submission(registration.Id, problem.Id, submittedByUserId, languageId, sourceCode, receivedAt);
+        return languageId;
     }
 
     public void StartProcessing()
@@ -125,9 +155,10 @@ public sealed class Submission
             throw new DomainException("Execution time and memory cannot be negative.");
         }
 
+        var ran = verdict is not Submissions.Verdict.CompilationError;
         Verdict = verdict;
-        ExecutionTimeMs = executionTimeMs;
-        MemoryKb = memoryKb;
+        ExecutionTimeMs = ran ? executionTimeMs : null;
+        MemoryKb = ran ? memoryKb : null;
         JudgedAt = judgedAt;
         Status = SubmissionStatus.Completed;
     }
@@ -137,6 +168,35 @@ public sealed class Submission
         EnsureStatus(SubmissionStatus.Processing, SubmissionStatus.AwaitingRemoteVerdict);
         FailureReason = Guard.Required(reason, "Failure reason");
         Status = SubmissionStatus.Failed;
+    }
+
+    public void Rejudge(Contest contest, Problem problem, DateTime now)
+    {
+        if (problem.Id != ProblemId || problem.ContestId != contest.Id)
+        {
+            throw new DomainException("The submission does not belong to this problem.");
+        }
+
+        if (Status != SubmissionStatus.Completed)
+        {
+            throw new DomainException("Only judged submissions can be rejudged.");
+        }
+
+        if (problem.Type != ProblemType.Internal)
+        {
+            throw new DomainException("Only submissions judged by the internal judge can be rejudged.");
+        }
+
+        if (!IsPractice && contest.GetPhase(now) == ContestPhase.Finalized)
+        {
+            throw new DomainException("The final standings are published, so contest submissions can no longer be rejudged.");
+        }
+
+        Verdict = null;
+        ExecutionTimeMs = null;
+        MemoryKb = null;
+        JudgedAt = null;
+        Status = SubmissionStatus.Pending;
     }
 
     public void Retry()
@@ -157,29 +217,6 @@ public sealed class Submission
         CancelledByUserId = cancelledByUserId;
         CancelledAt = cancelledAt;
         Status = SubmissionStatus.Cancelled;
-    }
-
-    private static void EnsureSubmitterBelongsToRegistration(ContestRegistration registration, Team? team, Guid userId)
-    {
-        if (registration.TeamId is null)
-        {
-            if (registration.StudentUserId != userId)
-            {
-                throw new DomainException("The student is not registered for this contest.");
-            }
-
-            return;
-        }
-
-        if (team is null || team.Id != registration.TeamId)
-        {
-            throw new ArgumentException("The registration's team is required for a team submission.", nameof(team));
-        }
-
-        if (!team.HasMember(userId))
-        {
-            throw new DomainException("The student is not a member of the registered team.");
-        }
     }
 
     private void EnsureStatus(params SubmissionStatus[] allowed)

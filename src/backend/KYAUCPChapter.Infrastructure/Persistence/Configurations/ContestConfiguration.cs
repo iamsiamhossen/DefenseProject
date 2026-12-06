@@ -21,6 +21,8 @@ internal sealed class ContestConfiguration : IEntityTypeConfiguration<Contest>
         builder.Property(c => c.Id).ValueGeneratedNever();
         builder.Property(c => c.Title).HasMaxLength(FieldLengths.ContestTitle);
         builder.Property(c => c.Description).HasColumnType("text");
+        builder.Property(c => c.Rules).HasMaxLength(FieldLengths.ContestRules).IsRequired();
+        builder.Property(c => c.IsPracticeLibrary).HasDefaultValue(false);
 
         builder.ComplexProperty(c => c.Schedule, schedule =>
         {

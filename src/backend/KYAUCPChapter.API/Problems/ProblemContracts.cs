@@ -55,6 +55,14 @@ public sealed class TophProblemRequest
     public TophProblemInput ToInput() => new(Label, Title, ExternalProblemId, ExternalProblemUrl);
 }
 
+public sealed class ProblemClassificationRequest
+{
+    public ProblemDifficulty? Difficulty { get; init; }
+
+    [MaxLength(30, ErrorMessage = "Choose at most 30 tags.")]
+    public List<ProblemTag> Tags { get; init; } = [];
+}
+
 public sealed class TestCaseRequest : IValidatableObject
 {
     [Required(AllowEmptyStrings = true, ErrorMessage = "Provide the input, even if it is empty.")]

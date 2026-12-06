@@ -1,9 +1,13 @@
-import type { ReactNode } from "react";
-import { Navigate, useLocation, useSearchParams } from "react-router";
+import { useState, type ReactNode } from "react";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Button, ButtonLink } from "../components/Button";
 import { LoadingState } from "../components/LoadingState";
-import { StatusPage } from "../components/StatusPage";
 import { useAuth } from "./AuthContext";
-import type { Role } from "./authApi";
+import type { CurrentUser, Role } from "./authApi";
+
+interface SignInRedirectState {
+  afterSignIn?: boolean;
+}
 
 export function RequireAuth({ role, children }: { role?: Role; children: ReactNode }) {
   const { state } = useAuth();
@@ -23,12 +27,11 @@ export function RequireAuth({ role, children }: { role?: Role; children: ReactNo
   }
 
   if (role && !state.user.roles.includes(role)) {
-    return (
-      <StatusPage
-        title="You don't have access to this page"
-        message="Your account doesn't have permission to open it. If you think this is wrong, contact a club organizer."
-      />
-    );
+    if ((location.state as SignInRedirectState | null)?.afterSignIn) {
+      return <Navigate to="/" replace />;
+    }
+
+    return <NoAccess user={state.user} role={role} />;
   }
 
   return children;
@@ -47,10 +50,46 @@ export function GuestOnly({ children }: { children: ReactNode }) {
   }
 
   if (state.status === "authenticated") {
-    return <Navigate to={safeReturnTo(searchParams.get("returnTo"))} replace />;
+    return <Navigate to={safeReturnTo(searchParams.get("returnTo"))} replace state={{ afterSignIn: true } satisfies SignInRedirectState} />;
   }
 
   return children;
+}
+
+function NoAccess({ user, role }: { user: CurrentUser; role: Role }) {
+  const { signOut } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const signedInAs = user.roles.includes("Organizer") ? "an organizer" : "a student";
+
+  async function switchAccount() {
+    setBusy(true);
+    try {
+      await signOut();
+      navigate(`/sign-in?returnTo=${encodeURIComponent(location.pathname + location.search)}`, { replace: true });
+    } catch {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="max-w-xl py-12">
+      <h1 className="text-2xl font-semibold tracking-tight">You don't have access to this page</h1>
+      <p className="mt-3 text-muted">
+        This page is for {role === "Organizer" ? "organizers" : "students"}, and you're signed in as {user.fullName}, {signedInAs}. If you opened it from
+        another account's link or tab, sign in with that account. If you think this is wrong, contact a club organizer.
+      </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <ButtonLink to="/" variant="secondary">
+          Go to the home page
+        </ButtonLink>
+        <Button variant="secondary" busy={busy} onClick={switchAccount}>
+          {busy ? "Signing out…" : "Sign in with another account"}
+        </Button>
+      </div>
+    </section>
+  );
 }
 
 export function safeReturnTo(value: string | null): string {

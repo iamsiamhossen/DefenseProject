@@ -24,7 +24,7 @@ public class ContestFinalizerTests
     {
         var afterFreeze = Judged(_contest, _contest.Problems.Single(), _solver, FreezeAt.AddMinutes(5), Verdict.Accepted);
 
-        var standings = ContestFinalizer.Finalize(_contest, Entries(), [afterFreeze], AfterContest);
+        var standings = ContestFinalizer.Finalize(_contest, Entries(), Scored(afterFreeze), AfterContest);
 
         Assert.Equal(2, standings.Count);
         var top = standings[0];
@@ -41,7 +41,7 @@ public class ContestFinalizerTests
         var cancelled = Submit();
         cancelled.Cancel("Excluded by organizer", Guid.NewGuid(), AfterContest);
 
-        var standings = ContestFinalizer.Finalize(_contest, Entries(), [cancelled], AfterContest);
+        var standings = ContestFinalizer.Finalize(_contest, Entries(), Scored(cancelled), AfterContest);
 
         Assert.All(standings, s => Assert.Equal(0, s.SolvedCount));
     }
@@ -55,7 +55,7 @@ public class ContestFinalizerTests
     {
         var submission = InStatus(status);
 
-        Assert.Throws<DomainException>(() => ContestFinalizer.Finalize(_contest, Entries(), [submission], AfterContest));
+        Assert.Throws<DomainException>(() => ContestFinalizer.Finalize(_contest, Entries(), Scored(submission), AfterContest));
         Assert.Equal(ContestStatus.Published, _contest.Status);
         Assert.Null(_contest.FinalizedAt);
     }
@@ -63,21 +63,21 @@ public class ContestFinalizerTests
     [Fact]
     public void Contest_must_have_ended()
     {
-        Assert.Throws<DomainException>(() => ContestFinalizer.Finalize(_contest, Entries(), [], EndsAt.AddTicks(-1)));
+        Assert.Throws<DomainException>(() => ContestFinalizer.Finalize(_contest, Entries(), Scored(), EndsAt.AddTicks(-1)));
     }
 
     [Fact]
     public void Contest_cannot_be_finalized_twice()
     {
-        ContestFinalizer.Finalize(_contest, Entries(), [], AfterContest);
+        ContestFinalizer.Finalize(_contest, Entries(), Scored(), AfterContest);
 
-        Assert.Throws<DomainException>(() => ContestFinalizer.Finalize(_contest, Entries(), [], AfterContest));
+        Assert.Throws<DomainException>(() => ContestFinalizer.Finalize(_contest, Entries(), Scored(), AfterContest));
     }
 
     [Fact]
     public void Draft_contest_cannot_be_finalized()
     {
-        Assert.Throws<DomainException>(() => ContestFinalizer.Finalize(DraftContest(), [], [], AfterContest));
+        Assert.Throws<DomainException>(() => ContestFinalizer.Finalize(DraftContest(), [], Scored(), AfterContest));
     }
 
     private ScoreboardEntry[] Entries() => [new(_solver.Id, "Solver"), new(_idle.Id, "Idle")];

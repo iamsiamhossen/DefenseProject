@@ -1,4 +1,5 @@
 using KYAUCPChapter.API.Security;
+using KYAUCPChapter.Infrastructure.Judging;
 using KYAUCPChapter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -51,8 +52,48 @@ public sealed class ContestWorkspaceController(
         }
 
         logger.LogInformation("Submission {SubmissionId} received for problem {ProblemId} in contest {ContestId}", submission.Id, problemId, contestId);
-        var view = await submissions.FindForParticipantAsync(contestId, userId, submission.Id, cancellationToken);
+        var view = await submissions.FindForParticipantAsync(contestId, userId, submission.Id, includeSourceCode: false, cancellationToken);
         return CreatedAtAction(nameof(GetSubmission), new { contestId, submissionId = submission.Id }, view!.Submission);
+    }
+
+    [HttpPost("problems/{problemId:guid}/runs")]
+    [EnableRateLimiting(SubmissionRateLimit.RunPolicyName)]
+    public async Task<ActionResult<CodeRunResult>> Run(Guid contestId, Guid problemId, RunRequest request, [FromServices] CodeRunService runner, CancellationToken cancellationToken)
+    {
+        if (await DenyAsync(contestId, cancellationToken) is { } denied)
+        {
+            return denied;
+        }
+
+        try
+        {
+            var result = await runner.RunAsync(contestId, problemId, User.GetUserId(), request.Language!, request.SourceCode!, cancellationToken);
+            return result is null ? NotFound() : result;
+        }
+        catch (CodeRunUnavailableException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, detail: exception.Message);
+        }
+    }
+
+    [HttpPost("problems/{problemId:guid}/custom-runs")]
+    [EnableRateLimiting(SubmissionRateLimit.RunPolicyName)]
+    public async Task<ActionResult<CustomRunResult>> RunCustom(Guid contestId, Guid problemId, CustomRunRequest request, [FromServices] CodeRunService runner, CancellationToken cancellationToken)
+    {
+        if (await DenyAsync(contestId, cancellationToken) is { } denied)
+        {
+            return denied;
+        }
+
+        try
+        {
+            var result = await runner.RunCustomAsync(contestId, problemId, User.GetUserId(), request.Language!, request.SourceCode!, request.Input ?? string.Empty, cancellationToken);
+            return result is null ? NotFound() : result;
+        }
+        catch (CodeRunUnavailableException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, detail: exception.Message);
+        }
     }
 
     [HttpGet("submissions")]
@@ -67,7 +108,9 @@ public sealed class ContestWorkspaceController(
             return denied;
         }
 
-        var submission = await submissions.FindForParticipantAsync(contestId, User.GetUserId(), submissionId, cancellationToken);
+        var contest = await contests.FindAsync(contestId, includeDrafts: false, cancellationToken);
+        var hideSourceCode = contest!.HidesSubmissionSourceCode(timeProvider.GetUtcNow().UtcDateTime);
+        var submission = await submissions.FindForParticipantAsync(contestId, User.GetUserId(), submissionId, !hideSourceCode, cancellationToken);
         return submission is null ? NotFound() : submission;
     }
 
@@ -77,6 +120,11 @@ public sealed class ContestWorkspaceController(
         if (contest is null)
         {
             return NotFound();
+        }
+
+        if (contest.IsOpenForPractice(timeProvider.GetUtcNow().UtcDateTime))
+        {
+            return null;
         }
 
         if (!await participation.IsParticipantAsync(contestId, User.GetUserId(), cancellationToken))

@@ -1,6 +1,10 @@
+using KYAUCPChapter.Core.Domain.Blog;
+using KYAUCPChapter.Core.Domain.Clarifications;
 using KYAUCPChapter.Core.Domain.Contests;
+using KYAUCPChapter.Core.Domain.Notices;
 using KYAUCPChapter.Core.Domain.Registrations;
 using KYAUCPChapter.Core.Domain.Scoring;
+using KYAUCPChapter.Core.Domain.Signals;
 using KYAUCPChapter.Core.Domain.Submissions;
 using KYAUCPChapter.Core.Domain.Teams;
 using KYAUCPChapter.Infrastructure.Identity;
@@ -27,6 +31,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<FinalStanding> FinalStandings => Set<FinalStanding>();
 
+    public DbSet<Clarification> Clarifications => Set<Clarification>();
+
+    public DbSet<Notice> Notices => Set<Notice>();
+
+    public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
+
+    public DbSet<ParticipantSignal> ParticipantSignals => Set<ParticipantSignal>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -41,7 +53,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         configurationBuilder.Properties<ContestMode>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
         configurationBuilder.Properties<ContestStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
         configurationBuilder.Properties<ProblemType>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<SignalKind>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
         configurationBuilder.Properties<SubmissionStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
         configurationBuilder.Properties<Verdict>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<RegistrationStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<ClarificationStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<ClarificationAudience>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<BlogCategory>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
     }
 }

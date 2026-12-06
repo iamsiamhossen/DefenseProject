@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using KYAUCPChapter.API.Security;
+using KYAUCPChapter.API.Submissions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace KYAUCPChapter.API.Tests;
 
@@ -13,7 +16,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
     {
         using var client = NewClient();
 
-        var response = await client.PostAsJsonAsync(url, Registration("student@kyau.test", "221-15-001"));
+        var response = await client.PostAsJsonAsync(url, Registration("221-15-001"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -36,7 +39,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
         using var client = NewClient();
         await GetAntiforgeryTokenAsync(client);
 
-        var response = await PostAsync(client, "/api/auth/register", Registration("student@kyau.test", "221-15-001"), antiforgeryToken: "forged-token");
+        var response = await PostAsync(client, "/api/auth/register", Registration("221-15-001"), antiforgeryToken: "forged-token");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -49,7 +52,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
         var attackerToken = await GetAntiforgeryTokenAsync(attacker);
         await GetAntiforgeryTokenAsync(victim);
 
-        var response = await PostAsync(victim, "/api/auth/register", Registration("student@kyau.test", "221-15-001"), attackerToken);
+        var response = await PostAsync(victim, "/api/auth/register", Registration("221-15-001"), attackerToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -58,9 +61,9 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Anonymous_antiforgery_token_is_not_valid_after_sign_in()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "student@kyau.test", "221-15-001");
+        await RegisterAsync(client, "221-15-001");
         var anonymousToken = await GetAntiforgeryTokenAsync(client);
-        await LoginAsync(client, "student@kyau.test", ValidPassword);
+        await LoginAsync(client, "221-15-001", ValidPassword);
 
         var staleToken = await PostAsync(client, "/api/auth/logout", antiforgeryToken: anonymousToken);
         var freshToken = await PostAsync(client, "/api/auth/logout");
@@ -151,6 +154,34 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Responses_tell_browsers_not_to_sniff_frame_or_leak_the_referrer()
+    {
+        using var client = NewClient();
+
+        var response = await client.GetAsync("/api/contests");
+
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Equal("no-referrer", response.Headers.GetValues("Referrer-Policy").Single());
+        Assert.Contains("frame-ancestors 'none'", response.Headers.GetValues("Content-Security-Policy").Single());
+    }
+
+    [Fact]
+    public async Task Too_many_sign_in_attempts_from_one_network_are_slowed_down()
+    {
+        await using var factory = Fixture.Factory.WithWebHostBuilder(builder => builder.UseSetting(SubmissionRateLimit.AccountLimitSetting, "2"));
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+        var attempts = new List<HttpStatusCode>();
+        for (var i = 0; i < 3; i++)
+        {
+            attempts.Add((await LoginAsync(client, "221-15-001", "Wr0ng!Password")).StatusCode);
+        }
+
+        Assert.Equal([HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests], attempts);
     }
 
     private static HttpRequestMessage Preflight(string origin)

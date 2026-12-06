@@ -16,6 +16,9 @@ public sealed class ContestRequest : IValidatableObject
 
     public string? Description { get; init; }
 
+    [MaxLength(FieldLengths.ContestRules, ErrorMessage = "Use at most 4,000 characters.")]
+    public string? Rules { get; init; }
+
     [Required(ErrorMessage = "Choose a participation mode.")]
     public ContestMode? Mode { get; init; }
 
@@ -58,7 +61,8 @@ public sealed class ContestRequest : IValidatableObject
         Title,
         Description,
         Mode!.Value,
-        new ContestSchedule(RegistrationOpensAt!.Value, RegistrationClosesAt!.Value, StartsAt!.Value, DurationMinutes, FreezeAt));
+        new ContestSchedule(RegistrationOpensAt!.Value, RegistrationClosesAt!.Value, StartsAt!.Value, DurationMinutes, FreezeAt),
+        Rules);
 
     private IEnumerable<(string Name, DateTime? Value)> Timestamps() =>
     [
@@ -78,9 +82,11 @@ public sealed record ContestSummaryResponse(
     DateTime RegistrationClosesAt,
     DateTime StartsAt,
     DateTime EndsAt,
-    bool IsRegistrationOpen)
+    bool IsRegistrationOpen,
+    int ProblemCount,
+    int ParticipantCount)
 {
-    public static ContestSummaryResponse From(Contest contest, DateTime now) => new(
+    public static ContestSummaryResponse From(Contest contest, ContestCounts counts, DateTime now) => new(
         contest.Id,
         contest.Title,
         contest.Mode,
@@ -89,13 +95,16 @@ public sealed record ContestSummaryResponse(
         contest.Schedule.RegistrationClosesAt,
         contest.Schedule.StartsAt,
         contest.Schedule.EndsAt,
-        contest.IsRegistrationOpen(now));
+        contest.IsRegistrationOpen(now),
+        counts.Problems,
+        counts.Participants);
 }
 
 public sealed record ContestDetailsResponse(
     Guid Id,
     string Title,
     string Description,
+    string Rules,
     ContestMode Mode,
     ContestPhase Phase,
     DateTime RegistrationOpensAt,
@@ -104,12 +113,14 @@ public sealed record ContestDetailsResponse(
     int DurationMinutes,
     DateTime EndsAt,
     DateTime? FreezeAt,
-    bool IsRegistrationOpen)
+    bool IsRegistrationOpen,
+    bool IsPracticeLibrary)
 {
     public static ContestDetailsResponse From(Contest contest, DateTime now) => new(
         contest.Id,
         contest.Title,
         contest.Description,
+        contest.Rules,
         contest.Mode,
         contest.GetPhase(now),
         contest.Schedule.RegistrationOpensAt,
@@ -118,7 +129,8 @@ public sealed record ContestDetailsResponse(
         contest.Schedule.DurationMinutes,
         contest.Schedule.EndsAt,
         contest.Schedule.FreezeAt,
-        contest.IsRegistrationOpen(now));
+        contest.IsRegistrationOpen(now),
+        contest.IsPracticeLibrary);
 }
 
 public sealed record OrganizerContestResponse(ContestDetailsResponse Contest, int ProblemCount);

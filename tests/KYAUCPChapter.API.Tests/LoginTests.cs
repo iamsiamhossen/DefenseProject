@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using KYAUCPChapter.API.Security;
 using KYAUCPChapter.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -12,12 +13,12 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Login_issues_a_hardened_session_cookie_and_returns_the_current_user()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "student@kyau.test", "221-15-001");
+        await RegisterAsync(client, "cse-221-001");
 
-        var response = await LoginAsync(client, "  STUDENT@kyau.test ");
+        var response = await LoginAsync(client, "  CSE-221-001 ");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("student@kyau.test", (await ReadJsonAsync(response)).GetProperty("email").GetString());
+        Assert.Equal("cse-221-001", (await ReadJsonAsync(response)).GetProperty("studentId").GetString());
 
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(SecurityServiceCollectionExtensions.AuthCookieName + "=", StringComparison.Ordinal));
         var attributes = cookie.ToLowerInvariant();
@@ -38,19 +39,25 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJsonAsync(response);
-        Assert.Equal(("student@kyau.test", "Anika Rahman", "221-15-001"), (body.GetProperty("email").GetString(), body.GetProperty("fullName").GetString(), body.GetProperty("studentId").GetString()));
+        Assert.Equal(("Anika Rahman", "221-15-001", "52", "CSE", "Approved"), (
+            body.GetProperty("fullName").GetString(),
+            body.GetProperty("studentId").GetString(),
+            body.GetProperty("batch").GetString(),
+            body.GetProperty("department").GetString(),
+            body.GetProperty("approvalStatus").GetString()));
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("email").ValueKind);
         Assert.Equal([Roles.Student], body.GetProperty("roles").EnumerateArray().Select(r => r.GetString()));
         Assert.False(body.TryGetProperty("passwordHash", out _));
     }
 
     [Fact]
-    public async Task Wrong_password_and_unknown_email_get_the_same_generic_response()
+    public async Task Wrong_password_and_unknown_identifier_get_the_same_generic_response()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "student@kyau.test", "221-15-001");
+        await RegisterAsync(client, "221-15-001");
 
-        var wrongPassword = await LoginAsync(client, "student@kyau.test", "Wr0ng!Password");
-        var unknownEmail = await LoginAsync(client, "nobody@kyau.test");
+        var wrongPassword = await LoginAsync(client, "221-15-001", "Wr0ng!Password");
+        var unknownEmail = await LoginAsync(client, "221-15-999");
 
         Assert.Equal(HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, unknownEmail.StatusCode);
@@ -62,35 +69,66 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Repeated_failures_lock_the_account()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "student@kyau.test", "221-15-001");
+        await RegisterAsync(client, "221-15-001");
 
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await LoginAsync(client, "student@kyau.test", "Wr0ng!Password");
+            await LoginAsync(client, "221-15-001", "Wr0ng!Password");
         }
 
-        var correctPassword = await LoginAsync(client, "student@kyau.test");
+        var correctPassword = await LoginAsync(client, "221-15-001");
 
         Assert.Equal(HttpStatusCode.Unauthorized, correctPassword.StatusCode);
     }
 
     [Fact]
-    public async Task Existing_account_with_a_password_from_an_older_policy_can_still_sign_in()
+    public async Task Existing_student_account_with_an_email_and_an_older_password_signs_in_with_the_student_id_only()
     {
         const string email = "legacy@kyau.test";
         const string legacyPassword = "Old1!";
         await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var user = new ApplicationUser { Id = Guid.CreateVersion7(), UserName = email, Email = email, FullName = "Legacy Student" };
+            var user = new ApplicationUser
+            {
+                Id = Guid.CreateVersion7(),
+                UserName = email,
+                Email = email,
+                FullName = "Legacy Student",
+                StudentId = "221-15-050",
+                NormalizedStudentId = "221-15-050"
+            };
             user.PasswordHash = users.PasswordHasher.HashPassword(user, legacyPassword);
             Assert.True((await users.CreateAsync(user)).Succeeded);
             Assert.True((await users.AddToRoleAsync(user, Roles.Student)).Succeeded);
         }
 
-        using var client = NewClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), email, legacyPassword)).StatusCode);
+        var response = await LoginAsync(NewClient(), "221-15-050", legacyPassword);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Approved", (await ReadJsonAsync(response)).GetProperty("approvalStatus").GetString());
+    }
 
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, email, legacyPassword)).StatusCode);
+    [Fact]
+    public async Task Organizers_sign_in_with_their_email_and_the_role_is_checked()
+    {
+        using var organizer = await SignedInOrganizerAsync("organizer@kyau.test");
+        var me = await ReadJsonAsync(await organizer.GetAsync("/api/auth/me"));
+
+        Assert.Equal("organizer@kyau.test", me.GetProperty("email").GetString());
+        Assert.Equal(JsonValueKind.Null, me.GetProperty("approvalStatus").ValueKind);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "ORGANIZER@kyau.test", "Wr0ng!Password")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NewClient(), "  ORGANIZER@kyau.test ")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Pending_students_can_sign_in_and_see_their_status()
+    {
+        using var client = await SignedInStudentAsync(approved: false);
+
+        var me = await ReadJsonAsync(await client.GetAsync("/api/auth/me"));
+
+        Assert.Equal("Pending", me.GetProperty("approvalStatus").GetString());
     }
 
     [Fact]
@@ -98,9 +136,9 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
     {
         using var client = NewClient();
 
-        var response = await PostAsync(client, "/api/auth/login", new { email = "not-an-email" });
+        var response = await PostAsync(client, "/api/auth/login", new { identifier = "" });
 
-        Assert.Equal(["Email", "Password"], (await ErrorKeysAsync(response)).Order());
+        Assert.Equal(["Identifier", "Password"], (await ErrorKeysAsync(response)).Order());
     }
 
     [Fact]

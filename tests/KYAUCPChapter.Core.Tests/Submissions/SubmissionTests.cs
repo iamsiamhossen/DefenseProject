@@ -1,6 +1,7 @@
 using KYAUCPChapter.Core.Common;
 using KYAUCPChapter.Core.Domain.Contests;
 using KYAUCPChapter.Core.Domain.Registrations;
+using KYAUCPChapter.Core.Domain.Scoring;
 using KYAUCPChapter.Core.Domain.Submissions;
 using KYAUCPChapter.Core.Domain.Teams;
 using static KYAUCPChapter.Core.Tests.TestData;
@@ -27,6 +28,7 @@ public class SubmissionTests
         Assert.Equal(DuringContest, submission.ReceivedAt);
         Assert.Equal(_student, submission.SubmittedByUserId);
         Assert.Equal(_registration.Id, submission.RegistrationId);
+        Assert.False(submission.IsPractice);
         Assert.False(submission.IsResolved);
     }
 
@@ -38,6 +40,22 @@ public class SubmissionTests
     }
 
     public static TheoryData<DateTime> OutsideContest => new() { StartsAt.AddTicks(-1), EndsAt };
+
+    [Fact]
+    public void Practice_submissions_open_once_the_contest_is_finalized()
+    {
+        var problem = _contest.Problems.Single();
+        Assert.Throws<DomainException>(() => Submission.CreatePractice(_contest, problem, _student, "cpp17", "int main() {}", DuringContest));
+        Assert.Throws<DomainException>(() => Submission.CreatePractice(_contest, problem, _student, "cpp17", "int main() {}", AfterContest));
+
+        ContestFinalizer.Finalize(_contest, [], [], AfterContest);
+        var practice = Submission.CreatePractice(_contest, problem, Guid.NewGuid(), "python3", "print(3)", AfterContest.AddDays(1));
+
+        Assert.Equal((true, null, SubmissionStatus.Pending), (practice.IsPractice, practice.RegistrationId, practice.Status));
+        Assert.Throws<ArgumentException>(() => ScoredSubmission.From(practice));
+        Assert.Throws<DomainException>(() => Submission.CreatePractice(_contest, problem, _student, "cpp17", " ", AfterContest.AddDays(1)));
+        Assert.Throws<DomainException>(() => Submission.CreatePractice(_contest, AddJudgeableProblem(DraftContest(), "Z"), _student, "cpp17", "int main() {}", AfterContest.AddDays(1)));
+    }
 
     [Fact]
     public void Problem_must_belong_to_the_contest()
@@ -157,6 +175,19 @@ public class SubmissionTests
     }
 
     [Fact]
+    public void Compilation_error_records_no_metrics()
+    {
+        var submission = Submit();
+
+        submission.StartProcessing();
+        submission.Complete(Verdict.CompilationError, 450, 18432, DuringContest.AddSeconds(3));
+
+        Assert.Equal(Verdict.CompilationError, submission.Verdict);
+        Assert.Null(submission.ExecutionTimeMs);
+        Assert.Null(submission.MemoryKb);
+    }
+
+    [Fact]
     public void Remote_judging_waits_for_verdict_then_completes()
     {
         var submission = Submit();
@@ -227,6 +258,54 @@ public class SubmissionTests
 
         Assert.Equal(SubmissionStatus.AwaitingRemoteVerdict, submission.Status);
         Assert.Equal("RUN-123", submission.RemoteSubmissionRef);
+    }
+
+    [Fact]
+    public void Rejudging_a_judged_submission_clears_its_verdict_and_queues_it_again()
+    {
+        var problem = _contest.Problems.Single();
+        var submission = Submit();
+        Assert.Throws<DomainException>(() => submission.Rejudge(_contest, problem, AfterContest));
+
+        submission.StartProcessing();
+        submission.Complete(Verdict.WrongAnswer, 120, 2048, DuringContest.AddSeconds(3));
+        submission.Rejudge(_contest, problem, AfterContest);
+
+        Assert.Equal((SubmissionStatus.Pending, (Verdict?)null, (int?)null, (int?)null, (DateTime?)null), (submission.Status, submission.Verdict, submission.ExecutionTimeMs, submission.MemoryKb, submission.JudgedAt));
+        Assert.Throws<DomainException>(() => submission.Rejudge(_contest, problem, AfterContest));
+        Assert.Throws<DomainException>(() => Judged(_contest, problem, _registration, DuringContest, Verdict.Accepted).Rejudge(_contest, AddJudgeableProblem(DraftContest(), "Z"), AfterContest));
+    }
+
+    [Fact]
+    public void Contest_submissions_cannot_be_rejudged_after_the_final_standings_but_practice_ones_can()
+    {
+        var problem = _contest.Problems.Single();
+        var contestSubmission = Judged(_contest, problem, _registration, DuringContest, Verdict.Accepted);
+        ContestFinalizer.Finalize(_contest, [], [], AfterContest);
+        var practice = Submission.CreatePractice(_contest, problem, _student, "cpp17", "int main() {}", AfterContest.AddDays(1));
+        practice.StartProcessing();
+        practice.Complete(Verdict.Accepted, 10, 1024, AfterContest.AddDays(1));
+
+        Assert.Equal("The final standings are published, so contest submissions can no longer be rejudged.",
+            Assert.Throws<DomainException>(() => contestSubmission.Rejudge(_contest, problem, AfterContest.AddDays(2))).Message);
+        practice.Rejudge(_contest, problem, AfterContest.AddDays(2));
+        Assert.Equal(SubmissionStatus.Pending, practice.Status);
+    }
+
+    [Fact]
+    public void Remote_judged_submissions_cannot_be_rejudged()
+    {
+        var contest = DraftContest();
+        var problem = contest.AddTophProblem("A", "Add Them Up", "add-them-up", "https://toph.co/p/add-them-up", Now);
+        contest.Publish(Now);
+        var registration = RegisterStudent(contest, _student);
+        var submission = Submission.Create(contest, problem, registration, null, _student, "cpp17", "int main() {}", DuringContest);
+        submission.StartProcessing();
+        submission.RecordRemoteSubmission("RUN-1");
+        submission.Complete(Verdict.Accepted, null, null, DuringContest.AddMinutes(1));
+
+        Assert.Equal("Only submissions judged by the internal judge can be rejudged.",
+            Assert.Throws<DomainException>(() => submission.Rejudge(contest, problem, AfterContest)).Message);
     }
 
     [Fact]

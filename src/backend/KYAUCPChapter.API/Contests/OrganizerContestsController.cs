@@ -20,7 +20,8 @@ public sealed class OrganizerContestsController(
     {
         var now = UtcNow();
         var contests = await queries.ListAsync(includeDrafts: true, cancellationToken);
-        return [.. contests.Select(c => ContestSummaryResponse.From(c, now))];
+        var counts = await queries.CountAsync([.. contests.Select(c => c.Id)], participantProblemsOnly: false, cancellationToken);
+        return [.. contests.Select(c => ContestSummaryResponse.From(c, counts[c.Id], now))];
     }
 
     [HttpGet("{id:guid}")]
@@ -28,17 +29,6 @@ public sealed class OrganizerContestsController(
     {
         var contest = await queries.FindAsync(id, includeDrafts: true, cancellationToken);
         return contest is null ? NotFound() : await ToResponseAsync(contest, cancellationToken);
-    }
-
-    [HttpGet("{id:guid}/registrations")]
-    public async Task<ActionResult<ContestRegistrationsView>> Registrations(Guid id, [FromServices] ParticipationQueries participation, CancellationToken cancellationToken)
-    {
-        if (await queries.FindAsync(id, includeDrafts: true, cancellationToken) is null)
-        {
-            return NotFound();
-        }
-
-        return await participation.ListForOrganizerAsync(id, cancellationToken);
     }
 
     [HttpPost]
@@ -72,6 +62,58 @@ public sealed class OrganizerContestsController(
         }
 
         logger.LogInformation("Contest {ContestId} published", contest.Id);
+        return await ToResponseAsync(contest, cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/unpublish")]
+    public async Task<ActionResult<OrganizerContestResponse>> Unpublish(Guid id, CancellationToken cancellationToken)
+    {
+        var contest = await management.UnpublishAsync(id, cancellationToken);
+        if (contest is null)
+        {
+            return NotFound();
+        }
+
+        logger.LogInformation("Contest {ContestId} unpublished by organizer {UserId}", contest.Id, User.GetUserId());
+        return await ToResponseAsync(contest, cancellationToken);
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        if (!await management.DeleteAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        logger.LogInformation("Contest {ContestId} deleted by organizer {UserId}", id, User.GetUserId());
+        return NoContent();
+    }
+
+    [HttpGet("{id:guid}/scoreboard")]
+    public async Task<ActionResult<OrganizerScoreboardView>> Scoreboard(Guid id, [FromServices] ScoreboardService scoreboards, CancellationToken cancellationToken)
+    {
+        var scoreboard = await scoreboards.GetFullAsync(id, cancellationToken);
+        return scoreboard is null ? NotFound() : scoreboard;
+    }
+
+    [HttpGet("{id:guid}/live")]
+    public async Task<ActionResult<LiveOperationsView>> Live(Guid id, [FromServices] LiveOperationsQueries live, CancellationToken cancellationToken)
+    {
+        var view = await live.GetAsync(id, cancellationToken);
+        return view is null ? NotFound() : view;
+    }
+
+    [HttpPost("{id:guid}/finalize")]
+    public async Task<ActionResult<OrganizerContestResponse>> Finalize(Guid id, [FromServices] ScoreboardService scoreboards, CancellationToken cancellationToken)
+    {
+        var contest = await scoreboards.FinalizeAsync(id, cancellationToken);
+        if (contest is null)
+        {
+            return NotFound();
+        }
+
+        logger.LogInformation("Contest {ContestId} finalized", contest.Id);
         return await ToResponseAsync(contest, cancellationToken);
     }
 

@@ -4,17 +4,17 @@ namespace KYAUCPChapter.Infrastructure.Identity;
 
 public static class PasswordPolicy
 {
-    public const int MinimumLength = 15;
-    public const int MaximumLength = 128;
+    public const int MinimumLength = 8;
+    public const int MaximumLength = 15;
     public const string TooLongCode = "PasswordTooLong";
 
     public static void Apply(PasswordOptions options)
     {
         options.RequiredLength = MinimumLength;
         options.RequiredUniqueChars = 1;
-        options.RequireDigit = false;
-        options.RequireLowercase = false;
-        options.RequireUppercase = false;
+        options.RequireDigit = true;
+        options.RequireLowercase = true;
+        options.RequireUppercase = true;
         options.RequireNonAlphanumeric = false;
     }
 }

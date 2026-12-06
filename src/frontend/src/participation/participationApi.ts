@@ -17,30 +17,14 @@ export interface MyTeam {
   members: TeamMemberView[];
 }
 
+export type RegistrationStatus = "Active" | "Withdrawn" | "Disqualified";
+
 export interface MyParticipation {
   kind: ParticipationKind;
   registeredAt: string | null;
   team: MyTeam | null;
-}
-
-export interface RegisteredIndividual {
-  registrationId: string;
-  fullName: string;
-  studentId: string | null;
-  registeredAt: string;
-}
-
-export interface RegisteredTeam {
-  registrationId: string;
-  teamId: string;
-  name: string;
-  registeredAt: string;
-  members: { fullName: string; studentId: string | null; isLeader: boolean }[];
-}
-
-export interface ContestRegistrations {
-  individuals: RegisteredIndividual[];
-  teams: RegisteredTeam[];
+  status?: RegistrationStatus | null;
+  statusReason?: string | null;
 }
 
 const base = (contestId: string) => `/api/contests/${encodeURIComponent(contestId)}`;
@@ -56,6 +40,4 @@ export const participationApi = {
     apiRequest<MyParticipation>("DELETE", `${base(contestId)}/team/members/${encodeURIComponent(userId)}`),
   transferLeadership: (contestId: string, userId: string) => apiRequest<MyParticipation>("POST", `${base(contestId)}/team/leader`, { userId }),
   disband: (contestId: string) => apiRequest<MyParticipation>("DELETE", `${base(contestId)}/team`),
-  registrations: (contestId: string) =>
-    apiRequest<ContestRegistrations>("GET", `/api/organizer/contests/${encodeURIComponent(contestId)}/registrations`),
 };

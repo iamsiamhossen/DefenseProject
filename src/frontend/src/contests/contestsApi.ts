@@ -15,10 +15,17 @@ export interface ContestSummary {
   isRegistrationOpen: boolean;
 }
 
+export interface ContestListItem extends ContestSummary {
+  problemCount: number;
+  participantCount: number;
+}
+
 export interface ContestDetails extends ContestSummary {
   description: string;
+  rules: string;
   durationMinutes: number;
   freezeAt: string | null;
+  isPracticeLibrary?: boolean;
 }
 
 export interface OrganizerContest {
@@ -29,6 +36,7 @@ export interface OrganizerContest {
 export interface ContestInput {
   title: string;
   description: string;
+  rules: string;
   mode: ContestMode;
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
@@ -38,15 +46,17 @@ export interface ContestInput {
 }
 
 export const contestsApi = {
-  list: () => apiRequest<ContestSummary[]>("GET", "/api/contests"),
+  list: () => apiRequest<ContestListItem[]>("GET", "/api/contests"),
   get: (id: string) => apiRequest<ContestDetails>("GET", `/api/contests/${encodeURIComponent(id)}`),
 };
 
 export const organizerContestsApi = {
-  list: () => apiRequest<ContestSummary[]>("GET", "/api/organizer/contests"),
+  list: () => apiRequest<ContestListItem[]>("GET", "/api/organizer/contests"),
   get: (id: string) => apiRequest<OrganizerContest>("GET", `/api/organizer/contests/${encodeURIComponent(id)}`),
   create: (input: ContestInput) => apiRequest<OrganizerContest>("POST", "/api/organizer/contests", input),
   update: (id: string, input: ContestInput) =>
     apiRequest<OrganizerContest>("PUT", `/api/organizer/contests/${encodeURIComponent(id)}`, input),
   publish: (id: string) => apiRequest<OrganizerContest>("POST", `/api/organizer/contests/${encodeURIComponent(id)}/publish`),
+  unpublish: (id: string) => apiRequest<OrganizerContest>("POST", `/api/organizer/contests/${encodeURIComponent(id)}/unpublish`),
+  remove: (id: string) => apiRequest<void>("DELETE", `/api/organizer/contests/${encodeURIComponent(id)}`),
 };

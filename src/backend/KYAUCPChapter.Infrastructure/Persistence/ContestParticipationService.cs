@@ -14,6 +14,7 @@ public sealed class ContestParticipationService(AppDbContext db, TimeProvider ti
     public Task<ContestRegistration> RegisterStudentAsync(Guid contestId, Guid studentUserId, CancellationToken cancellationToken) =>
         InLockedContestAsync(contestId, async (contest, now) =>
         {
+            await db.EnsureStudentApprovedAsync(studentUserId, cancellationToken);
             await EnsureNotParticipatingAsync(contestId, studentUserId, cancellationToken);
             var registration = ContestRegistration.ForStudent(contest, studentUserId, now);
             db.ContestRegistrations.Add(registration);
@@ -33,6 +34,7 @@ public sealed class ContestParticipationService(AppDbContext db, TimeProvider ti
     public Task<Team> CreateTeamAsync(Guid contestId, string name, Guid leaderUserId, CancellationToken cancellationToken) =>
         InLockedContestAsync(contestId, async (contest, now) =>
         {
+            await db.EnsureStudentApprovedAsync(leaderUserId, cancellationToken);
             await EnsureNotParticipatingAsync(contestId, leaderUserId, cancellationToken);
             var team = Team.Create(contest, name, leaderUserId, now);
             if (await db.Teams.AnyAsync(t => t.ContestId == contestId && t.NormalizedName == team.NormalizedName, cancellationToken))
@@ -52,7 +54,9 @@ public sealed class ContestParticipationService(AppDbContext db, TimeProvider ti
         {
             var team = await db.Teams.Include(t => t.Members).SingleOrDefaultAsync(t => t.ContestId == contestId && t.InviteCode == code, cancellationToken)
                 ?? throw new DomainException("The invitation code is not valid for this contest.");
+            await db.EnsureStudentApprovedAsync(userId, cancellationToken);
             await EnsureNotParticipatingAsync(contestId, userId, cancellationToken);
+            await EnsureTeamActiveAsync(team.Id, cancellationToken);
             team.Join(contest, userId, now);
             return team;
         }, cancellationToken);
@@ -86,6 +90,7 @@ public sealed class ContestParticipationService(AppDbContext db, TimeProvider ti
                 .Include(t => t.Members)
                 .SingleOrDefaultAsync(t => t.ContestId == contestId && t.Members.Any(m => m.UserId == memberUserId), cancellationToken)
                 ?? throw new DomainException("You aren't a member of a team in this contest.");
+            await EnsureTeamActiveAsync(team.Id, cancellationToken);
             change(contest, team, now);
             return team;
         }, cancellationToken);
@@ -109,6 +114,12 @@ public sealed class ContestParticipationService(AppDbContext db, TimeProvider ti
 
         await transaction.CommitAsync(cancellationToken);
         return result;
+    }
+
+    private async Task EnsureTeamActiveAsync(Guid teamId, CancellationToken cancellationToken)
+    {
+        var registration = await db.ContestRegistrations.SingleOrDefaultAsync(r => r.TeamId == teamId, cancellationToken);
+        registration?.EnsureActive();
     }
 
     private async Task EnsureNotParticipatingAsync(Guid contestId, Guid userId, CancellationToken cancellationToken)

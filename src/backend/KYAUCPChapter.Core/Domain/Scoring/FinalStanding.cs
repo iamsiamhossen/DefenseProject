@@ -2,7 +2,7 @@ namespace KYAUCPChapter.Core.Domain.Scoring;
 
 public sealed class FinalStanding
 {
-    private FinalStanding(Guid registrationId, int rank, int solvedCount, int totalPenalty, string displayName)
+    private FinalStanding(Guid registrationId, int? rank, int solvedCount, int totalPenalty, string displayName)
     {
         RegistrationId = registrationId;
         Rank = rank;
@@ -13,7 +13,7 @@ public sealed class FinalStanding
 
     public Guid RegistrationId { get; private set; }
 
-    public int Rank { get; private set; }
+    public int? Rank { get; private set; }
 
     public int SolvedCount { get; private set; }
 

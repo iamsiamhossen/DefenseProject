@@ -1,4 +1,6 @@
 import { apiRequest } from "../api/client";
+import type { ProblemDifficulty, ProblemTag } from "./problemClassification";
+import type { CodeRunResult } from "../submissions/submissionsApi";
 
 export type ProblemType = "Internal" | "Toph";
 
@@ -33,6 +35,8 @@ export interface ProblemDetail {
   memoryLimitKb: number | null;
   externalProblemId: string | null;
   externalProblemUrl: string | null;
+  difficulty: ProblemDifficulty | null;
+  tags: ProblemTag[];
   testCases: TestCasePreview[];
 }
 
@@ -76,6 +80,8 @@ export const problemsApi = {
   createToph: (contestId: string, input: TophProblemInput) => apiRequest<ProblemDetail>("POST", `${problems(contestId)}/toph`, input),
   updateInternal: (contestId: string, problemId: string, input: InternalProblemInput) =>
     apiRequest<ProblemDetail>("PUT", `${problem(contestId, problemId)}/internal`, input),
+  classify: (contestId: string, problemId: string, difficulty: ProblemDifficulty | null, tags: ProblemTag[]) =>
+    apiRequest<ProblemDetail>("PUT", `${problem(contestId, problemId)}/classification`, { difficulty, tags }),
   updateToph: (contestId: string, problemId: string, input: TophProblemInput) =>
     apiRequest<ProblemDetail>("PUT", `${problem(contestId, problemId)}/toph`, input),
   remove: (contestId: string, problemId: string) => apiRequest<void>("DELETE", problem(contestId, problemId)),
@@ -87,6 +93,8 @@ export const problemsApi = {
     apiRequest<TestCase>("PUT", testCase(contestId, problemId, position), input),
   removeTestCase: (contestId: string, problemId: string, position: number) =>
     apiRequest<void>("DELETE", testCase(contestId, problemId, position)),
+  run: (contestId: string, problemId: string, language: string, sourceCode: string) =>
+    apiRequest<CodeRunResult>("POST", `${problems(contestId)}/${encodeURIComponent(problemId)}/runs`, { language, sourceCode }),
 };
 
 export function formatLimits(problem: Pick<ProblemSummary, "timeLimitMs" | "memoryLimitKb">): string {
@@ -94,6 +102,13 @@ export function formatLimits(problem: Pick<ProblemSummary, "timeLimitMs" | "memo
     return "";
   }
 
-  const seconds = problem.timeLimitMs / 1000;
-  return `${seconds.toLocaleString(undefined, { maximumFractionDigits: 3 })} s, ${(problem.memoryLimitKb / 1024).toLocaleString(undefined, { maximumFractionDigits: 2 })} MB`;
+  return `${formatTimeLimit(problem.timeLimitMs)}, ${formatMemoryLimit(problem.memoryLimitKb)}`;
+}
+
+export function formatTimeLimit(timeLimitMs: number): string {
+  return `${(timeLimitMs / 1000).toLocaleString(undefined, { maximumFractionDigits: 3 })} s`;
+}
+
+export function formatMemoryLimit(memoryLimitKb: number): string {
+  return `${(memoryLimitKb / 1024).toLocaleString(undefined, { maximumFractionDigits: 2 })} MB`;
 }

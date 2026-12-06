@@ -1,6 +1,7 @@
 using KYAUCPChapter.Core.Common;
 using KYAUCPChapter.Core.Domain.Contests;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MySql.EntityFrameworkCore.Extensions;
 
@@ -18,6 +19,16 @@ internal sealed class ProblemConfiguration : IEntityTypeConfiguration<Problem>
         builder.Property(p => p.Statement).HasColumnType("longtext");
         builder.Property(p => p.ExternalProblemId).HasMaxLength(FieldLengths.TophProblemId);
         builder.Property(p => p.ExternalProblemUrl).HasMaxLength(FieldLengths.TophProblemUrl);
+        builder.Property(p => p.Difficulty).HasConversion<string>().HasMaxLength(16);
+        builder.Property(p => p.Tags)
+            .HasConversion(
+                tags => string.Join(',', tags),
+                text => text.Length == 0 ? new List<ProblemTag>() : text.Split(',', StringSplitOptions.None).Select(Enum.Parse<ProblemTag>).ToList(),
+                new ValueComparer<IReadOnlyList<ProblemTag>>(
+                    (left, right) => left!.SequenceEqual(right!),
+                    tags => tags.Aggregate(0, (hash, tag) => HashCode.Combine(hash, tag)),
+                    tags => tags.ToList()))
+            .HasMaxLength(FieldLengths.ProblemTags);
         builder.HasIndex(p => new { p.ContestId, p.Label }).IsUnique();
 
         builder.HasMany(p => p.TestCases)

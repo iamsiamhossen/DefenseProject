@@ -33,7 +33,7 @@ export function resetAntiforgeryToken(): void {
   antiforgeryToken = null;
 }
 
-export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<T> {
+export async function apiRequest<T>(method: Method, path: string, body?: unknown, options: { keepalive?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -44,7 +44,7 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
     headers[token.headerName] = token.requestToken;
   }
 
-  return send<T>(method, path, headers, body);
+  return send<T>(method, path, headers, body, options.keepalive);
 }
 
 function getAntiforgeryToken(): Promise<AntiforgeryToken> {
@@ -57,13 +57,14 @@ function getAntiforgeryToken(): Promise<AntiforgeryToken> {
   return antiforgeryToken;
 }
 
-async function send<T>(method: Method, path: string, headers: Record<string, string>, body?: unknown): Promise<T> {
+async function send<T>(method: Method, path: string, headers: Record<string, string>, body?: unknown, keepalive = false): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
       method,
       headers,
       credentials: "same-origin",
+      keepalive,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

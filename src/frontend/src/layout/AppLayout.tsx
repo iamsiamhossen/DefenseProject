@@ -1,108 +1,150 @@
-import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Globe, Landmark, MapPin, Menu, ShieldCheck, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { useAuth } from "../auth/AuthContext";
+import { PasswordChangeRequired } from "../auth/PasswordChangeRequired";
 import { SessionUnavailable } from "../auth/SessionUnavailable";
-import { Button, ButtonLink } from "../components/Button";
+import { LogoMark, Wordmark } from "../components/Logo";
+import { useInternalCopyTracking } from "../signals/useActivitySignals";
+import { BackToTop } from "./BackToTop";
+import { AccountNav, MainNav, publicItems } from "./SiteNav";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function AppLayout() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  useInternalCopyTracking();
+  const { pathname } = useLocation();
+  const { state } = useAuth();
+  const mustChangePassword = state.status === "authenticated" && state.user.mustChangePassword;
+
+  useEffect(() => setMenuOpen(false), [pathname]);
+
   return (
     <div className="flex min-h-dvh flex-col">
+      <ScrollRestoration />
       <a
         href="#main"
-        className="sr-only rounded-md bg-surface px-3 py-2 font-semibold focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+        className="sr-only z-[60] rounded-md bg-surface px-3 py-2 font-semibold focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
       >
         Skip to content
       </a>
-      <header className="border-b border-rule bg-surface">
-        <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link to="/" className="text-lg font-bold tracking-tight">
-              KYAU CP Chapter
-            </Link>
+      <header data-site-chrome className="sticky top-0 z-50 border-b border-rule bg-surface/85 backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center gap-6 px-4 sm:px-6">
+          <Link to="/" className="flex shrink-0 items-center gap-2 text-sm">
+            <LogoMark className="size-8" />
+            <span className="sr-only sm:not-sr-only">
+              <Wordmark />
+            </span>
+          </Link>
+          <div className="hidden h-full min-w-0 flex-1 items-center xl:flex">
             <MainNav />
           </div>
-          <AccountNav />
+          <div className="ml-auto flex shrink-0 items-center gap-1 xl:ml-0">
+            <ThemeToggle />
+            <AccountNav />
+            <button
+              type="button"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink xl:hidden"
+            >
+              {menuOpen ? <X aria-hidden="true" className="size-5" /> : <Menu aria-hidden="true" className="size-5" />}
+            </button>
+          </div>
         </div>
+        {menuOpen && (
+          <div id="mobile-menu" className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-rule bg-surface px-4 py-4 xl:hidden">
+            <MainNav vertical />
+          </div>
+        )}
       </header>
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 outline-none sm:px-6">
         <SessionUnavailable />
-        <Outlet />
+        {mustChangePassword ? <PasswordChangeRequired /> : <Outlet />}
       </main>
-      <footer className="border-t border-rule">
-        <p className="mx-auto max-w-5xl px-4 py-4 text-sm text-muted">Developed for KYAU Programming Club</p>
-      </footer>
+      <SiteFooter />
+      <BackToTop />
     </div>
   );
 }
 
-const navLinkClasses = ({ isActive }: { isActive: boolean }) =>
-  `font-semibold hover:text-action-strong ${isActive ? "text-action underline decoration-2 underline-offset-8" : "text-ink"}`;
-
-function MainNav() {
-  const { state } = useAuth();
-  const isOrganizer = state.status === "authenticated" && state.user.roles.includes("Organizer");
+function SiteFooter() {
+  const linkClasses = "rounded-sm text-muted transition-colors hover:text-ink";
 
   return (
-    <nav aria-label="Main" className="flex items-center gap-5">
-      <NavLink to="/contests" end className={navLinkClasses}>
-        Contests
-      </NavLink>
-      {isOrganizer && (
-        <NavLink to="/organizer/contests" className={navLinkClasses}>
-          Manage contests
-        </NavLink>
-      )}
-    </nav>
-  );
-}
+    <footer data-site-chrome className="border-t border-rule bg-surface text-sm">
+      <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[2fr_1fr_1.5fr]">
+        <div className="max-w-sm">
+          <p className="flex items-center gap-2.5 text-ink">
+            <LogoMark className="size-7" />
+            <Wordmark />
+          </p>
+          <p className="mt-3 text-muted">
+            Contests, practice and a club leaderboard for KYAU programmers, run by the KYAU Programming Club.
+          </p>
+        </div>
 
-function AccountNav() {
-  const { state, signOut } = useAuth();
-  const navigate = useNavigate();
-  const [signingOut, setSigningOut] = useState(false);
-  const [error, setError] = useState(false);
+        <nav aria-labelledby="footer-platform">
+          <h2 id="footer-platform" className="font-semibold text-ink">
+            Platform
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {publicItems.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className={linkClasses}>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-  if (state.status === "loading" || state.status === "unavailable") {
-    return null;
-  }
+        <section aria-labelledby="footer-institution" className="sm:col-span-2 lg:col-span-1">
+          <h2 id="footer-institution" className="font-semibold text-ink">
+            Institution
+          </h2>
+          <ul className="mt-3 space-y-2.5 text-muted">
+            <li className="flex gap-2.5">
+              <Landmark aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span>
+                <span className="text-ink-soft">Department of Computer Science and Engineering</span>
+                <br />
+                Khwaja Yunus Ali University, established 2012
+              </span>
+            </li>
+            <li className="flex gap-2.5">
+              <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <address className="not-italic">Enayetpur, Sirajganj, Bangladesh</address>
+            </li>
+            <li className="flex gap-2.5">
+              <Globe aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <a href="https://kyau.edu.bd" target="_blank" rel="noopener noreferrer" className={linkClasses}>
+                kyau.edu.bd<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </li>
+          </ul>
+        </section>
+      </div>
 
-  if (state.status === "anonymous") {
-    return (
-      <nav aria-label="Account" className="flex items-center gap-3">
-        <NavLink to="/sign-in" className="font-semibold text-action hover:text-action-strong">
-          Sign in
-        </NavLink>
-        <ButtonLink to="/register">Create account</ButtonLink>
-      </nav>
-    );
-  }
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    setError(false);
-    try {
-      await signOut();
-      navigate("/");
-    } catch {
-      setError(true);
-    } finally {
-      setSigningOut(false);
-    }
-  }
-
-  return (
-    <nav aria-label="Account" className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <NavLink to="/account" className="font-semibold hover:text-action-strong">
-        {state.user.fullName}
-      </NavLink>
-      <Button variant="secondary" busy={signingOut} onClick={handleSignOut}>
-        {signingOut ? "Signing out…" : "Sign out"}
-      </Button>
-      {error && (
-        <p role="alert" className="w-full text-sm text-danger">
-          Couldn't sign you out. Try again.
-        </p>
-      )}
-    </nav>
+      <div className="border-t border-rule bg-surface-2">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 pr-20 pl-4 text-[13px] sm:pr-24 sm:pl-6">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <LogoMark className="size-5" />
+            <p className="font-semibold text-ink-soft">© {new Date().getFullYear()} CP Chapter, KYAU</p>
+            <span aria-hidden="true" className="hidden h-3.5 w-px bg-rule-strong sm:block" />
+            <p className="text-muted">Developed for the KYAU Programming Club.</p>
+          </div>
+          <Link
+            to="/privacy"
+            className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-surface px-3 py-1 font-medium text-ink-soft transition-colors hover:border-action hover:text-action"
+          >
+            <ShieldCheck aria-hidden="true" className="size-3.5" />
+            Privacy
+          </Link>
+        </div>
+      </div>
+    </footer>
   );
 }

@@ -91,6 +91,20 @@ public class ContestTests
     }
 
     [Fact]
+    public void A_published_contest_can_be_unpublished_only_before_registration_opens()
+    {
+        var contest = PublishedContest();
+        Assert.Throws<DomainException>(() => DraftContest().Unpublish(Now));
+        Assert.Equal("A contest can be unpublished only before its registration opens.",
+            Assert.Throws<DomainException>(() => contest.Unpublish(OpensAt)).Message);
+
+        contest.Unpublish(OpensAt.AddTicks(-1));
+
+        Assert.Equal(ContestStatus.Draft, contest.Status);
+        contest.EnsureCanBeDeleted();
+    }
+
+    [Fact]
     public void Only_a_draft_can_be_deleted()
     {
         DraftContest().EnsureCanBeDeleted();
@@ -241,5 +255,20 @@ public class ContestTests
         var schedule = new ContestSchedule(Now.AddHours(1), ClosesAt, StartsAt, DurationMinutes, null);
 
         Assert.Throws<DomainException>(() => contest.Reschedule(schedule, Now.AddHours(2)));
+    }
+
+    [Fact]
+    public void Additional_rules_are_trimmed_limited_and_fixed_once_the_contest_starts()
+    {
+        var contest = PublishedContest();
+
+        contest.SetRules("  Bring your student ID.  ", Now);
+        Assert.Equal("Bring your student ID.", contest.Rules);
+
+        contest.SetRules(null, Now);
+        Assert.Equal("", contest.Rules);
+
+        Assert.Throws<DomainException>(() => contest.SetRules(new string('r', FieldLengths.ContestRules + 1), Now));
+        Assert.Throws<DomainException>(() => contest.SetRules("Late rule", DuringContest));
     }
 }

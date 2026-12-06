@@ -21,11 +21,11 @@ export function ContestSubmissionsPage() {
 
   return (
     <section>
-      <Link to={`/contests/${contest.id}`} className="text-action hover:text-action-strong">
+      <Link to={`/contests/${contest.id}`} className="text-sm text-muted hover:text-action">
         {contest.title}
       </Link>
-      <h1 className="mt-2 text-3xl font-bold">{contest.mode === "Team" ? "Your team's submissions" : "Your submissions"}</h1>
-      <SubmissionHistory contestId={contest.id} />
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{contest.mode === "Team" ? "Your team's submissions" : "Your submissions"}</h1>
+      <SubmissionHistory contestId={contest.id} team={contest.mode === "Team"} />
     </section>
   );
 }

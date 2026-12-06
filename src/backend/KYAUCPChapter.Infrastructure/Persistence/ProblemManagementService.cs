@@ -1,3 +1,4 @@
+using KYAUCPChapter.Core.Common;
 using KYAUCPChapter.Core.Domain.Contests;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,12 +32,26 @@ public sealed class ProblemManagementService(AppDbContext db, TimeProvider timeP
             return Find(contest, problemId);
         }, cancellationToken);
 
-    public Task<Problem?> RemoveAsync(Guid contestId, Guid problemId, CancellationToken cancellationToken) =>
-        ModifyAsync(contestId, problemId, (contest, now) =>
+    public async Task<Problem?> RemoveAsync(Guid contestId, Guid problemId, CancellationToken cancellationToken)
+    {
+        if (await db.Submissions.AnyAsync(s => s.ProblemId == problemId, cancellationToken))
+        {
+            throw new DomainException("Students have submitted solutions to this problem, so it can't be deleted.");
+        }
+
+        return await ModifyAsync(contestId, problemId, (contest, now) =>
         {
             var problem = Find(contest, problemId);
             contest.RemoveProblem(problemId, now);
             return problem;
+        }, cancellationToken);
+    }
+
+    public Task<Problem?> ClassifyAsync(Guid contestId, Guid problemId, ProblemDifficulty? difficulty, IReadOnlyCollection<ProblemTag> tags, CancellationToken cancellationToken) =>
+        ModifyAsync(contestId, problemId, (contest, _) =>
+        {
+            contest.ClassifyProblem(problemId, difficulty, tags);
+            return Find(contest, problemId);
         }, cancellationToken);
 
     public Task<TestCase?> AddTestCaseAsync(Guid contestId, Guid problemId, TestCaseContent content, CancellationToken cancellationToken) =>

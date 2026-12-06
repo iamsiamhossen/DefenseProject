@@ -9,6 +9,7 @@ const contest = (mode: ContestMode, isRegistrationOpen = true): ContestDetails =
   id: "c-1",
   title: "KYAU Monthly Contest 12",
   description: "",
+  rules: "",
   mode,
   phase: "Published",
   registrationOpensAt: "2030-01-01T03:00:00Z",
@@ -242,49 +243,18 @@ describe("teams", () => {
   });
 });
 
-describe("organizer registrations", () => {
-  it("lists teams with members, student IDs and the leader", async () => {
-    installFakeServer({
-      "GET /api/auth/me": () => json(200, organizer),
-      "GET /api/organizer/contests/c-1": () => json(200, { contest: contest("Team"), problemCount: 1 }),
-      "GET /api/organizer/contests/c-1/problems": () => json(200, []),
-      "GET /api/organizer/contests/c-1/registrations": () =>
-        json(200, {
-          individuals: [],
-          teams: [
-            {
-              registrationId: "r-1",
-              teamId: "t-1",
-              name: "Null Pointers",
-              registeredAt: "2030-01-02T03:00:00Z",
-              members: [
-                { fullName: "Anika Rahman", studentId: "221-15-001", isLeader: true },
-                { fullName: "Bashir Ahmed", studentId: "221-15-002", isLeader: false },
-              ],
-            },
-          ],
-        }),
-    });
-
-    renderApp("/organizer/contests/c-1");
-
-    const table = await screen.findByRole("table", { name: "Registered teams" });
-    expect(within(table).getByText("Null Pointers")).toBeTruthy();
-    expect(within(table).getByText("221-15-002")).toBeTruthy();
-    expect(within(table).getAllByText("Leader")).toHaveLength(1);
-    expect(screen.getByText("1 team")).toBeTruthy();
-  });
-
+describe("organizer participants", () => {
   it("explains when nobody has registered", async () => {
     installFakeServer({
       "GET /api/auth/me": () => json(200, organizer),
       "GET /api/organizer/contests/c-1": () => json(200, { contest: contest("Individual"), problemCount: 1 }),
       "GET /api/organizer/contests/c-1/problems": () => json(200, []),
-      "GET /api/organizer/contests/c-1/registrations": () => json(200, { individuals: [], teams: [] }),
+      "GET /api/organizer/contests/c-1/participants": () => json(200, []),
     });
 
     renderApp("/organizer/contests/c-1");
 
     expect(await screen.findByText("No students have registered yet.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Download CSV" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

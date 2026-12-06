@@ -1,0 +1,88 @@
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ContestClock, formatCountdown, RegistrationClock } from "./ContestClock";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("contest clock", () => {
+  it.each([
+    [0, "0:00:00"],
+    [-5_000, "0:00:00"],
+    [59_999, "0:00:59"],
+    [3_723_000, "1:02:03"],
+    [90_061_000, "1 d 1 h 01 min"],
+  ])("formats %i ms as %s", (ms, expected) => {
+    expect(formatCountdown(ms)).toBe(expected);
+  });
+
+  it("counts down to the end, shows the freeze and asks for a refresh when time is up", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-06T07:59:58Z"));
+    const onElapsed = vi.fn();
+    render(
+      <ContestClock
+        contest={{ phase: "Running", startsAt: "2030-01-06T03:00:00Z", endsAt: "2030-01-06T08:00:00Z", freezeAt: "2030-01-06T07:00:00Z" }}
+        variant="bar"
+        onElapsed={onElapsed}
+      />,
+    );
+
+    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Time remaining 0:00:02");
+    expect(screen.getByText("Scoreboard frozen")).toBeTruthy();
+    expect(onElapsed).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Time remaining 0:00:00");
+    expect(onElapsed).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts down to the start of an upcoming contest", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-06T02:30:00Z"));
+    render(<ContestClock contest={{ phase: "Published", startsAt: "2030-01-06T03:00:00Z", endsAt: "2030-01-06T08:00:00Z", freezeAt: null }} variant="inline" />);
+
+    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Starts in 0:30:00");
+  });
+
+  it.each([
+    ["2029-12-31T21:00:00Z", "Registration opens in 6:00:00"],
+    ["2030-01-04T03:00:00Z", "Registration closes in 1 d 0 h 00 min"],
+  ])("counts registration separately from the contest at %s", (now, label) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(now));
+    render(<RegistrationClock contest={{ phase: "Published", registrationOpensAt: "2030-01-01T03:00:00Z", registrationClosesAt: "2030-01-05T03:00:00Z" }} />);
+
+    expect(screen.getByRole("region", { name: "Registration" })).toBeTruthy();
+    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe(label);
+  });
+
+  it("says when registration has closed and asks for a refresh when it opens", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-01T02:59:59Z"));
+    const onChanged = vi.fn();
+    const { rerender } = render(
+      <RegistrationClock contest={{ phase: "Published", registrationOpensAt: "2030-01-01T03:00:00Z", registrationClosesAt: "2030-01-05T03:00:00Z" }} onChanged={onChanged} />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    expect(onChanged).toHaveBeenCalled();
+
+    vi.setSystemTime(new Date("2030-01-05T04:00:00Z"));
+    rerender(<RegistrationClock contest={{ phase: "Published", registrationOpensAt: "2030-01-01T03:00:00Z", registrationClosesAt: "2030-01-05T03:00:00Z" }} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(screen.getByText("Registration closed")).toBeTruthy();
+    expect(screen.queryByRole("timer")).toBeNull();
+  });
+
+  it("shows nothing once the contest is running", () => {
+    render(<RegistrationClock contest={{ phase: "Running", registrationOpensAt: "2030-01-01T03:00:00Z", registrationClosesAt: "2030-01-05T03:00:00Z" }} />);
+    expect(screen.queryByRole("region", { name: "Registration" })).toBeNull();
+  });
+});

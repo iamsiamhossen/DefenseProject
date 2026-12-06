@@ -1,3 +1,10 @@
+import { useApiData } from "../api/useApiData";
+import { Alert } from "../components/Alert";
+import { LoadFailure } from "../components/LoadFailure";
+import { LoadingState } from "../components/LoadingState";
+import { StudentProfileView } from "../students/StudentProfileView";
+import { studentsApi, type StudentProfile } from "../students/studentsApi";
+import { OrganizerAccountPage } from "../organizer/OrganizerAccountPage";
 import { useAuth } from "./AuthContext";
 
 export function AccountPage() {
@@ -6,25 +13,48 @@ export function AccountPage() {
     return null;
   }
 
-  const { user } = state;
-  const details = [
-    { term: "Full name", value: user.fullName },
-    { term: "Email", value: user.email },
-    ...(user.studentId ? [{ term: "Student ID", value: user.studentId }] : []),
-    { term: user.roles.length > 1 ? "Roles" : "Role", value: user.roles.join(", ") },
-  ];
+  return state.user.roles.includes("Student") ? <OwnProfile /> : <OrganizerAccountPage />;
+}
+
+function OwnProfile() {
+  const { state, reload } = useApiData(() => studentsApi.myProfile(), []);
+
+  if (state.status === "loading") {
+    return <LoadingState label="Loading your profile" />;
+  }
+
+  if (state.status === "error") {
+    return <LoadFailure error={state.error} onRetry={reload} />;
+  }
 
   return (
-    <section className="max-w-xl">
-      <h1 className="text-3xl font-bold">Your account</h1>
-      <dl className="mt-6 divide-y divide-rule rounded-md border border-rule bg-surface">
-        {details.map((detail) => (
-          <div key={detail.term} className="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_1fr]">
-            <dt className="text-muted">{detail.term}</dt>
-            <dd className="font-semibold break-words">{detail.value}</dd>
-          </div>
-        ))}
-      </dl>
+    <section className="max-w-4xl">
+      <StudentProfileView profile={state.data} notice={<ApprovalNotice profile={state.data} />} />
     </section>
   );
+}
+
+export function ApprovalNotice({ profile }: { profile: Pick<StudentProfile, "approvalStatus" | "approvalReason"> }) {
+  if (profile.approvalStatus === "Pending") {
+    return (
+      <Alert tone="notice">
+        <p className="font-semibold">Waiting for organizer approval</p>
+        <p className="mt-0.5 text-sm text-muted">
+          An organizer checks every new account against the student ID. Until then you can't register for contests, join a team or practise.
+        </p>
+      </Alert>
+    );
+  }
+
+  if (profile.approvalStatus === "Rejected") {
+    return (
+      <Alert tone="error">
+        <p className="font-semibold">An organizer didn't approve your account</p>
+        <p className="mt-0.5 text-sm text-ink">{profile.approvalReason}</p>
+        <p className="mt-1 text-sm text-muted">Talk to a club organizer if you think this is a mistake.</p>
+      </Alert>
+    );
+  }
+
+  return null;
 }

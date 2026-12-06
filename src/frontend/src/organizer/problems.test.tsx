@@ -3,12 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { ContestDetails, ContestPhase } from "../contests/contestsApi";
 import type { ProblemDetail, ProblemSummary } from "../problems/problemsApi";
-import { installFakeServer, json, organizer, renderApp } from "../test/fakeServer";
+import { cleared, installFakeServer, json, organizer, renderApp } from "../test/fakeServer";
 
 const contest = (phase: ContestPhase): ContestDetails => ({
   id: "c-1",
   title: "KYAU Monthly Contest 12",
   description: "",
+  rules: "",
   mode: "Team",
   phase,
   registrationOpensAt: "2030-01-01T03:00:00Z",
@@ -31,6 +32,8 @@ const internalProblem: ProblemDetail = {
   memoryLimitKb: 262144,
   externalProblemId: null,
   externalProblemUrl: null,
+  difficulty: null,
+  tags: [],
   testCases: [
     { position: 1, isSample: true, inputPreview: "1 2", inputLength: 3, outputPreview: "3", outputLength: 1 },
     { position: 2, isSample: false, inputPreview: "x".repeat(300), inputLength: 5000, outputPreview: "y", outputLength: 1 },
@@ -48,6 +51,8 @@ const tophProblem: ProblemDetail = {
   memoryLimitKb: null,
   externalProblemId: "add-them-up",
   externalProblemUrl: "https://toph.co/p/add-them-up",
+  difficulty: null,
+  tags: [],
   testCases: [],
 };
 
@@ -63,6 +68,7 @@ function server(phase: ContestPhase, extra: Parameters<typeof installFakeServer>
     "GET /api/organizer/contests/c-1/problems": () => json(200, summaries),
     "GET /api/organizer/contests/c-1/problems/p-1": () => json(200, internalProblem),
     "GET /api/organizer/contests/c-1/problems/p-2": () => json(200, tophProblem),
+    "GET /api/submission-languages": () => json(200, [{ id: "cpp17", name: "C++17 (GCC)" }, { id: "python3", name: "Python 3" }]),
     ...extra,
   });
 }
@@ -102,7 +108,9 @@ describe("problem forms", () => {
 
     await user.type(await screen.findByLabelText("Label"), "A");
     await user.type(screen.getByLabelText("Title"), "Sum of Two");
-    await user.type(screen.getByLabelText("Statement"), "Print a + b.");
+    await user.type(screen.getByLabelText(/^Legend/), "Print a + b.");
+    await user.type(screen.getByLabelText(/^Input format/), "Two integers a and b.");
+    await user.type(screen.getByLabelText(/^Output format/), "Their sum.");
     await user.clear(screen.getByLabelText("Time limit (ms)"));
     await user.type(screen.getByLabelText("Time limit (ms)"), "2000");
     await user.clear(screen.getByLabelText("Memory limit (MB)"));
@@ -113,11 +121,42 @@ describe("problem forms", () => {
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       label: "A",
       title: "Sum of Two",
-      statement: "Print a + b.",
+      statement: "Print a + b.\n\n## Input\nTwo integers a and b.\n\n## Output\nTheir sum.",
       timeLimitMs: 2000,
       memoryLimitKb: 65536,
       testCases: [],
     });
+  });
+
+  it("builds the statement from its sections and previews it live", async () => {
+    server("Draft");
+    renderApp("/organizer/contests/c-1/problems/new/internal");
+
+    fireEvent.change(await screen.findByLabelText(/^Legend/), { target: { value: "Given $n$, print $n^2$." } });
+    const preview = screen.getByRole("region", { name: "Statement preview" });
+    expect(preview.querySelector(".katex")).toBeTruthy();
+    expect(screen.getByText(/Add an input and an output format/)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/^Input format/), { target: { value: "One integer $n$." } });
+    fireEvent.change(screen.getByLabelText(/^Output format/), { target: { value: "Print $n^2$." } });
+    fireEvent.change(screen.getByLabelText(/^Constraints/), { target: { value: "- $1 \\le n \\le 10^4$" } });
+    expect(within(preview).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Input", "Output", "Constraints"]);
+    expect(screen.queryByText(/Add an input and an output format/)).toBeNull();
+    expect(screen.getByText(/\/ 50,000 characters/)).toBeTruthy();
+  });
+
+  it("splits an existing statement into its sections when editing", async () => {
+    server("Draft", {
+      "GET /api/organizer/contests/c-1/problems/p-1": () =>
+        json(200, { ...internalProblem, statement: "Story here.\n\n## Input\nTwo numbers.\n\n## Output\nThe sum.\n\n## Note\nUse 64-bit." }),
+    });
+    renderApp("/organizer/contests/c-1/problems/p-1/edit");
+
+    expect(((await screen.findByLabelText(/^Legend/)) as HTMLTextAreaElement).value).toBe("Story here.");
+    expect((screen.getByLabelText(/^Input format/) as HTMLTextAreaElement).value).toBe("Two numbers.");
+    expect((screen.getByLabelText(/^Output format/) as HTMLTextAreaElement).value).toBe("The sum.");
+    expect((screen.getByLabelText(/^Constraints/) as HTMLTextAreaElement).value).toBe("");
+    expect((screen.getByLabelText(/^Note/) as HTMLTextAreaElement).value).toBe("Use 64-bit.");
   });
 
   it("requires a first hidden test case when the contest is published", async () => {
@@ -184,6 +223,34 @@ describe("problem forms", () => {
   });
 });
 
+describe("practice details", () => {
+  it("sets the difficulty and tags of any internal problem, even after the contest started", async () => {
+    const calls = server("Running", {
+      "PUT /api/organizer/contests/c-1/problems/p-1/classification": () => json(200, { ...internalProblem, difficulty: "Medium", tags: ["Greedy", "Sorting"] }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    const section = await screen.findByRole("region", { name: "Practice details" });
+    expect(within(section).getByRole("radio", { name: "Not set" })).toHaveProperty("checked", true);
+    await user.click(within(section).getByRole("radio", { name: "Medium" }));
+    await user.click(within(section).getByRole("checkbox", { name: "Greedy" }));
+    await user.click(within(section).getByRole("checkbox", { name: "Sorting" }));
+    await user.click(within(section).getByRole("button", { name: "Save practice details" }));
+
+    expect(await within(section).findByText("Practice details saved.")).toBeTruthy();
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ difficulty: "Medium", tags: ["Greedy", "Sorting"] });
+  });
+
+  it("is not offered for Toph references", async () => {
+    server("Draft");
+    renderApp("/organizer/contests/c-1/problems/p-2");
+
+    await screen.findByText("Toph reference");
+    expect(screen.queryByRole("region", { name: "Practice details" })).toBeNull();
+  });
+});
+
 describe("problem page", () => {
   it("shows the statement, limits and separated sample and hidden test cases", async () => {
     server("Draft");
@@ -198,6 +265,43 @@ describe("problem page", () => {
     expect(within(samples).getByText("Sample 1")).toBeTruthy();
     expect(within(hidden).getByText("Hidden test 1")).toBeTruthy();
     expect(within(hidden).getByText(/first 300 of 5,000 characters/)).toBeTruthy();
+  });
+
+  it("tests a solution on every test case and labels samples and hidden tests", async () => {
+    const calls = server("Running", {
+      "POST /api/organizer/contests/c-1/problems/p-1/runs": () =>
+        json(200, {
+          compilationError: false,
+          compilerOutput: "",
+          tests: [
+            { number: 1, outcome: "Passed", input: "1 2", expectedOutput: "3", output: "3\n", errorOutput: "", timeMs: 4, memoryKb: 1536, truncated: false },
+            { number: 2, outcome: "TimeLimitExceeded", input: "x", expectedOutput: "y", output: "", errorOutput: "", timeMs: 2001, memoryKb: 2048, truncated: true },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    const section = await screen.findByRole("region", { name: "Test a solution" });
+    await user.selectOptions(await within(section).findByLabelText("Language"), "python3");
+    await user.type(await cleared(user, await within(section).findByLabelText("Solution source code")), "print(3)");
+    expect(within(section).getByText(/Runs on all 2 test cases/)).toBeTruthy();
+    await user.click(within(section).getByRole("button", { name: "Run all test cases" }));
+
+    expect(await within(section).findByText("1 of 2 tests passed")).toBeTruthy();
+    expect(within(section).getByText("Sample 1")).toBeTruthy();
+    expect(within(section).getByText("Hidden test 1")).toBeTruthy();
+    expect(within(section).getByText("Long text was cut to the first 64 KB.")).toBeTruthy();
+    expect(calls.find((call) => call.path.endsWith("/runs"))?.body).toEqual({ language: "python3", sourceCode: "print(3)" });
+  });
+
+  it("can't test a solution before the problem has test cases", async () => {
+    server("Draft", { "GET /api/organizer/contests/c-1/problems/p-1": () => json(200, { ...internalProblem, testCases: [] }) });
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    const section = await screen.findByRole("region", { name: "Test a solution" });
+    expect((await within(section).findByRole("button", { name: "Run all test cases" })).hasAttribute("disabled")).toBe(true);
+    expect(within(section).getByText("Add test cases before testing a solution.")).toBeTruthy();
   });
 
   it("adds a sample with the sample flag", async () => {
@@ -215,6 +319,127 @@ describe("problem page", () => {
 
     await waitFor(() => expect(calls.filter((call) => call.path.endsWith("/problems/p-1")).length).toBe(2));
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({ input: "4 5", expectedOutput: "9", isSample: true });
+  });
+
+  it("loads a hidden test case's input and output from files", async () => {
+    const calls = server("Draft", {
+      "POST /api/organizer/contests/c-1/problems/p-1/test-cases": () => json(201, { position: 3, isSample: false, input: "7 8", expectedOutput: "15" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    await user.click(await screen.findByRole("button", { name: "Add hidden test case" }));
+    const form = screen.getByRole("form", { name: "New hidden test case" });
+    await user.upload(within(form).getByLabelText("Load input from file", { selector: "input" }), new File(["7 8\n"], "05.in", { type: "text/plain" }));
+    await user.upload(within(form).getByLabelText("Load output from file", { selector: "input" }), new File(["15\n"], "05.out", { type: "text/plain" }));
+    await waitFor(() => expect((within(form).getByLabelText("Input", { selector: "textarea" }) as HTMLTextAreaElement).value).toBe("7 8\n"));
+    expect((within(form).getByLabelText("Expected output", { selector: "textarea" }) as HTMLTextAreaElement).value).toBe("15\n");
+    await user.click(within(form).getByRole("button", { name: "Add hidden test case" }));
+
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ input: "7 8\n", expectedOutput: "15\n", isSample: false }));
+  });
+
+  it("uploads paired hidden test files in order after a review", async () => {
+    const calls = server("Draft", {
+      "POST /api/organizer/contests/c-1/problems/p-1/test-cases": () => json(201, { position: 9, isSample: false, input: "", expectedOutput: "" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    const hidden = await screen.findByRole("region", { name: "Hidden test cases" });
+    await user.click(within(hidden).getByRole("button", { name: "Upload test files" }));
+    const panel = within(hidden).getByRole("region", { name: "Upload hidden test files" });
+    await user.upload(within(panel).getByLabelText("Choose files or a ZIP", { selector: "input" }), [
+      new File(["2 2\n"], "2.in", { type: "text/plain" }),
+      new File(["1 1\n"], "1.in", { type: "text/plain" }),
+      new File(["2\n"], "1.ans", { type: "text/plain" }),
+      new File(["4\n"], "2.out", { type: "text/plain" }),
+      new File(["9\n"], "3.in", { type: "text/plain" }),
+    ]);
+
+    expect(await within(panel).findByText("2 test cases ready")).toBeTruthy();
+    expect(within(panel).getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["1", "2"]);
+    expect(within(panel).getByText(/Not used/).textContent).toContain("3.in");
+    await user.click(within(panel).getByRole("button", { name: "Upload 2 hidden test cases" }));
+
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST")).toHaveLength(2));
+    expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([
+      { input: "1 1\n", expectedOutput: "2\n", isSample: false },
+      { input: "2 2\n", expectedOutput: "4\n", isSample: false },
+    ]);
+  });
+
+  it("pairs separately chosen inputs and outputs in order and requires equal counts", async () => {
+    const calls = server("Draft", {
+      "POST /api/organizer/contests/c-1/problems/p-1/test-cases": () => json(201, { position: 9, isSample: false, input: "", expectedOutput: "" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    const hidden = await screen.findByRole("region", { name: "Hidden test cases" });
+    await user.click(within(hidden).getByRole("button", { name: "Upload test files" }));
+    const panel = within(hidden).getByRole("region", { name: "Upload hidden test files" });
+    await user.click(within(panel).getByRole("button", { name: "Inputs and outputs separately" }));
+    await user.upload(within(panel).getByLabelText("Choose input files", { selector: "input" }), [
+      new File(["b\n"], "case-b.txt", { type: "text/plain" }),
+      new File(["a\n"], "case-a.txt", { type: "text/plain" }),
+    ]);
+    await user.upload(within(panel).getByLabelText("Choose output files", { selector: "input" }), [new File(["A\n"], "answer-x.txt", { type: "text/plain" })]);
+
+    expect(await within(panel).findByText(/2 input files but 1 output file/)).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Upload 1 hidden test case" })).toHaveProperty("disabled", true);
+
+    await user.upload(within(panel).getByLabelText("Choose output files", { selector: "input" }), [
+      new File(["B\n"], "answer-y.txt", { type: "text/plain" }),
+      new File(["A\n"], "answer-x.txt", { type: "text/plain" }),
+    ]);
+    await user.click(await within(panel).findByRole("button", { name: "Upload 2 hidden test cases" }));
+
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST")).toHaveLength(2));
+    expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([
+      { input: "a\n", expectedOutput: "A\n", isSample: false },
+      { input: "b\n", expectedOutput: "B\n", isSample: false },
+    ]);
+  });
+
+  it("blocks hidden test files over 1 MB before uploading", async () => {
+    const calls = server("Draft");
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    const hidden = await screen.findByRole("region", { name: "Hidden test cases" });
+    await user.click(within(hidden).getByRole("button", { name: "Upload test files" }));
+    const panel = within(hidden).getByRole("region", { name: "Upload hidden test files" });
+    await user.upload(within(panel).getByLabelText("Choose files or a ZIP", { selector: "input" }), [
+      new File(["x".repeat(1_048_577)], "big.in", { type: "text/plain" }),
+      new File(["1"], "big.out", { type: "text/plain" }),
+    ]);
+
+    expect(await within(panel).findByText(/1 test is over 1 MB/)).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Upload 1 hidden test case" })).toHaveProperty("disabled", true);
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("shows large loaded test data as a summary instead of a slow text box", async () => {
+    const calls = server("Draft", {
+      "POST /api/organizer/contests/c-1/problems/p-1/test-cases": () => json(201, { position: 9, isSample: false, input: "", expectedOutput: "" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    await user.click(await screen.findByRole("button", { name: "Add hidden test case" }));
+    const form = screen.getByRole("form", { name: "New hidden test case" });
+    const big = "7\n".repeat(60_000);
+    await user.upload(within(form).getByLabelText("Load input from file", { selector: "input" }), new File([big], "big.in", { type: "text/plain" }));
+
+    const card = await within(form).findByRole("group", { name: "Input" });
+    expect(within(card).getByText("big.in")).toBeTruthy();
+    expect(within(card).getByText(/117\.2 KB, 60,000 lines/)).toBeTruthy();
+    expect(within(form).queryByLabelText("Input", { selector: "textarea" })).toBeNull();
+
+    await user.type(within(form).getByLabelText("Expected output", { selector: "textarea" }), "ok");
+    await user.click(within(form).getByRole("button", { name: "Add hidden test case" }));
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toEqual({ input: big, expectedOutput: "ok", isSample: false }));
   });
 
   it("limits sample fields to 10,000 characters", async () => {
@@ -282,6 +507,23 @@ describe("problem page", () => {
     expect((await within(hidden).findByRole("alert")).textContent).toBe("An internal problem in a published contest must keep at least one hidden test case.");
   });
 
+  it("stops offering samples once a problem has three", async () => {
+    const sample = internalProblem.testCases[0]!;
+    server("Draft", {
+      "GET /api/organizer/contests/c-1/problems/p-1": () =>
+        json(200, {
+          ...internalProblem,
+          testCases: [sample, { ...sample, position: 3 }, { ...sample, position: 4 }, internalProblem.testCases[1]],
+        }),
+    });
+
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    expect(await screen.findByText("This problem has the maximum of 3 samples.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add sample" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add hidden test case" })).toBeTruthy();
+  });
+
   it("warns when there is no hidden test case yet", async () => {
     server("Draft", {
       "GET /api/organizer/contests/c-1/problems/p-1": () => json(200, { ...internalProblem, testCases: [internalProblem.testCases[0]] }),
@@ -312,5 +554,63 @@ describe("problem page", () => {
     expect(screen.queryByRole("link", { name: "Edit problem" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add sample" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete…" })).toBeNull();
+  });
+});
+
+describe("practice library problems", () => {
+  const library = { ...contest("Finalized"), id: "lib", title: "Practice library", isPracticeLibrary: true };
+
+  function libraryServer(extra: Parameters<typeof installFakeServer>[0] = {}) {
+    return installFakeServer({
+      "GET /api/auth/me": () => json(200, organizer),
+      "GET /api/organizer/contests/lib": () => json(200, { contest: library, problemCount: 1 }),
+      "GET /api/organizer/contests/lib/problems/p-1": () => json(200, { ...internalProblem, contestId: "lib" }),
+      "GET /api/submission-languages": () => json(200, [{ id: "cpp17", name: "C++17 (GCC)" }]),
+      "GET /api/practice/problems": () => json(200, []),
+      ...extra,
+    });
+  }
+
+  it("adds a practice problem with a required hidden test case and returns to practice on cancel", async () => {
+    libraryServer();
+    renderApp("/organizer/contests/lib/problems/new/internal");
+
+    expect(await screen.findByText("Practice problems are judged on hidden test cases, so a new one must start with one.")).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/practice");
+    expect(screen.getByRole("link", { name: "Practice problems" }).getAttribute("href")).toBe("/practice");
+  });
+
+  it("hides the label for practice problems because the server assigns it", async () => {
+    const calls = libraryServer({ "POST /api/organizer/contests/lib/problems/internal": () => json(201, { ...internalProblem, id: "p-9", contestId: "lib", label: "P4" }) });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/lib/problems/new/internal");
+
+    await screen.findByText(/must start with one/);
+    expect(screen.queryByLabelText(/^Label/)).toBeNull();
+    await user.type(screen.getByLabelText(/^Title/), "Even or Odd");
+    await user.type(screen.getByLabelText(/^Legend/), "Print Even or Odd.");
+    await user.type(screen.getByLabelText("Input"), "4");
+    await user.type(screen.getByLabelText("Expected output"), "Even");
+    await user.click(screen.getByRole("button", { name: "Add problem" }));
+
+    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
+    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ title: "Even or Odd" });
+  });
+
+  it("keeps practice problems editable and returns to practice after deleting", async () => {
+    libraryServer({ "DELETE /api/organizer/contests/lib/problems/p-1": () => json(204) });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/lib/problems/p-1");
+
+    expect((await screen.findByRole("link", { name: "Practice problems" })).getAttribute("href")).toBe("/practice");
+    expect(screen.getByRole("link", { name: "Edit problem" })).toBeTruthy();
+    expect(screen.queryByText(/problems are locked/)).toBeNull();
+    const deleteSection = screen.getByRole("region", { name: "Delete problem" });
+    await user.click(within(deleteSection).getByRole("button", { name: "Delete…" }));
+    await user.click(within(deleteSection).getByRole("button", { name: "Delete problem" }));
+
+    expect(await screen.findByText("Problem deleted.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Practice problems" })).toBeTruthy();
   });
 });

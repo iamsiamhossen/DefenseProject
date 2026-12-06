@@ -3,9 +3,12 @@ import { ApiError, type FieldErrors } from "../api/client";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { LoadingState } from "../components/LoadingState";
-import { TextArea } from "../components/TextField";
 import { fieldLimits, hiddenTestTextErrors } from "../fieldLimits";
 import { problemsApi, type ProblemDetail, type TestCasePreview } from "../problems/problemsApi";
+import { HiddenTestUpload } from "./HiddenTestUpload";
+import { TestDataField } from "./TestDataField";
+
+const maxOpenTestCases = 3;
 
 interface SectionProps {
   contestId: string;
@@ -15,7 +18,7 @@ interface SectionProps {
 }
 
 const groups = [
-  { isSample: true, title: "Samples", description: "Shown to participants with the statement. Up to 10,000 characters each.", addLabel: "Add sample" },
+  { isSample: true, title: "Samples", description: `Open test cases: shown to participants with the statement and used by Run test cases. At most ${maxOpenTestCases} per problem, up to 10,000 characters each.`, addLabel: "Add sample" },
   {
     isSample: false,
     title: "Hidden test cases",
@@ -65,7 +68,7 @@ function TestCaseGroup({ contestId, problem, editable, onChanged, isSample, titl
         <p className="mt-2 text-danger">Add at least one hidden test case before the contest can be published.</p>
       )}
       {testCases.length > 0 && (
-        <ul className="mt-4 divide-y divide-rule rounded-md border border-rule bg-surface">
+        <ul className="mt-4 divide-y divide-rule card">
           {testCases.map((testCase, index) =>
             editing === testCase.position ? (
               <li key={testCase.position} className="px-4 py-4">
@@ -100,7 +103,7 @@ function TestCaseGroup({ contestId, problem, editable, onChanged, isSample, titl
       )}
       {editable &&
         (adding ? (
-          <div className="mt-4 rounded-md border border-rule bg-surface px-4 py-4">
+          <div className="mt-4 card px-4 py-4">
             <TestCaseEditor
               contestId={contestId}
               problemId={problem.id}
@@ -113,10 +116,15 @@ function TestCaseGroup({ contestId, problem, editable, onChanged, isSample, titl
               }}
             />
           </div>
+        ) : isSample && testCases.length >= maxOpenTestCases ? (
+          <p className="mt-4 text-sm text-muted">This problem has the maximum of {maxOpenTestCases} samples.</p>
         ) : (
-          <Button variant="secondary" className="mt-4" onClick={() => setAdding(true)}>
-            {addLabel}
-          </Button>
+          <div className="mt-4 flex flex-wrap items-start gap-3">
+            <Button variant="secondary" onClick={() => setAdding(true)}>
+              {addLabel}
+            </Button>
+            {!isSample && <HiddenTestUpload contestId={contestId} problemId={problem.id} onUploaded={onChanged} />}
+          </div>
         ))}
     </section>
   );
@@ -208,8 +216,8 @@ function Preview({ label, text, length }: { label: string; text: string; length:
         {label}
         {length > text.length && <span className="tabular-nums"> (first {text.length.toLocaleString()} of {length.toLocaleString()} characters)</span>}
       </p>
-      <pre className="mt-1 max-h-48 overflow-auto rounded-md border border-rule bg-ground px-3 py-2 font-mono text-sm whitespace-pre-wrap break-all">
-        {text.length === 0 ? <span className="text-muted">(empty)</span> : text}
+      <pre className="mt-1 max-h-48 overflow-auto rounded-lg border border-code-rule bg-code px-3 py-2 font-mono text-sm text-code-ink whitespace-pre-wrap break-all">
+        {text.length === 0 ? <span className="opacity-60">(empty)</span> : text}
       </pre>
     </div>
   );
@@ -311,22 +319,20 @@ function TestCaseEditor({
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextArea
+        <TestDataField
           label="Input"
-          monospace
-          rows={8}
+          fileLabel="Load input from file"
           maxLength={isSample ? fieldLimits.sampleTestText : undefined}
           value={values.input}
-          onChange={(event) => setValues({ ...values, input: event.target.value })}
+          onChange={(input) => setValues((current) => current && { ...current, input })}
           errors={fieldErrors.input}
         />
-        <TextArea
+        <TestDataField
           label="Expected output"
-          monospace
-          rows={8}
+          fileLabel="Load output from file"
           maxLength={isSample ? fieldLimits.sampleTestText : undefined}
           value={values.expectedOutput}
-          onChange={(event) => setValues({ ...values, expectedOutput: event.target.value })}
+          onChange={(expectedOutput) => setValues((current) => current && { ...current, expectedOutput })}
           errors={fieldErrors.expectedOutput}
         />
       </div>

@@ -30,8 +30,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAttempt((current) => current + 1);
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const user = await authApi.login(email, password);
+  const refresh = useCallback(async () => {
+    const user = await authApi.me();
+    setState({ status: "authenticated", user });
+  }, []);
+
+  const signIn = useCallback(async (identifier: string, password: string) => {
+    const user = await authApi.login(identifier, password);
     resetAntiforgeryToken();
     setState({ status: "authenticated", user });
   }, []);
@@ -49,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: "anonymous" });
   }, []);
 
-  const value = useMemo(() => ({ state, signIn, signOut, retry }), [state, signIn, signOut, retry]);
+  const value = useMemo(() => ({ state, signIn, signOut, retry, refresh }), [state, signIn, signOut, retry, refresh]);
   return <AuthContext value={value}>{children}</AuthContext>;
 }
 

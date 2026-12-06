@@ -12,7 +12,7 @@ internal sealed class FinalStandingConfiguration : IEntityTypeConfiguration<Fina
     {
         builder.ToTable("FinalStandings", table =>
         {
-            table.HasCheckConstraint("CK_FinalStandings_Rank", "`Rank` >= 1");
+            table.HasCheckConstraint("CK_FinalStandings_Rank", "`Rank` IS NULL OR `Rank` >= 1");
             table.HasCheckConstraint("CK_FinalStandings_SolvedCount", "`SolvedCount` >= 0");
             table.HasCheckConstraint("CK_FinalStandings_TotalPenalty", "`TotalPenalty` >= 0");
         });

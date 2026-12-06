@@ -23,11 +23,11 @@ export function Field({ label, hint, errors = [], className, children }: FieldPr
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="block font-semibold">
+      <label htmlFor={id} className="block text-sm font-medium">
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="mt-0.5 text-sm text-muted">
+        <p id={hintId} className="mt-0.5 text-xs text-muted">
           {hint}
         </p>
       )}
@@ -52,5 +52,5 @@ export function FieldErrors({ id, errors }: { id: string; errors: string[] }) {
 }
 
 export function controlClasses(invalid: boolean): string {
-  return `mt-1.5 block w-full rounded-md border bg-surface px-3 py-2 text-base text-ink disabled:cursor-not-allowed disabled:bg-ground disabled:text-muted ${invalid ? "border-danger" : "border-rule"}`;
+  return `mt-1.5 block w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted transition-colors focus:border-action disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted ${invalid ? "border-danger" : "border-rule-strong"}`;
 }

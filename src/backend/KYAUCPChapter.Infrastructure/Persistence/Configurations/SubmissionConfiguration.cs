@@ -12,7 +12,9 @@ internal sealed class SubmissionConfiguration : IEntityTypeConfiguration<Submiss
 {
     public void Configure(EntityTypeBuilder<Submission> builder)
     {
-        builder.ToTable("Submissions");
+        builder.ToTable("Submissions", table => table.HasCheckConstraint(
+            "CK_Submissions_PracticeHasNoRegistration",
+            "(`IsPractice` = 1 AND `RegistrationId` IS NULL) OR (`IsPractice` = 0 AND `RegistrationId` IS NOT NULL)"));
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.Language).HasMaxLength(FieldLengths.Language);

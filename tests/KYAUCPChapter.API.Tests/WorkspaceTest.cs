@@ -1,7 +1,9 @@
 using System.Net;
 using KYAUCPChapter.Core.Domain.Contests;
 using KYAUCPChapter.Core.Domain.Registrations;
+using KYAUCPChapter.Core.Domain.Submissions;
 using KYAUCPChapter.Core.Domain.Teams;
+using Microsoft.EntityFrameworkCore;
 
 namespace KYAUCPChapter.API.Tests;
 
@@ -10,7 +12,7 @@ public abstract class WorkspaceTest(ApiFixture fixture) : ApiTest(fixture)
     protected const string HiddenInput = "hidden-input-never-shown";
     protected const string HiddenOutput = "hidden-output-never-shown";
 
-    private static readonly DateTime Now = DateTime.UtcNow.AddTicks(-(DateTime.UtcNow.Ticks % TimeSpan.TicksPerMinute));
+    protected static readonly DateTime Now = DateTime.UtcNow.AddTicks(-(DateTime.UtcNow.Ticks % TimeSpan.TicksPerMinute));
 
     protected enum Stage
     {
@@ -31,19 +33,13 @@ public abstract class WorkspaceTest(ApiFixture fixture) : ApiTest(fixture)
         return (await ReadJsonAsync(response)).GetProperty("detail").GetString();
     }
 
-    protected async Task<(HttpClient Client, Guid Id)> StudentAsync(string email, string studentId, string fullName = "Anika Rahman")
-    {
-        var client = NewClient();
-        var registration = await PostAsync(client, "/api/auth/register", Registration(email, studentId, fullName: fullName));
-        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, email)).StatusCode);
-        return (client, (await ReadJsonAsync(registration)).GetProperty("id").GetGuid());
-    }
+    protected Task<(HttpClient Client, Guid Id)> StudentAsync(string studentId, string fullName = "Anika Rahman") => RegisteredStudentAsync(studentId, fullName);
 
     protected async Task<(Guid ContestId, Guid InternalId, Guid TophId)> SeedContestAsync(
         Stage stage,
         Guid[]? individuals = null,
-        (Guid Leader, Guid[] Members)? team = null)
+        (Guid Leader, Guid[] Members)? team = null,
+        int? freezeAfterMinutes = null)
     {
         var startsAt = stage switch
         {
@@ -52,7 +48,7 @@ public abstract class WorkspaceTest(ApiFixture fixture) : ApiTest(fixture)
             _ => Now.AddDays(1)
         };
         var createdAt = startsAt.AddDays(-2);
-        var schedule = new ContestSchedule(createdAt.AddHours(1), startsAt, startsAt, 300, null);
+        var schedule = new ContestSchedule(createdAt.AddHours(1), startsAt, startsAt, 300, freezeAfterMinutes is { } minutes ? startsAt.AddMinutes(minutes) : null);
         var contest = Core.Domain.Contests.Contest.Create("Access Contest", null, team is null ? ContestMode.Individual : ContestMode.Team, schedule, createdAt);
         var internalProblem = contest.AddInternalProblem(
             "A", "Sum", "Print a + b.\nUse 64-bit integers.", 2000, 262144, [new("1 2", "3", IsSample: true), new(HiddenInput, HiddenOutput)], createdAt);
@@ -84,5 +80,24 @@ public abstract class WorkspaceTest(ApiFixture fixture) : ApiTest(fixture)
 
         await db.SaveChangesAsync();
         return (contest.Id, internalProblem.Id, tophProblem.Id);
+    }
+
+    protected async Task<Guid> SeedSubmissionAsync(Guid contestId, Guid studentId, DateTime receivedAt, Action<Submission>? judged = null, string label = "A")
+    {
+        await using var db = Fixture.Database.CreateContext();
+        var contest = await db.Contests.Include(c => c.Problems).SingleAsync(c => c.Id == contestId);
+        var registration = await db.ContestRegistrations.SingleAsync(r => r.ContestId == contestId
+            && (r.StudentUserId == studentId || db.TeamMembers.Any(m => m.TeamId == r.TeamId && m.UserId == studentId)));
+        var team = registration.TeamId is { } teamId ? await db.Teams.Include(t => t.Members).SingleAsync(t => t.Id == teamId) : null;
+        var submission = Submission.Create(contest, contest.Problems.Single(p => p.Label == label), registration, team, studentId, "cpp17", "int main() {}", receivedAt);
+        if (judged is not null)
+        {
+            submission.StartProcessing();
+            judged(submission);
+        }
+
+        db.Submissions.Add(submission);
+        await db.SaveChangesAsync();
+        return submission.Id;
     }
 }

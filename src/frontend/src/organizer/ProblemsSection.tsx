@@ -41,11 +41,11 @@ function ProblemTable({ contestId, problems }: { contestId: string; problems: Pr
   }
 
   return (
-    <div className="overflow-x-auto rounded-md border border-rule bg-surface">
+    <div className="relative overflow-x-auto card">
       <table className="w-full min-w-[36rem] text-left tabular-nums">
         <caption className="sr-only">Contest problems</caption>
         <thead>
-          <tr className="border-b border-rule text-sm text-muted">
+          <tr className="table-head border-b border-rule">
             <th scope="col" className="px-4 py-2 font-semibold">Problem</th>
             <th scope="col" className="px-4 py-2 font-semibold">Type</th>
             <th scope="col" className="px-4 py-2 font-semibold">Limits</th>

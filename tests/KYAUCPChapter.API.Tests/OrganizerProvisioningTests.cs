@@ -60,12 +60,13 @@ public sealed class OrganizerProvisioningTests(ApiFixture fixture) : ApiTest(fix
     }
 
     [Theory]
-    [InlineData(14)]
-    [InlineData(129)]
-    public async Task Password_length_outside_15_to_128_is_rejected(int length)
+    [InlineData("Abcdef1")]
+    [InlineData("Abcdefghijklm123")]
+    [InlineData("abcdefg1")]
+    [InlineData("ABCDEFG1")]
+    [InlineData("Abcdefgh")]
+    public async Task Passwords_outside_the_policy_are_rejected(string password)
     {
-        var password = new string('p', length);
-
         var (exitCode, output) = await RunAsync(["--email", Email, "--name", "Club Organizer"], password, password);
 
         Assert.Equal(1, exitCode);
@@ -74,12 +75,10 @@ public sealed class OrganizerProvisioningTests(ApiFixture fixture) : ApiTest(fix
     }
 
     [Theory]
-    [InlineData(15)]
-    [InlineData(128)]
-    public async Task Password_within_the_limits_needs_no_character_classes(int length)
+    [InlineData("Abcdef12")]
+    [InlineData("Abcdefghijklm12")]
+    public async Task Passwords_of_8_to_15_characters_with_upper_lower_and_digit_are_accepted(string password)
     {
-        var password = new string('p', length);
-
         var (exitCode, _) = await RunAsync(["--email", Email, "--name", "Club Organizer"], password, password);
 
         Assert.Equal(0, exitCode);

@@ -43,7 +43,7 @@ public abstract class DatabaseTest(DatabaseFixture fixture) : IAsyncLifetime
         return contest;
     }
 
-    protected async Task<Guid> AddStudentAsync(string? studentId = null)
+    protected async Task<Guid> AddStudentAsync(string? studentId = null, StudentApprovalStatus approval = StudentApprovalStatus.Approved)
     {
         var id = Guid.CreateVersion7();
         var email = $"{id:N}@students.kyau.test";
@@ -60,6 +60,8 @@ public abstract class DatabaseTest(DatabaseFixture fixture) : IAsyncLifetime
             FullName = "Test Student",
             StudentId = studentNumber,
             NormalizedStudentId = studentNumber.ToUpperInvariant(),
+            ApprovalStatus = approval,
+            ApprovalReason = approval == StudentApprovalStatus.Rejected ? "Student ID does not match the ID card." : null,
             SecurityStamp = Guid.NewGuid().ToString()
         });
         await db.SaveChangesAsync();

@@ -4,6 +4,7 @@ import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { ProblemBalloon } from "../contests/ProblemBalloon";
 import { contestsApi } from "../contests/contestsApi";
+import { SourceCodePanel } from "./SourceCodePanel";
 import { formatReceivedAt, formatUsage } from "./submissionFormat";
 import { SubmissionResult } from "./SubmissionResult";
 import { submissionsApi } from "./submissionsApi";
@@ -35,29 +36,36 @@ export function SubmissionPage() {
         </Link>
       ),
     },
-    { term: "Result", value: <SubmissionResult submission={submission} /> },
     { term: "Language", value: submission.languageName },
-    { term: "Submitted by", value: submission.submittedBy },
     { term: "Received", value: formatReceivedAt(submission.receivedAt) },
     ...(usage ? [{ term: "Time, memory", value: usage }] : []),
+    ...(contest.mode === "Team" ? [{ term: "Submitted by", value: submission.submittedBy }] : []),
   ];
 
   return (
-    <section className="max-w-4xl">
-      <Link to={`/contests/${contest.id}/submissions`} className="text-action hover:text-action-strong">
+    <section className="max-w-5xl">
+      <Link to={`/contests/${contest.id}/submissions`} className="text-sm text-muted hover:text-action">
         Submissions for {contest.title}
       </Link>
-      <h1 className="mt-2 text-3xl font-bold">Submission</h1>
-      <dl className="mt-6 max-w-2xl divide-y divide-rule rounded-md border border-rule bg-surface tabular-nums">
+      <div className="mt-1 flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">Submission</h1>
+        <span className="sr-only">Result</span>
+        <SubmissionResult submission={submission} />
+        {submission.isPractice && <span className="text-sm text-muted">Practice, not counted in the standings</span>}
+      </div>
+      <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 text-sm tabular-nums">
         {details.map((detail) => (
-          <div key={detail.term} className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
-            <dt className="text-muted">{detail.term}</dt>
-            <dd className="font-semibold">{detail.value}</dd>
+          <div key={detail.term}>
+            <dt className="text-xs text-muted">{detail.term}</dt>
+            <dd className="mt-0.5 font-medium">{detail.value}</dd>
           </div>
         ))}
       </dl>
-      <h2 className="mt-8 text-xl font-bold">Source code</h2>
-      <pre className="mt-3 max-h-[36rem] overflow-auto rounded-md border border-rule bg-surface px-4 py-3 font-mono text-sm">{sourceCode}</pre>
+      <SourceCodePanel
+        className="mt-8"
+        sourceCode={sourceCode}
+        hiddenMessage="Source code stays hidden while the contest is running. You can view it again once the contest ends."
+      />
     </section>
   );
 }

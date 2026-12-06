@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { Alert } from "./components/Alert";
 import { RequireAuth } from "./auth/guards";
-import { installFakeServer, json, organizer, renderApp, student, unauthorized } from "./test/fakeServer";
+import { installFakeServer, json, organizer, organizerProfileRoutes, renderApp, student, unauthorized } from "./test/fakeServer";
 
 describe("application shell", () => {
   it("offers sign-in and registration to anonymous visitors", async () => {
@@ -22,7 +23,14 @@ describe("application shell", () => {
     renderApp("/");
 
     const nav = await screen.findByRole("navigation", { name: "Account" });
-    expect(within(nav).getByRole("link", { name: student.fullName })).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: `Account menu for ${student.fullName}` })).toBeTruthy();
+    const user = userEvent.setup();
+    await user.click(within(nav).getByRole("button", { name: `Account menu for ${student.fullName}` }));
+    expect(within(nav).getByRole("link", { name: /Anika Rahman/ }).getAttribute("href")).toBe("/account");
+    expect(within(nav).getByRole("link", { name: "Account settings" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(within(nav).queryByRole("link", { name: "Account settings" })).toBeNull();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(`Account menu for ${student.fullName}`);
   });
 
   it("shows a not-found page for unknown paths", async () => {
@@ -31,6 +39,39 @@ describe("application shell", () => {
     renderApp("/does-not-exist");
 
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+  });
+});
+
+describe("navigation by role", () => {
+  async function groupsFor(me: () => Response) {
+    installFakeServer({ "GET /api/auth/me": me, "GET /api/organizer/contests": () => json(200, []) });
+    renderApp("/");
+    await screen.findByRole("navigation", { name: "Account" });
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    return within(nav)
+      .getAllByRole("group")
+      .map((group) => [group.getAttribute("aria-label"), within(group).getAllByRole("link").map((link) => `${link.textContent} ${link.getAttribute("href")}`)]);
+  }
+
+  it("shows visitors the competition pages first, then the club pages", async () => {
+    expect(await groupsFor(unauthorized)).toEqual([
+      ["Compete", ["Contests /contests", "Practice /practice", "Leaderboard /leaderboard"]],
+      ["Club", ["Notices /notices", "Blog /blog"]],
+    ]);
+  });
+
+  it("puts a student's own contests next to the contest list", async () => {
+    expect(await groupsFor(() => json(200, student))).toEqual([
+      ["Compete", ["Contests /contests", "My contests /my-contests", "Practice /practice", "Leaderboard /leaderboard"]],
+      ["Club", ["Notices /notices", "Blog /blog"]],
+    ]);
+  });
+
+  it("leads organizers with their tools and keeps the club site pages second", async () => {
+    expect(await groupsFor(() => json(200, organizer))).toEqual([
+      ["Organize", ["Dashboard /", "Contests /organizer/contests", "Students /organizer/students", "Judging /organizer/judging"]],
+      ["Club site", ["Practice /practice", "Notices /notices", "Blog /blog", "Leaderboard /leaderboard"]],
+    ]);
   });
 });
 
@@ -54,20 +95,21 @@ describe("session check", () => {
 
     expect((await screen.findByRole("alert")).textContent).toContain("Can't reach the server");
     expect(router.state.location.pathname).toBe("/sign-in");
-    expect(screen.queryByLabelText("Email")).toBeNull();
+    expect(screen.queryByLabelText("Student ID or organizer email")).toBeNull();
   });
 
   it("checks the session again when asked to retry", async () => {
     let attempts = 0;
     installFakeServer({
-      "GET /api/auth/me": () => (++attempts === 1 ? json(503, { title: "Service Unavailable", status: 503 }) : json(200, student)),
+      "GET /api/auth/me": () => (++attempts === 1 ? json(503, { title: "Service Unavailable", status: 503 }) : json(200, organizer)),
+      ...organizerProfileRoutes,
     });
     const user = userEvent.setup();
     renderApp("/account");
 
     await user.click(await screen.findByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByRole("heading", { name: "Your account" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: organizer.fullName })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(attempts).toBe(2);
   });
@@ -87,7 +129,8 @@ describe("protected routes", () => {
   it("sends anonymous visitors to sign in and returns them afterwards", async () => {
     const calls = installFakeServer({
       "GET /api/auth/me": unauthorized,
-      "POST /api/auth/login": () => json(200, student),
+      "POST /api/auth/login": () => json(200, organizer),
+      ...organizerProfileRoutes,
     });
     const user = userEvent.setup();
     const router = renderApp("/account");
@@ -96,17 +139,37 @@ describe("protected routes", () => {
     expect(router.state.location.pathname).toBe("/sign-in");
     expect(router.state.location.search).toBe("?returnTo=%2Faccount");
 
-    await user.type(screen.getByLabelText("Email"), student.email);
+    await user.type(screen.getByLabelText("Student ID or organizer email"), organizer.email!);
     await user.type(screen.getByLabelText("Password"), "Str0ng!Passw0rd");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("heading", { name: "Your account" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: organizer.fullName })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/account");
-    expect(screen.getByText(student.studentId!)).toBeTruthy();
+    expect(screen.getByText(organizer.email!)).toBeTruthy();
 
     const login = calls.find((call) => call.path === "/api/auth/login");
-    expect(login?.body).toEqual({ email: student.email, password: "Str0ng!Passw0rd" });
+    expect(login?.body).toEqual({ identifier: organizer.email, password: "Str0ng!Passw0rd" });
     expect(login?.headers["X-XSRF-TOKEN"]).toBe("token-1");
+  });
+
+  it("goes to the home page instead of a no-access page when the remembered page is for another role", async () => {
+    installFakeServer({
+      "GET /api/auth/me": unauthorized,
+      "POST /api/auth/login": () => json(200, student),
+      "GET /api/contests": () => json(200, []),
+      "GET /api/leaderboard": () => json(200, []),
+    });
+    const user = userEvent.setup();
+    const router = renderApp("/organizer/contests");
+
+    await screen.findByRole("heading", { name: "Sign in" });
+    expect(router.state.location.search).toBe("?returnTo=%2Forganizer%2Fcontests");
+    await user.type(screen.getByLabelText("Student ID or organizer email"), student.studentId!);
+    await user.type(screen.getByLabelText("Password"), "Str0ng!Passw0rd");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(screen.queryByRole("heading", { name: "You don't have access to this page" })).toBeNull();
   });
 
   it("ignores an external return address after sign-in", async () => {
@@ -117,13 +180,23 @@ describe("protected routes", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   });
 
-  it("shows a no-access page when the role does not match", async () => {
-    installFakeServer({ "GET /api/auth/me": () => json(200, student) });
+  it("explains who is signed in on a page for another role and offers to switch account", async () => {
+    installFakeServer({ "GET /api/auth/me": () => json(200, student), "POST /api/auth/logout": () => json(204) });
+    const user = userEvent.setup();
 
-    renderApp("/organizer", [{ path: "/organizer", element: <RequireAuth role="Organizer"><p>Organizer tools</p></RequireAuth> }]);
+    const router = renderApp("/organizer", [
+      { path: "/organizer", element: <RequireAuth role="Organizer"><p>Organizer tools</p></RequireAuth> },
+      { path: "/sign-in", element: <p>Sign-in form</p> },
+    ]);
 
     expect(await screen.findByRole("heading", { name: "You don't have access to this page" })).toBeTruthy();
+    expect(screen.getByText(/This page is for organizers, and you're signed in as Anika Rahman, a student\./)).toBeTruthy();
     expect(screen.queryByText("Organizer tools")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Sign in with another account" }));
+
+    expect(await screen.findByText("Sign-in form")).toBeTruthy();
+    expect(router.state.location.search).toBe("?returnTo=%2Forganizer");
   });
 
   it("renders role-protected content for the matching role", async () => {
@@ -139,16 +212,16 @@ describe("sign in", () => {
   it("shows the server message when the credentials are rejected", async () => {
     installFakeServer({
       "GET /api/auth/me": unauthorized,
-      "POST /api/auth/login": () => json(401, { title: "Invalid email or password.", status: 401 }),
+      "POST /api/auth/login": () => json(401, { title: "Invalid student ID, email or password.", status: 401 }),
     });
     const user = userEvent.setup();
     const router = renderApp("/sign-in");
 
-    await user.type(await screen.findByLabelText("Email"), student.email);
+    await user.type(await screen.findByLabelText("Student ID or organizer email"), student.studentId!);
     await user.type(screen.getByLabelText("Password"), "wrong");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Invalid email or password.");
+    expect((await screen.findByRole("alert")).textContent).toBe("Invalid student ID, email or password.");
     expect(router.state.location.pathname).toBe("/sign-in");
   });
 
@@ -156,10 +229,10 @@ describe("sign in", () => {
     installFakeServer({ "GET /api/auth/me": unauthorized });
     const user = userEvent.setup();
     renderApp("/sign-in");
-    await screen.findByLabelText("Email");
+    await screen.findByLabelText("Student ID or organizer email");
     installFakeServer({ "POST /api/auth/login": () => Promise.reject(new TypeError("Failed to fetch")) });
 
-    await user.type(screen.getByLabelText("Email"), student.email);
+    await user.type(screen.getByLabelText("Student ID or organizer email"), student.studentId!);
     await user.type(screen.getByLabelText("Password"), "Str0ng!Passw0rd");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -175,10 +248,12 @@ describe("sign in", () => {
     const user = userEvent.setup();
     const router = renderApp("/sign-in");
 
-    await user.type(await screen.findByLabelText("Email"), student.email);
+    await user.type(await screen.findByLabelText("Student ID or organizer email"), student.studentId!);
     await user.type(screen.getByLabelText("Password"), "Str0ng!Passw0rd");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    await screen.findByRole("heading", { level: 1, name: "Contests, practice and standings for KYAU programmers" });
+    await user.click(await screen.findByRole("button", { name: `Account menu for ${student.fullName}` }));
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
 
     const nav = await screen.findByRole("navigation", { name: "Account" });
     expect(await within(nav).findByRole("link", { name: "Sign in" })).toBeTruthy();
@@ -189,27 +264,29 @@ describe("sign in", () => {
 });
 
 describe("registration", () => {
-  it("creates the account and continues to sign in with the email filled in", async () => {
+  it("creates the account and continues to sign in with the student ID filled in", async () => {
     const calls = installFakeServer({
       "GET /api/auth/me": unauthorized,
-      "POST /api/auth/register": () => json(201, student),
+      "POST /api/auth/register": () => json(201, { ...student, approvalStatus: "Pending" }),
     });
     const user = userEvent.setup();
     const router = renderApp("/register");
 
     await user.type(await screen.findByLabelText("Full name"), student.fullName);
     await user.type(screen.getByLabelText("Student ID"), student.studentId!);
-    await user.type(screen.getByLabelText("Email"), student.email);
+    await user.type(screen.getByLabelText("Batch"), "52");
+    await user.type(screen.getByLabelText("Department"), "CSE");
     await user.type(screen.getByLabelText("Password"), "Str0ng!Passw0rd");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect((await screen.findByRole("status")).textContent).toContain("Your account is ready");
+    expect((await screen.findByRole("status")).textContent).toContain("an organizer approves new accounts");
     expect(router.state.location.pathname).toBe("/sign-in");
-    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe(student.email);
+    expect((screen.getByLabelText("Student ID or organizer email") as HTMLInputElement).value).toBe(student.studentId);
     expect(calls.find((call) => call.path === "/api/auth/register")?.body).toEqual({
       fullName: student.fullName,
       studentId: student.studentId,
-      email: student.email,
+      batch: "52",
+      department: "CSE",
       password: "Str0ng!Passw0rd",
     });
   });
@@ -235,7 +312,7 @@ describe("registration", () => {
     await waitFor(() => expect(studentId.getAttribute("aria-invalid")).toBe("true"));
     expect(screen.getByText("An account with this student ID already exists.")).toBeTruthy();
     expect(screen.getByLabelText("Password").getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBeNull();
+    expect(screen.getByLabelText("Batch").getAttribute("aria-invalid")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -246,8 +323,9 @@ describe("registration", () => {
 
     expect((await screen.findByLabelText("Full name")).getAttribute("maxlength")).toBe("200");
     expect(screen.getByLabelText("Student ID").getAttribute("maxlength")).toBe("50");
-    expect(screen.getByLabelText("Email").getAttribute("maxlength")).toBe("256");
-    expect(screen.getByLabelText("Password").getAttribute("maxlength")).toBe("128");
+    expect(screen.getByLabelText("Batch").getAttribute("maxlength")).toBe("50");
+    expect(screen.getByLabelText("Department").getAttribute("maxlength")).toBe("100");
+    expect(screen.getByLabelText("Password").getAttribute("maxlength")).toBe("15");
   });
 
   it("describes the password policy", async () => {
@@ -258,7 +336,7 @@ describe("registration", () => {
     const password = await screen.findByLabelText("Password");
     const hintId = password.getAttribute("aria-describedby");
     expect(document.getElementById(hintId!)?.textContent).toBe(
-      "Use 15 to 128 characters. A few unrelated words work well; no special characters are required.",
+      "Use 8 to 15 characters with at least one uppercase letter, one lowercase letter and one digit.",
     );
   });
 
@@ -268,5 +346,44 @@ describe("registration", () => {
     renderApp("/sign-in");
 
     expect((await screen.findByLabelText("Password")).getAttribute("maxlength")).toBeNull();
+  });
+});
+
+describe("scrolling", () => {
+  it("opens every new page at the top", async () => {
+    installFakeServer({ "GET /api/auth/me": unauthorized, "GET /api/contests": () => json(200, []) });
+    const user = userEvent.setup();
+    renderApp("/");
+
+    await user.click(within(await screen.findByRole("navigation", { name: "Main" })).getByRole("link", { name: "Contests" }));
+
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
+  });
+
+  it("offers a back-to-top button once the page is scrolled down", async () => {
+    installFakeServer({ "GET /api/auth/me": unauthorized, "GET /api/contests": () => json(200, []) });
+    const user = userEvent.setup();
+    renderApp("/contests");
+
+    const button = await screen.findByTitle("Back to top");
+    expect(button.getAttribute("aria-hidden")).toBe("true");
+
+    Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+    window.dispatchEvent(new Event("scroll"));
+    await waitFor(() => expect(button.getAttribute("aria-hidden")).toBe("false"));
+
+    await user.click(screen.getByRole("button", { name: "Back to top" }));
+    expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
+
+  it("brings an error message into view when it appears", () => {
+    render(<Alert tone="error">Saving failed.</Alert>);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: "nearest" }));
+  });
+
+  it("leaves success and notice messages where they are", () => {
+    render(<Alert tone="success">Saved.</Alert>);
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 });

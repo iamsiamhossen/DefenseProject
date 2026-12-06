@@ -4,6 +4,10 @@ namespace KYAUCPChapter.Core.Domain.Contests;
 
 public sealed class Contest
 {
+    public const string PracticeLibraryTitle = "Practice library";
+
+    public static readonly Guid PracticeLibraryId = Guid.Parse("0199d000-0000-7000-8000-00000000d001");
+
     private readonly List<Problem> _problems = [];
 
     private Contest(string title, string description, ContestMode mode)
@@ -21,6 +25,8 @@ public sealed class Contest
 
     public string Description { get; private set; }
 
+    public string Rules { get; private set; } = string.Empty;
+
     public ContestMode Mode { get; private set; }
 
     public ContestStatus Status { get; private set; }
@@ -28,6 +34,8 @@ public sealed class Contest
     public ContestSchedule Schedule { get; private set; } = null!;
 
     public DateTime? FinalizedAt { get; private set; }
+
+    public bool IsPracticeLibrary { get; private set; }
 
     public IReadOnlyList<Problem> Problems => _problems.AsReadOnly();
 
@@ -43,6 +51,16 @@ public sealed class Contest
             Schedule = schedule
         };
     }
+
+    public static Contest CreatePracticeLibrary(DateTime createdAt) =>
+        new(PracticeLibraryTitle, string.Empty, ContestMode.Individual)
+        {
+            Id = PracticeLibraryId,
+            Schedule = new ContestSchedule(createdAt, createdAt, createdAt, 1, null),
+            Status = ContestStatus.Finalized,
+            FinalizedAt = createdAt,
+            IsPracticeLibrary = true
+        };
 
     public ContestPhase GetPhase(DateTime now) => Status switch
     {
@@ -60,6 +78,10 @@ public sealed class Contest
 
     public bool AcceptsSubmissions(DateTime now) => GetPhase(now) == ContestPhase.Running;
 
+    public bool IsOpenForPractice(DateTime now) => GetPhase(now) == ContestPhase.Finalized;
+
+    public bool HidesSubmissionSourceCode(DateTime now) => GetPhase(now) == ContestPhase.Running;
+
     public bool AreProblemsVisibleToParticipants(DateTime now) =>
         GetPhase(now) is ContestPhase.Running or ContestPhase.Ended or ContestPhase.Finalized;
 
@@ -68,6 +90,18 @@ public sealed class Contest
         EnsureEditable(now);
         Title = Guard.Required(title, "Contest title");
         Description = description?.Trim() ?? string.Empty;
+    }
+
+    public void SetRules(string? rules, DateTime now)
+    {
+        EnsureEditable(now);
+        var trimmed = rules?.Trim() ?? string.Empty;
+        if (trimmed.Length > FieldLengths.ContestRules)
+        {
+            throw new DomainException($"Additional rules can be at most {FieldLengths.ContestRules} characters.");
+        }
+
+        Rules = trimmed;
     }
 
     public void ChangeMode(ContestMode mode, bool hasRegistrations, DateTime now)
@@ -116,6 +150,21 @@ public sealed class Contest
         Status = ContestStatus.Published;
     }
 
+    public void Unpublish(DateTime now)
+    {
+        if (Status != ContestStatus.Published)
+        {
+            throw new DomainException("Only a published contest can be unpublished.");
+        }
+
+        if (Schedule.RegistrationOpensAt <= now)
+        {
+            throw new DomainException("A contest can be unpublished only before its registration opens.");
+        }
+
+        Status = ContestStatus.Draft;
+    }
+
     public void EnsureCanBeDeleted()
     {
         if (Status != ContestStatus.Draft)
@@ -133,13 +182,15 @@ public sealed class Contest
         IReadOnlyCollection<TestCaseContent> testCases,
         DateTime now)
     {
-        EnsureEditable(now);
-        if (Status == ContestStatus.Published && testCases.All(t => t.IsSample))
+        EnsureProblemsEditable(now);
+        if (RequiresHiddenTestCase && testCases.All(t => t.IsSample))
         {
-            throw new DomainException("An internal problem added to a published contest needs at least one hidden test case.");
+            throw new DomainException(IsPracticeLibrary
+                ? "A practice problem needs at least one hidden test case."
+                : "An internal problem added to a published contest needs at least one hidden test case.");
         }
 
-        var problem = Problem.CreateInternal(Id, UniqueLabel(label, null), title, statement, timeLimitMs, memoryLimitKb);
+        var problem = Problem.CreateInternal(Id, IsPracticeLibrary ? NextLibraryLabel() : UniqueLabel(label, null), title, statement, timeLimitMs, memoryLimitKb);
         foreach (var testCase in testCases)
         {
             problem.AddTestCase(testCase.Input, testCase.ExpectedOutput, testCase.IsSample);
@@ -151,7 +202,12 @@ public sealed class Contest
 
     public Problem AddTophProblem(string label, string title, string externalProblemId, string externalProblemUrl, DateTime now)
     {
-        EnsureEditable(now);
+        EnsureProblemsEditable(now);
+        if (IsPracticeLibrary)
+        {
+            throw new DomainException("The practice library holds internal problems only.");
+        }
+
         var problem = Problem.CreateToph(Id, UniqueLabel(label, null), title, externalProblemId, externalProblemUrl);
         _problems.Add(problem);
         return problem;
@@ -159,19 +215,20 @@ public sealed class Contest
 
     public void UpdateInternalProblem(Guid problemId, string label, string title, string statement, int timeLimitMs, int memoryLimitKb, DateTime now)
     {
-        EnsureEditable(now);
-        GetProblem(problemId).UpdateInternal(UniqueLabel(label, problemId), title, statement, timeLimitMs, memoryLimitKb);
+        EnsureProblemsEditable(now);
+        var problem = GetProblem(problemId);
+        problem.UpdateInternal(IsPracticeLibrary ? problem.Label : UniqueLabel(label, problemId), title, statement, timeLimitMs, memoryLimitKb);
     }
 
     public void UpdateTophProblem(Guid problemId, string label, string title, string externalProblemId, string externalProblemUrl, DateTime now)
     {
-        EnsureEditable(now);
+        EnsureProblemsEditable(now);
         GetProblem(problemId).UpdateToph(UniqueLabel(label, problemId), title, externalProblemId, externalProblemUrl);
     }
 
     public void RemoveProblem(Guid problemId, DateTime now)
     {
-        EnsureEditable(now);
+        EnsureProblemsEditable(now);
         var problem = GetProblem(problemId);
         if (Status == ContestStatus.Published && _problems.Count == 1)
         {
@@ -183,21 +240,24 @@ public sealed class Contest
 
     public TestCase AddTestCase(Guid problemId, string input, string expectedOutput, bool isSample, DateTime now)
     {
-        EnsureEditable(now);
+        EnsureProblemsEditable(now);
         return GetProblem(problemId).AddTestCase(input, expectedOutput, isSample);
     }
 
     public void UpdateTestCase(Guid problemId, int position, string input, string expectedOutput, DateTime now)
     {
-        EnsureEditable(now);
+        EnsureProblemsEditable(now);
         GetProblem(problemId).UpdateTestCase(position, input, expectedOutput);
     }
 
     public void RemoveTestCase(Guid problemId, int position, DateTime now)
     {
-        EnsureEditable(now);
-        GetProblem(problemId).RemoveTestCase(position, keepAHiddenTestCase: Status == ContestStatus.Published);
+        EnsureProblemsEditable(now);
+        GetProblem(problemId).RemoveTestCase(position, keepAHiddenTestCase: RequiresHiddenTestCase);
     }
+
+    public void ClassifyProblem(Guid problemId, ProblemDifficulty? difficulty, IReadOnlyCollection<ProblemTag> tags) =>
+        GetProblem(problemId).Classify(difficulty, tags);
 
     public bool HasProblem(Guid problemId) => _problems.Any(p => p.Id == problemId);
 
@@ -205,6 +265,16 @@ public sealed class Contest
     {
         Status = ContestStatus.Finalized;
         FinalizedAt = now;
+    }
+
+    private bool RequiresHiddenTestCase => Status == ContestStatus.Published || IsPracticeLibrary;
+
+    private void EnsureProblemsEditable(DateTime now)
+    {
+        if (!IsPracticeLibrary)
+        {
+            EnsureEditable(now);
+        }
     }
 
     private void EnsureEditable(DateTime now)
@@ -219,6 +289,15 @@ public sealed class Contest
     private Problem GetProblem(Guid problemId) =>
         _problems.SingleOrDefault(p => p.Id == problemId)
         ?? throw new DomainException("Problem was not found in this contest.");
+
+    private string NextLibraryLabel()
+    {
+        var used = _problems
+            .Select(p => p.Label.StartsWith('P') && int.TryParse(p.Label[1..], out var number) ? number : 0)
+            .DefaultIfEmpty(0)
+            .Max();
+        return $"P{used + 1}";
+    }
 
     private string UniqueLabel(string label, Guid? problemId)
     {

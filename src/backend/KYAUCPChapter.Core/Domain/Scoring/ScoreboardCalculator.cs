@@ -10,36 +10,32 @@ public static class ScoreboardCalculator
     public static IReadOnlyList<ScoreboardRow> CalculatePublic(
         Contest contest,
         IEnumerable<ScoreboardEntry> entries,
-        IEnumerable<Submission> submissions) =>
+        IEnumerable<ScoredSubmission> submissions) =>
         Calculate(contest, entries, submissions, contest.Schedule.FreezeAt);
 
     public static IReadOnlyList<ScoreboardRow> CalculateFull(
         Contest contest,
         IEnumerable<ScoreboardEntry> entries,
-        IEnumerable<Submission> submissions) =>
+        IEnumerable<ScoredSubmission> submissions) =>
         Calculate(contest, entries, submissions, null);
 
     private static IReadOnlyList<ScoreboardRow> Calculate(
         Contest contest,
         IEnumerable<ScoreboardEntry> entries,
-        IEnumerable<Submission> submissions,
+        IEnumerable<ScoredSubmission> submissions,
         DateTime? cutoff)
     {
         var countedByRegistration = submissions
             .Where(s => s.Status == SubmissionStatus.Completed && (cutoff is null || s.ReceivedAt < cutoff))
             .ToLookup(s => s.RegistrationId);
 
-        var problems = contest.Problems.OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase).ToList();
+        var problems = ScoredProblems(contest);
 
-        var ordered = entries
-            .Select(entry => BuildRow(contest, problems, entry, countedByRegistration[entry.RegistrationId]))
-            .OrderByDescending(row => row.SolvedCount)
-            .ThenBy(row => row.TotalPenalty)
-            .ThenBy(row => row.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(row => row.RegistrationId)
-            .ToList();
+        var entryList = entries.ToList();
+        var rows = entryList.ToDictionary(e => e.RegistrationId, e => BuildRow(contest, problems, e, countedByRegistration[e.RegistrationId]));
+        var ordered = Order(entryList.Where(e => !e.IsDisqualified).Select(e => rows[e.RegistrationId]));
 
-        var ranked = new List<ScoreboardRow>(ordered.Count);
+        var ranked = new List<ScoreboardRow>(entryList.Count);
         for (var i = 0; i < ordered.Count; i++)
         {
             var row = ordered[i];
@@ -49,14 +45,25 @@ public static class ScoreboardCalculator
             ranked.Add(row with { Rank = tiesPrevious ? ranked[i - 1].Rank : i + 1 });
         }
 
+        ranked.AddRange(Order(entryList.Where(e => e.IsDisqualified).Select(e => rows[e.RegistrationId])));
         return ranked;
     }
+
+    private static List<ScoreboardRow> Order(IEnumerable<ScoreboardRow> rows) =>
+        [.. rows
+            .OrderByDescending(row => row.SolvedCount)
+            .ThenBy(row => row.TotalPenalty)
+            .ThenBy(row => row.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(row => row.RegistrationId)];
+
+    public static IReadOnlyList<Problem> ScoredProblems(Contest contest) =>
+        [.. contest.Problems.Where(p => p.Type == ProblemType.Internal).OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase)];
 
     private static ScoreboardRow BuildRow(
         Contest contest,
         IReadOnlyList<Problem> problems,
         ScoreboardEntry entry,
-        IEnumerable<Submission> submissions)
+        IEnumerable<ScoredSubmission> submissions)
     {
         var byProblem = submissions.ToLookup(s => s.ProblemId);
         var results = problems
@@ -66,10 +73,10 @@ public static class ScoreboardCalculator
         var solved = results.Where(r => r.IsSolved).ToList();
         var totalPenalty = solved.Sum(r => r.SolvedAtMinute!.Value + WrongAttemptPenaltyMinutes * r.PenalizedAttempts);
 
-        return new ScoreboardRow(0, entry.RegistrationId, entry.DisplayName, solved.Count, totalPenalty, results);
+        return new ScoreboardRow(null, entry.RegistrationId, entry.DisplayName, solved.Count, totalPenalty, results);
     }
 
-    private static ProblemResult ScoreProblem(DateTime contestStartsAt, Guid problemId, IEnumerable<Submission> submissions)
+    private static ProblemResult ScoreProblem(DateTime contestStartsAt, Guid problemId, IEnumerable<ScoredSubmission> submissions)
     {
         var penalizedAttempts = 0;
         foreach (var submission in submissions.OrderBy(s => s.ReceivedAt).ThenBy(s => s.Id))

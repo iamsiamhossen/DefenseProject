@@ -8,13 +8,13 @@ import { useAuth } from "./AuthContext";
 import { fieldLimits } from "../fieldLimits";
 
 interface SignInLocationState {
-  registeredEmail?: string;
+  registeredStudentId?: string;
 }
 
 export function SignInPage() {
   const { signIn } = useAuth();
-  const registeredEmail = (useLocation().state as SignInLocationState | null)?.registeredEmail;
-  const [email, setEmail] = useState(registeredEmail ?? "");
+  const registeredStudentId = (useLocation().state as SignInLocationState | null)?.registeredStudentId;
+  const [identifier, setIdentifier] = useState(registeredStudentId ?? "");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function SignInPage() {
     setError(null);
     setFieldErrors({});
     try {
-      await signIn(email, password);
+      await signIn(identifier, password);
     } catch (caught) {
       const apiError = caught instanceof ApiError ? caught : new ApiError(0, "Signing in failed. Try again.");
       setFieldErrors(apiError.fieldErrors);
@@ -36,22 +36,25 @@ export function SignInPage() {
   }
 
   return (
-    <section className="max-w-md">
-      <h1 className="text-3xl font-bold">Sign in</h1>
+    <section className="card mx-auto max-w-md px-6 py-7 sm:mt-6 sm:px-8">
+      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
       <div className="mt-6 space-y-4">
-        {registeredEmail && <Alert tone="success">Your account is ready. Sign in to continue.</Alert>}
+        {registeredStudentId && (
+          <Alert tone="success">Your account is created. Sign in with your student ID; an organizer approves new accounts before you can take part in contests.</Alert>
+        )}
         {error && <Alert tone="error">{error}</Alert>}
       </div>
       <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-5">
         <TextField
-          label="Email"
-          type="email"
+          label="Student ID or organizer email"
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           required
           maxLength={fieldLimits.email}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          errors={fieldErrors.email}
+          value={identifier}
+          onChange={(event) => setIdentifier(event.target.value)}
+          errors={fieldErrors.identifier}
         />
         <TextField
           label="Password"
@@ -66,7 +69,8 @@ export function SignInPage() {
           {submitting ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <p className="mt-6 text-muted">
+      <p className="mt-6 text-muted">Forgot your password? Ask a club organizer for a temporary password.</p>
+      <p className="mt-2 text-muted">
         New to the club?{" "}
         <Link to="/register" className="font-semibold text-action hover:text-action-strong">
           Create a student account

@@ -1,7 +1,10 @@
 using KYAUCPChapter.API.Security;
+using KYAUCPChapter.API.Submissions;
+using KYAUCPChapter.Infrastructure.Judging;
 using KYAUCPChapter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace KYAUCPChapter.API.Problems;
 
@@ -54,6 +57,13 @@ public sealed class OrganizerProblemsController(
         return problem is null ? NotFound() : await DetailAsync(contestId, problemId, "updated", cancellationToken);
     }
 
+    [HttpPut("{problemId:guid}/classification")]
+    public async Task<ActionResult<ProblemDetail>> Classify(Guid contestId, Guid problemId, ProblemClassificationRequest request, CancellationToken cancellationToken)
+    {
+        var problem = await management.ClassifyAsync(contestId, problemId, request.Difficulty, request.Tags, cancellationToken);
+        return problem is null ? NotFound() : await DetailAsync(contestId, problemId, "classified", cancellationToken);
+    }
+
     [HttpPut("{problemId:guid}/toph")]
     public async Task<ActionResult<ProblemDetail>> UpdateToph(Guid contestId, Guid problemId, TophProblemRequest request, CancellationToken cancellationToken)
     {
@@ -71,6 +81,21 @@ public sealed class OrganizerProblemsController(
 
         logger.LogInformation("Problem {ProblemId} removed from contest {ContestId}", problemId, contestId);
         return NoContent();
+    }
+
+    [HttpPost("{problemId:guid}/runs")]
+    [EnableRateLimiting(SubmissionRateLimit.RunPolicyName)]
+    public async Task<ActionResult<CodeRunResult>> Run(Guid contestId, Guid problemId, RunRequest request, [FromServices] CodeRunService runner, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await runner.RunAllTestsAsync(contestId, problemId, request.Language!, request.SourceCode!, cancellationToken);
+            return result is null ? NotFound() : result;
+        }
+        catch (CodeRunUnavailableException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, detail: exception.Message);
+        }
     }
 
     [HttpPost("{problemId:guid}/test-cases")]

@@ -3,12 +3,17 @@ import { useApiData } from "../api/useApiData";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { ParticipationPanel } from "../participation/ParticipationPanel";
+import { ContestArenaHeader, hasStarted } from "./ContestArenaHeader";
+import { ContestClock, RegistrationClock } from "./ContestClock";
 import { ContestDetailsView } from "./ContestDetailsView";
+import { ContestRules } from "./ContestRules";
+import { formatDuration, modeLabels } from "./contestFormat";
 import { contestsApi } from "./contestsApi";
+import { PhasePill } from "./PhasePill";
 
 export function ContestDetailsPage() {
   const { contestId = "" } = useParams();
-  const { state, reload } = useApiData(() => contestsApi.get(contestId), [contestId]);
+  const { state, reload, replace } = useApiData(() => contestsApi.get(contestId), [contestId]);
 
   if (state.status === "loading") {
     return <LoadingState label="Loading contest" />;
@@ -18,14 +23,42 @@ export function ContestDetailsPage() {
     return <LoadFailure error={state.error} onRetry={reload} notFoundTitle="Contest not found" />;
   }
 
+  const contest = state.data;
+  const started = hasStarted(contest.phase);
+  const refresh = () => contestsApi.get(contest.id).then(replace, () => undefined);
+
   return (
     <section>
-      <Link to="/contests" className="text-action hover:text-action-strong">
-        All contests
-      </Link>
-      <h1 className="mt-2 text-3xl font-bold">{state.data.title}</h1>
-      <ContestDetailsView contest={state.data} />
-      <ParticipationPanel contest={state.data} />
+      {started ? (
+        <ContestArenaHeader contest={contest} onElapsed={refresh} />
+      ) : (
+        <>
+          <Link to="/contests" className="text-sm text-muted hover:text-action">
+            All contests
+          </Link>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight">{contest.title}</h1>
+            <PhasePill phase={contest.phase} />
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            {modeLabels[contest.mode]}, {formatDuration(contest.durationMinutes)}
+          </p>
+        </>
+      )}
+      {contest.phase === "Published" && (
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <RegistrationClock contest={contest} onChanged={refresh} />
+          <ContestClock contest={contest} variant="bar" onElapsed={refresh} />
+        </div>
+      )}
+      <ParticipationPanel contest={contest} withProblems={!started} />
+      <ContestRules contest={contest} />
+      <section aria-labelledby="contest-details-heading" className="mt-10 max-w-3xl">
+        <h2 id="contest-details-heading" className="text-base font-semibold">
+          About this contest
+        </h2>
+        <ContestDetailsView contest={contest} showRegistrationStatus={contest.phase !== "Published"} />
+      </section>
     </section>
   );
 }

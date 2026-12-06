@@ -2,7 +2,13 @@ export const fieldLimits = {
   fullName: 200,
   studentId: 50,
   email: 256,
+  batch: 50,
+  department: 100,
+  approvalReason: 500,
+  designation: 100,
+  phone: 20,
   contestTitle: 200,
+  contestRules: 4_000,
   problemLabel: 10,
   problemTitle: 200,
   problemStatement: 50_000,
@@ -13,9 +19,18 @@ export const fieldLimits = {
   teamName: 100,
   inviteCode: 32,
   sourceCodeBytes: 65_536,
-  passwordMinimum: 15,
-  passwordMaximum: 128,
+  customInputBytes: 65_536,
+  cancellationReason: 500,
+  noticeTitle: 200,
+  noticeBody: 20_000,
+  blogTitle: 200,
+  blogSummary: 300,
+  blogBody: 50_000,
+  passwordMinimum: 8,
+  passwordMaximum: 15,
 } as const;
+
+export const passwordRuleHint = `Use ${fieldLimits.passwordMinimum} to ${fieldLimits.passwordMaximum} characters with at least one uppercase letter, one lowercase letter and one digit.`;
 
 const encoder = new TextEncoder();
 

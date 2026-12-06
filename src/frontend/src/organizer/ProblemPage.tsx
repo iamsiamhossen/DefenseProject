@@ -9,6 +9,10 @@ import { LoadingState } from "../components/LoadingState";
 import { ProblemBalloon } from "../contests/ProblemBalloon";
 import { organizerContestsApi } from "../contests/contestsApi";
 import { formatLimits, problemsApi, type ProblemDetail } from "../problems/problemsApi";
+import { Statement } from "../statements/Statement";
+import { PracticeDetailsSection } from "./PracticeDetailsSection";
+import { problemsEditable, problemsHome } from "./problemOwner";
+import { SolutionTestSection } from "./SolutionTestSection";
 import { TestCasesSection } from "./TestCasesSection";
 
 export function ProblemPage() {
@@ -28,16 +32,17 @@ export function ProblemPage() {
   }
 
   const [{ contest }, problem] = state.data;
-  const editable = contest.phase === "Draft" || contest.phase === "Published";
+  const editable = problemsEditable(contest);
+  const home = problemsHome(contest);
 
   return (
     <section className="max-w-4xl">
-      <Link to={`/organizer/contests/${contest.id}`} className="text-action hover:text-action-strong">
-        {contest.title}
+      <Link to={home.to} className="text-sm text-muted hover:text-action">
+        {home.label}
       </Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <h1 className="flex items-center gap-3 text-3xl font-bold">
-          <ProblemBalloon label={problem.label} />
+        <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+          {!contest.isPracticeLibrary && <ProblemBalloon label={problem.label} />}
           {problem.title}
         </h1>
         {editable && (
@@ -56,10 +61,14 @@ export function ProblemPage() {
       {problem.type === "Internal" ? <InternalDetails problem={problem} /> : <TophDetails problem={problem} />}
 
       {problem.type === "Internal" && (
-        <TestCasesSection contestId={contest.id} problem={problem} editable={editable} onChanged={reload} />
+        <>
+          <PracticeDetailsSection contestId={contest.id} problem={problem} />
+          <TestCasesSection contestId={contest.id} problem={problem} editable={editable} onChanged={reload} />
+          <SolutionTestSection contestId={contest.id} problem={problem} />
+        </>
       )}
 
-      {editable && <DeleteProblem contestId={contest.id} problemId={problem.id} />}
+      {editable && <DeleteProblem contestId={contest.id} problemId={problem.id} home={home.to} practice={contest.isPracticeLibrary === true} />}
     </section>
   );
 }
@@ -67,14 +76,14 @@ export function ProblemPage() {
 function InternalDetails({ problem }: { problem: ProblemDetail }) {
   return (
     <>
-      <dl className="mt-6 grid max-w-xl gap-1 rounded-md border border-rule bg-surface px-4 py-3 sm:grid-cols-[10rem_1fr]">
+      <dl className="mt-6 grid max-w-xl gap-1 card px-4 py-3 sm:grid-cols-[10rem_1fr]">
         <dt className="text-muted">Type</dt>
         <dd className="font-semibold">Internal</dd>
         <dt className="text-muted">Limits</dt>
         <dd className="font-semibold tabular-nums">{formatLimits(problem)}</dd>
       </dl>
       <h2 className="mt-8 text-xl font-bold">Statement</h2>
-      <div className="mt-3 max-w-prose rounded-md border border-rule bg-surface px-5 py-4 whitespace-pre-wrap">{problem.statement}</div>
+      <Statement text={problem.statement ?? ""} />
     </>
   );
 }
@@ -82,7 +91,7 @@ function InternalDetails({ problem }: { problem: ProblemDetail }) {
 function TophDetails({ problem }: { problem: ProblemDetail }) {
   return (
     <>
-      <dl className="mt-6 grid max-w-2xl gap-1 rounded-md border border-rule bg-surface px-4 py-3 sm:grid-cols-[10rem_1fr]">
+      <dl className="mt-6 grid max-w-2xl gap-1 card px-4 py-3 sm:grid-cols-[10rem_1fr]">
         <dt className="text-muted">Type</dt>
         <dd className="font-semibold">Toph reference</dd>
         <dt className="text-muted">Toph problem ID</dt>
@@ -91,14 +100,14 @@ function TophDetails({ problem }: { problem: ProblemDetail }) {
         <dd className="font-semibold break-all">{problem.externalProblemUrl}</dd>
       </dl>
       <p className="mt-4 max-w-prose text-muted">
-        Participants can't see a statement for this problem yet. KYAU CP Chapter will only show Toph statements once an
+        Participants can't see a statement for this problem yet. CP CHAPTER, KYAU will only show Toph statements once an
         authorized integration is available; until then the participant view stays unavailable.
       </p>
     </>
   );
 }
 
-function DeleteProblem({ contestId, problemId }: { contestId: string; problemId: string }) {
+function DeleteProblem({ contestId, problemId, home, practice }: { contestId: string; problemId: string; home: string; practice: boolean }) {
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -109,7 +118,7 @@ function DeleteProblem({ contestId, problemId }: { contestId: string; problemId:
     setError(null);
     try {
       await problemsApi.remove(contestId, problemId);
-      navigate(`/organizer/contests/${contestId}`, { state: { saved: "Problem deleted." } });
+      navigate(home, { state: { saved: "Problem deleted." } });
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Deleting failed. Try again.");
       setDeleting(false);
@@ -122,7 +131,10 @@ function DeleteProblem({ contestId, problemId }: { contestId: string; problemId:
       <h2 id="delete-problem-heading" className="text-xl font-bold">
         Delete problem
       </h2>
-      <p className="mt-2 text-muted">Deleting removes the problem and all of its test cases.</p>
+      <p className="mt-2 text-muted">
+        Deleting removes the problem and all of its test cases.
+        {practice && " A practice problem can't be deleted once students have submitted to it."}
+      </p>
       {error && (
         <div className="mt-4">
           <Alert tone="error">{error}</Alert>

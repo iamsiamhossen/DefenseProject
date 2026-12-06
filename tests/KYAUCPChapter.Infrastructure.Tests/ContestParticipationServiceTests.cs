@@ -1,5 +1,6 @@
 using KYAUCPChapter.Core.Common;
 using KYAUCPChapter.Core.Domain.Contests;
+using KYAUCPChapter.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace KYAUCPChapter.Infrastructure.Tests;
@@ -25,9 +26,29 @@ public sealed class ContestParticipationServiceTests(DatabaseFixture fixture) : 
     public async Task Registration_uses_the_current_time_from_the_time_provider()
     {
         var contest = await SaveAsync(NewPublishedContest());
+        var student = await AddStudentAsync();
 
         await using var scope = Participation(ClosesAt);
-        await Assert.ThrowsAsync<DomainException>(() => scope.Service.RegisterStudentAsync(contest.Id, Guid.NewGuid(), CancellationToken.None));
+        await Assert.ThrowsAsync<DomainException>(() => scope.Service.RegisterStudentAsync(contest.Id, student, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData(StudentApprovalStatus.Pending, "waiting for organizer approval")]
+    [InlineData(StudentApprovalStatus.Rejected, "Student ID does not match the ID card.")]
+    public async Task Students_who_are_not_approved_cannot_register_or_form_teams(StudentApprovalStatus approval, string message)
+    {
+        var contest = await SaveAsync(NewPublishedContest());
+        var teamContest = await SaveAsync(NewPublishedContest(ContestMode.Team));
+        var student = await AddStudentAsync(approval: approval);
+
+        await using var scope = Participation(DuringRegistration);
+        var individual = await Assert.ThrowsAsync<DomainException>(() => scope.Service.RegisterStudentAsync(contest.Id, student, CancellationToken.None));
+        var team = await Assert.ThrowsAsync<DomainException>(() => scope.Service.CreateTeamAsync(teamContest.Id, "Null Pointers", student, CancellationToken.None));
+
+        Assert.Contains(message, individual.Message);
+        Assert.Contains(message, team.Message);
+        await using var db = Fixture.CreateContext();
+        Assert.False(await db.ContestRegistrations.AnyAsync(r => r.StudentUserId == student || r.ContestId == teamContest.Id));
     }
 
     [Fact]
@@ -93,8 +114,9 @@ public sealed class ContestParticipationServiceTests(DatabaseFixture fixture) : 
             await scope.Service.CreateTeamAsync(contest.Id, "Null Pointers", await AddStudentAsync(), CancellationToken.None);
         }
 
+        var otherLeader = await AddStudentAsync();
         await using var duplicate = Participation(DuringRegistration);
-        var error = await Assert.ThrowsAsync<DomainException>(() => duplicate.Service.CreateTeamAsync(contest.Id, "NULL POINTERS", Guid.NewGuid(), CancellationToken.None));
+        var error = await Assert.ThrowsAsync<DomainException>(() => duplicate.Service.CreateTeamAsync(contest.Id, "NULL POINTERS", otherLeader, CancellationToken.None));
 
         Assert.Contains("already used", error.Message);
     }

@@ -5,9 +5,9 @@ import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { TextField } from "../components/TextField";
 import { authApi, type StudentRegistration } from "./authApi";
-import { fieldLimits } from "../fieldLimits";
+import { fieldLimits, passwordRuleHint } from "../fieldLimits";
 
-const emptyForm: StudentRegistration = { fullName: "", studentId: "", email: "", password: "" };
+const emptyForm: StudentRegistration = { fullName: "", studentId: "", batch: "", department: "", password: "" };
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -27,7 +27,7 @@ export function RegisterPage() {
     setFieldErrors({});
     try {
       const account = await authApi.register(form);
-      navigate("/sign-in", { state: { registeredEmail: account.email } });
+      navigate("/sign-in", { state: { registeredStudentId: account.studentId } });
     } catch (caught) {
       const apiError = caught instanceof ApiError ? caught : new ApiError(0, "Creating the account failed. Try again.");
       const { "": formErrors, ...byField } = apiError.fieldErrors;
@@ -38,9 +38,11 @@ export function RegisterPage() {
   }
 
   return (
-    <section className="max-w-md">
-      <h1 className="text-3xl font-bold">Create a student account</h1>
-      <p className="mt-2 text-muted">Organizer accounts are set up by the club and can't be created here.</p>
+    <section className="card mx-auto max-w-md px-6 py-7 sm:mt-6 sm:px-8">
+      <h1 className="text-2xl font-semibold tracking-tight">Create a student account</h1>
+      <p className="mt-1 text-sm text-muted">
+        You sign in with your student ID. An organizer checks and approves new accounts before you can take part in contests. Organizer accounts are set up by the club.
+      </p>
       {error && (
         <div className="mt-6">
           <Alert tone="error">{error}</Alert>
@@ -58,28 +60,41 @@ export function RegisterPage() {
         />
         <TextField
           label="Student ID"
-          hint="Your KYAU student ID. It can't be used by another account."
+          hint="Your KYAU student ID, used to sign in. Each ID can have only one account."
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           required
           maxLength={fieldLimits.studentId}
           value={form.studentId}
           onChange={update("studentId")}
           errors={fieldErrors.studentId}
         />
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          required
-          maxLength={fieldLimits.email}
-          value={form.email}
-          onChange={update("email")}
-          errors={fieldErrors.email}
-        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <TextField
+            label="Batch"
+            hint="For example 52."
+            required
+            maxLength={fieldLimits.batch}
+            value={form.batch}
+            onChange={update("batch")}
+            errors={fieldErrors.batch}
+          />
+          <TextField
+            label="Department"
+            hint="For example CSE."
+            required
+            maxLength={fieldLimits.department}
+            value={form.department}
+            onChange={update("department")}
+            errors={fieldErrors.department}
+          />
+        </div>
         <TextField
           label="Password"
           type="password"
           autoComplete="new-password"
-          hint={`Use ${fieldLimits.passwordMinimum} to ${fieldLimits.passwordMaximum} characters. A few unrelated words work well; no special characters are required.`}
+          hint={passwordRuleHint}
           required
           maxLength={fieldLimits.passwordMaximum}
           value={form.password}

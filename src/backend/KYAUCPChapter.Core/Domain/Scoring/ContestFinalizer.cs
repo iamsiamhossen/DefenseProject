@@ -1,6 +1,5 @@
 using KYAUCPChapter.Core.Common;
 using KYAUCPChapter.Core.Domain.Contests;
-using KYAUCPChapter.Core.Domain.Submissions;
 
 namespace KYAUCPChapter.Core.Domain.Scoring;
 
@@ -9,7 +8,7 @@ public static class ContestFinalizer
     public static IReadOnlyList<FinalStanding> Finalize(
         Contest contest,
         IReadOnlyCollection<ScoreboardEntry> entries,
-        IReadOnlyCollection<Submission> submissions,
+        IReadOnlyCollection<ScoredSubmission> submissions,
         DateTime now)
     {
         if (contest.GetPhase(now) != ContestPhase.Ended)

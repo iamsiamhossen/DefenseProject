@@ -1,4 +1,4 @@
-const receivedFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
+const receivedFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium", hourCycle: "h12" });
 
 export function formatReceivedAt(iso: string): string {
   return receivedFormat.format(new Date(iso));

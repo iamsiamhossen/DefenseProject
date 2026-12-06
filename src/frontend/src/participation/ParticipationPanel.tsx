@@ -2,8 +2,11 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { ApiError, type FieldErrors } from "../api/client";
 import { useApiData } from "../api/useApiData";
+import { ApprovalNotice } from "../auth/AccountPage";
 import { useAuth } from "../auth/AuthContext";
 import { Alert } from "../components/Alert";
+import { ClarificationsNotice } from "../clarifications/ClarificationsNotice";
+import { isClarificationLive } from "../clarifications/useClarifications";
 import { Button, ButtonLink } from "../components/Button";
 import { ConfirmAction } from "../components/ConfirmAction";
 import { LoadFailure } from "../components/LoadFailure";
@@ -17,11 +20,22 @@ import { participationApi, type MyParticipation, type MyTeam } from "./participa
 
 const maxTeamMembers = 3;
 
-export function ParticipationPanel({ contest }: { contest: ContestDetails }) {
+export function ParticipationPanel({ contest, withProblems = true }: { contest: ContestDetails; withProblems?: boolean }) {
   const { state } = useAuth();
   const location = useLocation();
 
   if (state.status === "anonymous") {
+    if (contest.phase === "Finalized") {
+      return (
+        <PanelShell>
+          <p className="text-muted">The final standings are published. Sign in with your student account to practise this contest's problems.</p>
+          <ButtonLink to={`/sign-in?returnTo=${encodeURIComponent(location.pathname)}`} className="mt-4">
+            Sign in to practise
+          </ButtonLink>
+        </PanelShell>
+      );
+    }
+
     if (!contest.isRegistrationOpen) {
       return null;
     }
@@ -40,13 +54,25 @@ export function ParticipationPanel({ contest }: { contest: ContestDetails }) {
     return null;
   }
 
-  return <StudentParticipation contest={contest} userId={state.user.id} />;
+  const { approvalStatus, approvalReason } = state.user;
+  if (approvalStatus && approvalStatus !== "Approved" && (contest.isRegistrationOpen || contest.phase === "Finalized")) {
+    return (
+      <PanelShell>
+        <ApprovalNotice profile={{ approvalStatus, approvalReason }} />
+        <ButtonLink to="/account" variant="secondary" className="mt-4">
+          View your profile
+        </ButtonLink>
+      </PanelShell>
+    );
+  }
+
+  return <StudentParticipation contest={contest} userId={state.user.id} withProblems={withProblems} />;
 }
 
 function PanelShell({ children }: { children: ReactNode }) {
   return (
-    <section aria-labelledby="participation-heading" className="mt-10 max-w-2xl border-t border-rule pt-6">
-      <h2 id="participation-heading" className="text-xl font-bold">
+    <section aria-labelledby="participation-heading" className="mt-8 max-w-3xl">
+      <h2 id="participation-heading" className="text-base font-semibold">
         Your participation
       </h2>
       <div className="mt-3">{children}</div>
@@ -77,12 +103,25 @@ function useParticipationAction(onDone: (participation: MyParticipation) => void
   return { run, busy, error, fieldErrors };
 }
 
-function StudentParticipation({ contest, userId }: { contest: ContestDetails; userId: string }) {
+function StudentParticipation({ contest, userId, withProblems }: { contest: ContestDetails; userId: string; withProblems: boolean }) {
   const { state, reload, replace } = useApiData(() => participationApi.get(contest.id), [contest.id]);
   const action = useParticipationAction(replace);
 
+  const ready = state.status === "ready";
+  const participating = ready && state.data.kind !== "None" && state.data.status !== "Withdrawn";
+  const showProblems = participating || (ready && contest.phase === "Finalized");
+  const liveFirst = contest.phase === "Running" || contest.phase === "Ended";
+  const notice = withProblems && participating && (
+    <div className="mt-6 max-w-3xl">
+      <ClarificationsNotice contestId={contest.id} live={isClarificationLive(contest.phase)} />
+    </div>
+  );
+  const problems = withProblems && showProblems && <ContestProblemsSection contest={contest} />;
+
   return (
     <>
+      {liveFirst && notice}
+      {liveFirst && problems}
       <PanelShell>
         {state.status === "loading" && <LoadingState label="Loading your participation" />}
         {state.status === "error" && <LoadFailure error={state.error} onRetry={reload} />}
@@ -94,14 +133,18 @@ function StudentParticipation({ contest, userId }: { contest: ContestDetails; us
               </div>
             )}
             {state.data.kind === "None" && <NotRegistered contest={contest} action={action} />}
-            {state.data.kind === "Individual" && <IndividualRegistration contest={contest} participation={state.data} action={action} />}
-            {state.data.kind === "Team" && state.data.team && (
+            {state.data.status && state.data.status !== "Active" && <RegistrationStatusNotice participation={state.data} />}
+            {state.data.kind === "Individual" && state.data.status !== "Withdrawn" && state.data.status !== "Disqualified" && (
+              <IndividualRegistration contest={contest} participation={state.data} action={action} />
+            )}
+            {state.data.kind === "Team" && state.data.team && state.data.status !== "Withdrawn" && state.data.status !== "Disqualified" && (
               <TeamParticipation contest={contest} team={state.data.team} userId={userId} action={action} />
             )}
           </>
         )}
       </PanelShell>
-      {state.status === "ready" && state.data.kind !== "None" && <ContestProblemsSection contest={contest} />}
+      {!liveFirst && notice}
+      {!liveFirst && problems}
     </>
   );
 }
@@ -193,6 +236,20 @@ function TeamForm({ title, hint, label, maxLength, submitLabel, busyLabel, busy,
   );
 }
 
+export function RegistrationStatusNotice({ participation }: { participation: MyParticipation }) {
+  const who = participation.kind === "Team" ? `Your team${participation.team ? `, ${participation.team.name},` : ""}` : "Your registration";
+  return (
+    <div role="status">
+      <p className="font-semibold text-danger">
+        {participation.status === "Withdrawn"
+          ? `${who} was withdrawn by the organizers.`
+          : `${who} was disqualified by the organizers. You can still read the problems and your submissions, but you can't submit, run code or ask questions.`}
+      </p>
+      {participation.statusReason && <p className="mt-1 text-sm">Reason: {participation.statusReason}</p>}
+    </div>
+  );
+}
+
 function IndividualRegistration({ contest, participation, action }: { contest: ContestDetails; participation: MyParticipation; action: Action }) {
   return (
     <>
@@ -223,7 +280,7 @@ function TeamParticipation({ contest, team, userId, action }: { contest: Contest
   return (
     <>
       <h3 className="text-lg font-bold">{team.name}</h3>
-      <ul className="mt-3 divide-y divide-rule rounded-md border border-rule bg-surface" aria-label="Team members">
+      <ul className="mt-3 divide-y divide-rule card" aria-label="Team members">
         {team.members.map((member) => (
           <li key={member.userId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <span>
@@ -305,7 +362,7 @@ function InviteCode({ code, placesLeft }: { code: string; placesLeft: number }) 
   }
 
   return (
-    <div className="mt-6 rounded-md border border-rule bg-surface px-4 py-4">
+    <div className="mt-6 card px-4 py-4">
       <p className="text-sm text-muted">Invitation code (only you can see it)</p>
       <div className="mt-1 flex flex-wrap items-center gap-3">
         <code className="font-mono text-xl font-bold tracking-wider">{code}</code>

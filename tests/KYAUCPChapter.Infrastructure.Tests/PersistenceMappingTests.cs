@@ -134,7 +134,7 @@ public sealed class PersistenceMappingTests(DatabaseFixture fixture) : DatabaseT
         await using (var db = Fixture.CreateContext())
         {
             var tracked = await db.Contests.Include(c => c.Problems).SingleAsync(c => c.Id == contest.Id);
-            var submissions = await db.Submissions.ToListAsync();
+            var submissions = (await db.Submissions.ToListAsync()).Select(ScoredSubmission.From).ToList();
             var standings = ContestFinalizer.Finalize(tracked, [new(registration.Id, "Test Student")], submissions, AfterContest);
             db.FinalStandings.AddRange(standings);
             await db.SaveChangesAsync();

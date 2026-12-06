@@ -11,6 +11,10 @@ public sealed class DatabaseFixture : IAsyncLifetime
     private const int LockTimeoutSeconds = 600;
 
     private const string ResetSql = """
+        DELETE FROM `BlogPosts`;
+        DELETE FROM `Notices`;
+        DELETE FROM `Clarifications`;
+        DELETE FROM `ParticipantSignals`;
         DELETE FROM `FinalStandings`;
         DELETE FROM `Submissions`;
         DELETE FROM `ContestRegistrations`;

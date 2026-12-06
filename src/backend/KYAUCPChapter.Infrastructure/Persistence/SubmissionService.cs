@@ -18,6 +18,16 @@ public sealed class SubmissionService(AppDbContext db, TimeProvider timeProvider
             return null;
         }
 
+        if (contest.IsOpenForPractice(receivedAt))
+        {
+            await db.EnsureStudentApprovedAsync(userId, cancellationToken);
+            var practice = Submission.CreatePractice(contest, problem, userId, language, sourceCode, receivedAt);
+            db.Submissions.Add(practice);
+            await db.SaveChangesAsync(cancellationToken);
+            return practice;
+        }
+
+        await db.EnsureAccountEnabledAsync(userId, cancellationToken);
         var registration = await db.ContestRegistrations.ForParticipant(db, contestId, userId).SingleOrDefaultAsync(cancellationToken)
             ?? throw new DomainException("You aren't registered for this contest.");
         Team? team = registration.TeamId is { } teamId

@@ -20,6 +20,113 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("KYAUCPChapter.Core.Domain.Blog.BlogPost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("mediumtext");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("PublishedAt");
+
+                    b.HasIndex("Category", "PublishedAt");
+
+                    b.ToTable("BlogPosts", (string)null);
+                });
+
+            modelBuilder.Entity("KYAUCPChapter.Core.Domain.Clarifications.Clarification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Answer")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("AnsweredByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime?>("AskedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("AskedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Audience")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<Guid>("ContestId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("ProblemId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Question")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<Guid?>("RegistrationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnsweredByUserId");
+
+                    b.HasIndex("AskedByUserId");
+
+                    b.HasIndex("ProblemId");
+
+                    b.HasIndex("RegistrationId");
+
+                    b.HasIndex("ContestId", "RegistrationId");
+
+                    b.HasIndex("ContestId", "Status");
+
+                    b.ToTable("Clarifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Clarifications_QuestionOrAnnouncement", "(`RegistrationId` IS NULL AND `Question` IS NULL AND `Answer` IS NOT NULL) OR (`RegistrationId` IS NOT NULL AND `Question` IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("KYAUCPChapter.Core.Domain.Contests.Contest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -32,10 +139,20 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("FinalizedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<bool>("IsPracticeLibrary")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Rules")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("varchar(4000)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -94,6 +211,10 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ContestId")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("Difficulty")
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
                     b.Property<string>("ExternalProblemId")
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
@@ -113,6 +234,11 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Statement")
                         .HasColumnType("longtext");
+
+                    b.Property<string>("Tags")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("varchar(400)");
 
                     b.Property<int?>("TimeLimitMs")
                         .HasColumnType("int");
@@ -159,6 +285,41 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.ToTable("TestCases", (string)null);
                 });
 
+            modelBuilder.Entity("KYAUCPChapter.Core.Domain.Notices.Notice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("mediumtext");
+
+                    b.Property<DateTime?>("PinnedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("PublishedAt");
+
+                    b.ToTable("Notices", (string)null);
+                });
+
             modelBuilder.Entity("KYAUCPChapter.Core.Domain.Registrations.ContestRegistration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -170,6 +331,21 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("RegisteredAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTime?>("StatusChangedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("StatusChangedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
                     b.Property<Guid?>("StudentUserId")
                         .HasColumnType("char(36)");
 
@@ -177,6 +353,8 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(36)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("StatusChangedByUserId");
 
                     b.HasIndex("StudentUserId");
 
@@ -189,6 +367,8 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.ToTable("ContestRegistrations", null, t =>
                         {
                             t.HasCheckConstraint("CK_ContestRegistrations_SingleParticipant", "(`StudentUserId` IS NULL) <> (`TeamId` IS NULL)");
+
+                            t.HasCheckConstraint("CK_ContestRegistrations_StatusReason", "`Status` = 'Active' OR (`StatusReason` IS NOT NULL AND `StatusChangedAt` IS NOT NULL)");
                         });
                 });
 
@@ -202,7 +382,7 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("varchar(256)");
 
-                    b.Property<int>("Rank")
+                    b.Property<int?>("Rank")
                         .HasColumnType("int");
 
                     b.Property<int>("SolvedCount")
@@ -215,11 +395,50 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
 
                     b.ToTable("FinalStandings", null, t =>
                         {
-                            t.HasCheckConstraint("CK_FinalStandings_Rank", "`Rank` >= 1");
+                            t.HasCheckConstraint("CK_FinalStandings_Rank", "`Rank` IS NULL OR `Rank` >= 1");
 
                             t.HasCheckConstraint("CK_FinalStandings_SolvedCount", "`SolvedCount` >= 0");
 
                             t.HasCheckConstraint("CK_FinalStandings_TotalPenalty", "`TotalPenalty` >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("KYAUCPChapter.Core.Domain.Signals.ParticipantSignal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("ContestId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("RegistrationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RegistrationId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ContestId", "RegistrationId");
+
+                    b.ToTable("ParticipantSignals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ParticipantSignals_Duration", "`DurationSeconds` IS NULL OR (`Kind` = 'WindowLeave' AND `DurationSeconds` >= 3)");
                         });
                 });
 
@@ -245,6 +464,9 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<bool>("IsPractice")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<DateTime?>("JudgedAt")
                         .HasColumnType("datetime(6)");
 
@@ -262,7 +484,7 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ReceivedAt")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<Guid>("RegistrationId")
+                    b.Property<Guid?>("RegistrationId")
                         .HasColumnType("char(36)");
 
                     b.Property<string>("RemoteSubmissionRef")
@@ -297,7 +519,10 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RegistrationId", "ProblemId", "ReceivedAt");
 
-                    b.ToTable("Submissions", (string)null);
+                    b.ToTable("Submissions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Submissions_PracticeHasNoRegistration", "(`IsPractice` = 1 AND `RegistrationId` IS NULL) OR (`IsPractice` = 0 AND `RegistrationId` IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("KYAUCPChapter.Core.Domain.Teams.Team", b =>
@@ -375,9 +600,42 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ApprovalChangedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("ApprovalChangedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ApprovalReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("ApprovalStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Batch")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("longtext");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Designation")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime?>("DisabledAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("DisabledByUserId")
+                        .HasColumnType("char(36)");
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
@@ -413,6 +671,10 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("longtext");
 
@@ -445,7 +707,10 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
-                    b.ToTable("AspNetUsers", (string)null);
+                    b.ToTable("AspNetUsers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AspNetUsers_ApprovalReason", "`ApprovalStatus` <> 'Rejected' OR (`ApprovalReason` IS NOT NULL AND `ApprovalReason` <> '')");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
@@ -590,6 +855,44 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("KYAUCPChapter.Core.Domain.Blog.BlogPost", b =>
+                {
+                    b.HasOne("KYAUCPChapter.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KYAUCPChapter.Core.Domain.Clarifications.Clarification", b =>
+                {
+                    b.HasOne("KYAUCPChapter.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AnsweredByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KYAUCPChapter.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AskedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KYAUCPChapter.Core.Domain.Contests.Contest", null)
+                        .WithMany()
+                        .HasForeignKey("ContestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KYAUCPChapter.Core.Domain.Contests.Problem", null)
+                        .WithMany()
+                        .HasForeignKey("ProblemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("KYAUCPChapter.Core.Domain.Registrations.ContestRegistration", null)
+                        .WithMany()
+                        .HasForeignKey("RegistrationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("KYAUCPChapter.Core.Domain.Contests.Problem", b =>
                 {
                     b.HasOne("KYAUCPChapter.Core.Domain.Contests.Contest", null)
@@ -608,6 +911,15 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KYAUCPChapter.Core.Domain.Notices.Notice", b =>
+                {
+                    b.HasOne("KYAUCPChapter.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KYAUCPChapter.Core.Domain.Registrations.ContestRegistration", b =>
                 {
                     b.HasOne("KYAUCPChapter.Core.Domain.Contests.Contest", null)
@@ -615,6 +927,11 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ContestId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("KYAUCPChapter.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StatusChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("KYAUCPChapter.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
@@ -636,6 +953,27 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KYAUCPChapter.Core.Domain.Signals.ParticipantSignal", b =>
+                {
+                    b.HasOne("KYAUCPChapter.Core.Domain.Contests.Contest", null)
+                        .WithMany()
+                        .HasForeignKey("ContestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KYAUCPChapter.Core.Domain.Registrations.ContestRegistration", null)
+                        .WithMany()
+                        .HasForeignKey("RegistrationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KYAUCPChapter.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KYAUCPChapter.Core.Domain.Submissions.Submission", b =>
                 {
                     b.HasOne("KYAUCPChapter.Infrastructure.Identity.ApplicationUser", null)
@@ -652,8 +990,7 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.HasOne("KYAUCPChapter.Core.Domain.Registrations.ContestRegistration", null)
                         .WithMany()
                         .HasForeignKey("RegistrationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("KYAUCPChapter.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()

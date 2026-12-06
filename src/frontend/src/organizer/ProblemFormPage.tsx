@@ -7,8 +7,12 @@ import { Button } from "../components/Button";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { StatusPage } from "../components/StatusPage";
-import { TextArea, TextField } from "../components/TextField";
+import { TextField } from "../components/TextField";
 import { organizerContestsApi, type ContestDetails } from "../contests/contestsApi";
+import { assignedByServer, problemsEditable, problemsHome, requiresHiddenTestCase } from "./problemOwner";
+import { StatementEditor } from "./StatementEditor";
+import { TestDataField } from "./TestDataField";
+import { composeStatement, emptySections, parseStatement, type StatementSections } from "./statementSections";
 import { fieldLimits, hiddenTestTextErrors, problemLimits } from "../fieldLimits";
 import { problemsApi, type ProblemDetail, type ProblemType } from "../problems/problemsApi";
 
@@ -28,7 +32,7 @@ export function ProblemFormPage() {
   }
 
   const [{ contest }, existing] = state.data;
-  if (contest.phase !== "Draft" && contest.phase !== "Published") {
+  if (!problemsEditable(contest)) {
     return <StatusPage title="Problems can no longer be changed" message="A contest's problems are locked once it starts." />;
   }
 
@@ -72,15 +76,15 @@ function useProblemSubmit(contest: ContestDetails) {
 
 function InternalProblemForm({ contest, existing }: FormProps) {
   const [values, setValues] = useState({
-    label: existing?.label ?? "",
+    label: existing?.label ?? (contest.isPracticeLibrary ? assignedByServer : ""),
     title: existing?.title ?? "",
-    statement: existing?.statement ?? "",
     timeLimitMs: String(existing?.timeLimitMs ?? 1000),
     memoryMb: String((existing?.memoryLimitKb ?? 262_144) / 1024),
     hiddenInput: "",
     hiddenOutput: "",
   });
-  const needsHiddenCase = !existing && contest.phase === "Published";
+  const [sections, setSections] = useState<StatementSections>(() => (existing?.statement ? parseStatement(existing.statement) : emptySections));
+  const needsHiddenCase = !existing && requiresHiddenTestCase(contest);
   const [addHiddenCase, setAddHiddenCase] = useState(needsHiddenCase);
   const { submit, submitting, error, fieldErrors } = useProblemSubmit(contest);
 
@@ -101,7 +105,7 @@ function InternalProblemForm({ contest, existing }: FormProps) {
     const input = {
       label: values.label,
       title: values.title,
-      statement: values.statement,
+      statement: composeStatement(sections),
       timeLimitMs: Number.parseInt(values.timeLimitMs, 10) || 0,
       memoryLimitKb: Math.round((Number.parseFloat(values.memoryMb) || 0) * 1024),
     };
@@ -121,18 +125,9 @@ function InternalProblemForm({ contest, existing }: FormProps) {
   return (
     <ProblemFormLayout contest={contest} existing={existing} title={existing ? "Edit internal problem" : "Add internal problem"} error={error}>
       <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-6">
-        <LabelAndTitle values={values} update={update} fieldErrors={fieldErrors} />
-        <TextArea
-          label="Statement"
-          hint="Plain text; line breaks are kept. Include input and output format and constraints."
-          required
-          maxLength={fieldLimits.problemStatement}
-          rows={14}
-          value={values.statement}
-          onChange={update("statement")}
-          errors={fieldErrors.statement}
-        />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <LabelAndTitle values={values} update={update} fieldErrors={fieldErrors} showLabel={!contest.isPracticeLibrary} />
+        <StatementEditor sections={sections} onChange={setSections} errors={fieldErrors.statement} />
+        <div className="grid max-w-3xl gap-5 sm:grid-cols-2">
           <TextField
             label="Time limit (ms)"
             hint={`${problemLimits.minimumTimeLimitMs.toLocaleString()} to ${problemLimits.maximumTimeLimitMs.toLocaleString()} ms`}
@@ -163,7 +158,11 @@ function InternalProblemForm({ contest, existing }: FormProps) {
           <fieldset>
             <legend className="text-xl font-bold">First hidden test case</legend>
             {needsHiddenCase ? (
-              <p className="mt-1 text-sm text-muted">This contest is published, so a new problem must start with a hidden test case.</p>
+              <p className="mt-1 text-sm text-muted">
+                {contest.isPracticeLibrary
+                  ? "Practice problems are judged on hidden test cases, so a new one must start with one."
+                  : "This contest is published, so a new problem must start with a hidden test case."}
+              </p>
             ) : (
               <label className="mt-2 flex items-center gap-2">
                 <input type="checkbox" checked={addHiddenCase} onChange={(event) => setAddHiddenCase(event.target.checked)} className="size-4 accent-action" />
@@ -172,8 +171,22 @@ function InternalProblemForm({ contest, existing }: FormProps) {
             )}
             {addHiddenCase && (
               <div className="mt-4 grid gap-5 sm:grid-cols-2">
-                <TextArea label="Input" monospace rows={6} value={values.hiddenInput} onChange={update("hiddenInput")} errors={sizeErrors.input ?? fieldErrors["testCases[0].Input"]} />
-                <TextArea label="Expected output" monospace rows={6} value={values.hiddenOutput} onChange={update("hiddenOutput")} errors={sizeErrors.output ?? fieldErrors["testCases[0].ExpectedOutput"]} />
+                <TestDataField
+                  label="Input"
+                  fileLabel="Load input from file"
+                  rows={6}
+                  value={values.hiddenInput}
+                  onChange={(hiddenInput) => setValues((current) => ({ ...current, hiddenInput }))}
+                  errors={sizeErrors.input ?? fieldErrors["testCases[0].Input"]}
+                />
+                <TestDataField
+                  label="Expected output"
+                  fileLabel="Load output from file"
+                  rows={6}
+                  value={values.hiddenOutput}
+                  onChange={(hiddenOutput) => setValues((current) => ({ ...current, hiddenOutput }))}
+                  errors={sizeErrors.output ?? fieldErrors["testCases[0].ExpectedOutput"]}
+                />
               </div>
             )}
           </fieldset>
@@ -210,7 +223,7 @@ function TophProblemForm({ contest, existing }: FormProps) {
         Only organizers see this reference. Participants won't see a statement for this problem until an authorized Toph
         integration is available.
       </p>
-      <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-6">
+      <form noValidate onSubmit={handleSubmit} className="mt-6 max-w-3xl space-y-6">
         <LabelAndTitle values={values} update={update} fieldErrors={fieldErrors} />
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField
@@ -239,11 +252,11 @@ function TophProblemForm({ contest, existing }: FormProps) {
 
 function ProblemFormLayout({ contest, existing, title, error, children }: FormProps & { title: string; error: string | null; children: ReactNode }) {
   return (
-    <section className="max-w-3xl">
-      <Link to={existing ? `/organizer/contests/${contest.id}/problems/${existing.id}` : `/organizer/contests/${contest.id}`} className="text-action hover:text-action-strong">
-        {existing ? existing.title : contest.title}
+    <section className="max-w-6xl">
+      <Link to={existing ? `/organizer/contests/${contest.id}/problems/${existing.id}` : problemsHome(contest).to} className="text-sm text-muted hover:text-action">
+        {existing ? existing.title : problemsHome(contest).label}
       </Link>
-      <h1 className="mt-2 text-3xl font-bold">{title}</h1>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
       {error && (
         <div className="mt-6">
           <Alert tone="error">{error}</Alert>
@@ -258,22 +271,26 @@ function LabelAndTitle<T extends { label: string; title: string }>({
   values,
   update,
   fieldErrors,
+  showLabel = true,
 }: {
   values: T;
   update: (field: keyof T) => (event: { target: { value: string } }) => void;
   fieldErrors: FieldErrors;
+  showLabel?: boolean;
 }) {
   return (
-    <div className="grid gap-5 sm:grid-cols-[10rem_1fr]">
-      <TextField
-        label="Label"
-        hint="For example A"
-        required
-        maxLength={fieldLimits.problemLabel}
-        value={values.label}
-        onChange={update("label")}
-        errors={fieldErrors.label}
-      />
+    <div className={`max-w-3xl ${showLabel ? "grid gap-5 sm:grid-cols-[10rem_1fr]" : "grid gap-5"}`}>
+      {showLabel && (
+        <TextField
+          label="Label"
+          hint="For example A"
+          required
+          maxLength={fieldLimits.problemLabel}
+          value={values.label}
+          onChange={update("label")}
+          errors={fieldErrors.label}
+        />
+      )}
       <TextField label="Title" required maxLength={fieldLimits.problemTitle} value={values.title} onChange={update("title")} errors={fieldErrors.title} />
     </div>
   );
@@ -286,7 +303,7 @@ function FormActions({ contest, existing, submitting }: FormProps & { submitting
         {submitting ? "Saving…" : existing ? "Save changes" : "Add problem"}
       </Button>
       <Link
-        to={existing ? `/organizer/contests/${contest.id}/problems/${existing.id}` : `/organizer/contests/${contest.id}`}
+        to={existing ? `/organizer/contests/${contest.id}/problems/${existing.id}` : problemsHome(contest).to}
         className="font-semibold text-action hover:text-action-strong"
       >
         Cancel

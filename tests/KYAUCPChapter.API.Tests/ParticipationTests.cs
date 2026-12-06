@@ -67,8 +67,8 @@ public sealed class ParticipationTests(ApiFixture fixture) : ApiTest(fixture)
     [Fact]
     public async Task Closed_registration_blocks_registering_and_team_changes()
     {
-        var leader = await StudentAsync("leader@kyau.test", "221-15-101");
-        var member = await StudentAsync("member@kyau.test", "221-15-102");
+        var leader = await StudentAsync("221-15-101", "Leader Student");
+        var member = await StudentAsync("221-15-102", "Member Student");
         var individualId = await SeedContestAsync(ContestMode.Individual, registrationClosed: true);
         var teamId = await SeedContestAsync(ContestMode.Team, registrationClosed: true, team: (leader.Id, [member.Id]));
 
@@ -84,8 +84,8 @@ public sealed class ParticipationTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Leader_creates_a_team_and_only_the_leader_sees_the_invitation_code()
     {
         var contestId = await SeedContestAsync(ContestMode.Team);
-        var leader = await StudentAsync("leader@kyau.test", "221-15-101");
-        var member = await StudentAsync("member@kyau.test", "221-15-102");
+        var leader = await StudentAsync("221-15-101", "Leader Student");
+        var member = await StudentAsync("221-15-102", "Member Student");
 
         var created = await ReadJsonAsync(await PostAsync(leader.Client, $"{Base(contestId)}/teams", new { name = "  Null Pointers " }));
         var code = created.GetProperty("team").GetProperty("inviteCode").GetString()!;
@@ -109,7 +109,7 @@ public sealed class ParticipationTests(ApiFixture fixture) : ApiTest(fixture)
         var students = new List<(HttpClient Client, Guid Id)>();
         for (var i = 1; i <= 4; i++)
         {
-            students.Add(await StudentAsync($"student{i}@kyau.test", $"221-15-20{i}"));
+            students.Add(await StudentAsync($"221-15-20{i}", "Student Student"));
         }
 
         var code = (await ReadJsonAsync(await PostAsync(students[0].Client, $"{Base(contestId)}/teams", new { name = "Full House" }))).GetProperty("team").GetProperty("inviteCode").GetString();
@@ -128,8 +128,8 @@ public sealed class ParticipationTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Team_names_are_unique_per_contest()
     {
         var contestId = await SeedContestAsync(ContestMode.Team);
-        var first = await StudentAsync("first@kyau.test", "221-15-301");
-        var second = await StudentAsync("second@kyau.test", "221-15-302");
+        var first = await StudentAsync("221-15-301", "First Student");
+        var second = await StudentAsync("221-15-302", "Second Student");
 
         await PostAsync(first.Client, $"{Base(contestId)}/teams", new { name = "Null Pointers" });
         var duplicate = await PostAsync(second.Client, $"{Base(contestId)}/teams", new { name = "NULL POINTERS" });
@@ -143,9 +143,9 @@ public sealed class ParticipationTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Leader_manages_membership_and_leadership()
     {
         var contestId = await SeedContestAsync(ContestMode.Team);
-        var leader = await StudentAsync("leader@kyau.test", "221-15-101");
-        var member = await StudentAsync("member@kyau.test", "221-15-102");
-        var third = await StudentAsync("third@kyau.test", "221-15-103");
+        var leader = await StudentAsync("221-15-101", "Leader Student");
+        var member = await StudentAsync("221-15-102", "Member Student");
+        var third = await StudentAsync("221-15-103", "Third Student");
         var code = (await ReadJsonAsync(await PostAsync(leader.Client, $"{Base(contestId)}/teams", new { name = "Null Pointers" }))).GetProperty("team").GetProperty("inviteCode").GetString();
         await PostAsync(member.Client, $"{Base(contestId)}/teams/join", new { inviteCode = code });
         await PostAsync(third.Client, $"{Base(contestId)}/teams/join", new { inviteCode = code });
@@ -175,8 +175,8 @@ public sealed class ParticipationTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Only_the_leader_disbands_and_disbanding_removes_the_registration()
     {
         var contestId = await SeedContestAsync(ContestMode.Team);
-        var leader = await StudentAsync("leader@kyau.test", "221-15-101");
-        var member = await StudentAsync("member@kyau.test", "221-15-102");
+        var leader = await StudentAsync("221-15-101", "Leader Student");
+        var member = await StudentAsync("221-15-102", "Member Student");
         var code = (await ReadJsonAsync(await PostAsync(leader.Client, $"{Base(contestId)}/teams", new { name = "Null Pointers" }))).GetProperty("team").GetProperty("inviteCode").GetString();
         await PostAsync(member.Client, $"{Base(contestId)}/teams/join", new { inviteCode = code });
 
@@ -187,39 +187,39 @@ public sealed class ParticipationTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal("None", (await ReadJsonAsync(byLeader)).GetProperty("kind").GetString());
         Assert.Equal("None", await KindAsync(member.Client, contestId));
         using var organizer = await SignedInOrganizerAsync();
-        Assert.Empty((await ReadJsonAsync(await organizer.GetAsync($"/api/organizer/contests/{contestId}/registrations"))).GetProperty("teams").EnumerateArray());
+        Assert.Empty((await ReadJsonAsync(await organizer.GetAsync($"/api/organizer/contests/{contestId}/participants"))).EnumerateArray());
         leader.Client.Dispose();
         member.Client.Dispose();
     }
 
     [Fact]
-    public async Task Organizer_sees_registrations_with_names_and_student_ids_only()
+    public async Task Organizer_sees_participants_with_names_and_student_ids_only()
     {
         var individualContest = await SeedContestAsync(ContestMode.Individual);
         var teamContest = await SeedContestAsync(ContestMode.Team);
-        var solo = await StudentAsync("solo@kyau.test", "221-15-401");
-        var leader = await StudentAsync("leader@kyau.test", "221-15-101");
-        var member = await StudentAsync("member@kyau.test", "221-15-102");
+        var solo = await StudentAsync("221-15-401", "Solo Student");
+        var leader = await StudentAsync("221-15-101", "Leader Student");
+        var member = await StudentAsync("221-15-102", "Member Student");
         await PostAsync(solo.Client, $"{Base(individualContest)}/registration");
         var code = (await ReadJsonAsync(await PostAsync(leader.Client, $"{Base(teamContest)}/teams", new { name = "Null Pointers" }))).GetProperty("team").GetProperty("inviteCode").GetString();
         await PostAsync(member.Client, $"{Base(teamContest)}/teams/join", new { inviteCode = code });
         using var organizer = await SignedInOrganizerAsync();
-        using var student = await SignedInStudentAsync("other@kyau.test", "221-15-999");
+        using var student = await SignedInStudentAsync("221-15-999");
 
-        var individualsResponse = await organizer.GetAsync($"/api/organizer/contests/{individualContest}/registrations");
-        var teamsResponse = await organizer.GetAsync($"/api/organizer/contests/{teamContest}/registrations");
+        var individualsResponse = await organizer.GetAsync($"/api/organizer/contests/{individualContest}/participants");
+        var teamsResponse = await organizer.GetAsync($"/api/organizer/contests/{teamContest}/participants");
         var individuals = await ReadJsonAsync(individualsResponse);
         var teams = await ReadJsonAsync(teamsResponse);
 
-        var individual = Assert.Single(individuals.GetProperty("individuals").EnumerateArray());
-        Assert.Equal(("Solo Student", "221-15-401"), (individual.GetProperty("fullName").GetString(), individual.GetProperty("studentId").GetString()));
-        var team = Assert.Single(teams.GetProperty("teams").EnumerateArray());
+        var individual = Assert.Single(individuals.EnumerateArray());
+        Assert.Equal(("Solo Student", "221-15-401", "Active"), (individual.GetProperty("name").GetString(), individual.GetProperty("studentId").GetString(), individual.GetProperty("status").GetString()));
+        var team = Assert.Single(teams.EnumerateArray());
         Assert.Equal("Null Pointers", team.GetProperty("name").GetString());
         Assert.Equal([("Leader Student", "221-15-101", true), ("Member Student", "221-15-102", false)], team.GetProperty("members").EnumerateArray().Select(m => (m.GetProperty("fullName").GetString(), m.GetProperty("studentId").GetString(), m.GetProperty("isLeader").GetBoolean())));
         Assert.DoesNotContain("@kyau.test", await individualsResponse.Content.ReadAsStringAsync());
         Assert.DoesNotContain("@kyau.test", await teamsResponse.Content.ReadAsStringAsync());
         Assert.DoesNotContain("inviteCode", await teamsResponse.Content.ReadAsStringAsync());
-        Assert.Equal(HttpStatusCode.Forbidden, (await student.GetAsync($"/api/organizer/contests/{teamContest}/registrations")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await student.GetAsync($"/api/organizer/contests/{teamContest}/participants")).StatusCode);
         solo.Client.Dispose();
         leader.Client.Dispose();
         member.Client.Dispose();
@@ -245,15 +245,7 @@ public sealed class ParticipationTests(ApiFixture fixture) : ApiTest(fixture)
     private static IReadOnlyList<(string?, bool)> Members(JsonElement participation) =>
         [.. participation.GetProperty("team").GetProperty("members").EnumerateArray().Select(m => (m.GetProperty("fullName").GetString(), m.GetProperty("isLeader").GetBoolean()))];
 
-    private async Task<(HttpClient Client, Guid Id)> StudentAsync(string email, string studentId)
-    {
-        var client = NewClient();
-        var name = char.ToUpperInvariant(email[0]) + email[1..email.IndexOf('@')].TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9') + " Student";
-        var registration = await PostAsync(client, "/api/auth/register", new { fullName = name, studentId, email, password = ValidPassword });
-        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, email)).StatusCode);
-        return (client, (await ReadJsonAsync(registration)).GetProperty("id").GetGuid());
-    }
+    private Task<(HttpClient Client, Guid Id)> StudentAsync(string studentId, string fullName = "Anika Rahman") => RegisteredStudentAsync(studentId, fullName);
 
     private async Task<Guid> SeedContestAsync(ContestMode mode, bool publish = true, bool registrationClosed = false, (Guid Leader, Guid[] Members)? team = null)
     {

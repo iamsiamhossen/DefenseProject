@@ -2,7 +2,15 @@ import type { ReactNode } from "react";
 import { formatDateTime, formatDuration, localTimeZone, modeLabels, phaseLabels, registrationStatus } from "./contestFormat";
 import type { ContestDetails } from "./contestsApi";
 
-export function ContestDetailsView({ contest, extraDetails = [] }: { contest: ContestDetails; extraDetails?: { term: string; value: ReactNode }[] }) {
+export function ContestDetailsView({
+  contest,
+  extraDetails = [],
+  showRegistrationStatus = true,
+}: {
+  contest: ContestDetails;
+  extraDetails?: { term: string; value: ReactNode }[];
+  showRegistrationStatus?: boolean;
+}) {
   const details: { term: string; value: ReactNode }[] = [
     { term: "Status", value: phaseLabels[contest.phase] },
     { term: "Participation", value: modeLabels[contest.mode] },
@@ -13,20 +21,22 @@ export function ContestDetailsView({ contest, extraDetails = [] }: { contest: Co
     { term: "Standings freeze", value: contest.freezeAt ? formatDateTime(contest.freezeAt) : "No freeze" },
     ...extraDetails,
   ];
+  const beforeStart = contest.phase === "Draft" || contest.phase === "Published";
 
   return (
     <>
-      <p className="mt-2 text-lg text-muted">{registrationStatus(contest)}</p>
-      {contest.description && <p className="mt-6 max-w-prose whitespace-pre-line">{contest.description}</p>}
-      <dl className="mt-6 max-w-2xl divide-y divide-rule rounded-md border border-rule bg-surface tabular-nums">
+      {beforeStart && showRegistrationStatus && <p className="mt-2 text-sm font-medium">{registrationStatus(contest)}</p>}
+      {contest.description && <p className="mt-3 max-w-prose whitespace-pre-line">{contest.description}</p>}
+      <dl className="mt-4 grid gap-px overflow-hidden rounded-lg border border-rule bg-rule text-sm tabular-nums sm:grid-cols-2">
         {details.map((detail) => (
-          <div key={detail.term} className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
-            <dt className="text-muted">{detail.term}</dt>
-            <dd className="font-semibold">{detail.value}</dd>
+          <div key={detail.term} className="bg-surface px-4 py-3">
+            <dt className="text-xs text-muted">{detail.term}</dt>
+            <dd className="mt-0.5 font-medium">{detail.value}</dd>
           </div>
         ))}
+        {details.length % 2 === 1 && <div aria-hidden="true" className="hidden bg-surface sm:block" />}
       </dl>
-      <p className="mt-3 text-sm text-muted">Times are shown in your time zone ({localTimeZone()}).</p>
+      <p className="mt-2 text-xs text-muted">Times are shown in your time zone ({localTimeZone()}).</p>
     </>
   );
 }

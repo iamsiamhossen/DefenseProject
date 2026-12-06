@@ -4,6 +4,7 @@ using System.Text.Json;
 using KYAUCPChapter.API.Auth;
 using KYAUCPChapter.API.Security;
 using KYAUCPChapter.Infrastructure.Identity;
+using KYAUCPChapter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -42,22 +43,38 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
         return await client.SendAsync(request);
     }
 
-    protected static object Registration(string email, string studentId, string password = ValidPassword, string fullName = "Anika Rahman") =>
-        new { fullName, studentId, email, password };
+    protected static object Registration(string studentId, string password = ValidPassword, string fullName = "Anika Rahman", string batch = "52", string department = "CSE") =>
+        new { fullName, studentId, batch, department, password };
 
-    protected static async Task<HttpResponseMessage> RegisterAsync(HttpClient client, string email, string studentId, string password = ValidPassword) =>
-        await PostAsync(client, "/api/auth/register", Registration(email, studentId, password));
+    protected static async Task<HttpResponseMessage> RegisterAsync(HttpClient client, string studentId, string password = ValidPassword) =>
+        await PostAsync(client, "/api/auth/register", Registration(studentId, password));
 
-    protected static async Task<HttpResponseMessage> LoginAsync(HttpClient client, string email, string password = ValidPassword) =>
-        await PostAsync(client, "/api/auth/login", new { email, password });
+    protected static async Task<HttpResponseMessage> LoginAsync(HttpClient client, string identifier, string password = ValidPassword) =>
+        await PostAsync(client, "/api/auth/login", new { identifier, password });
 
-    protected async Task<HttpClient> SignedInStudentAsync(string email = "student@kyau.test", string studentId = "221-15-001")
+    protected async Task ApproveAsync(Guid studentUserId)
+    {
+        await using var scope = Fixture.Factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<StudentDirectory>().ApproveAsync(studentUserId, Guid.CreateVersion7(), CancellationToken.None);
+    }
+
+    protected async Task<(HttpClient Client, Guid Id)> RegisteredStudentAsync(string studentId, string fullName = "Anika Rahman", bool approved = true, string batch = "52")
     {
         var client = NewClient();
-        Assert.Equal(HttpStatusCode.Created, (await RegisterAsync(client, email, studentId)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, email)).StatusCode);
-        return client;
+        var registration = await PostAsync(client, "/api/auth/register", Registration(studentId, fullName: fullName, batch: batch));
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+        var id = (await ReadJsonAsync(registration)).GetProperty("id").GetGuid();
+        if (approved)
+        {
+            await ApproveAsync(id);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, studentId)).StatusCode);
+        return (client, id);
     }
+
+    protected async Task<HttpClient> SignedInStudentAsync(string studentId = "221-15-001", bool approved = true) =>
+        (await RegisteredStudentAsync(studentId, approved: approved)).Client;
 
     protected async Task<HttpClient> SignedInOrganizerAsync(string email = "organizer@kyau.test")
     {

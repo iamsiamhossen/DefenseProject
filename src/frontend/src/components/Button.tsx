@@ -4,12 +4,12 @@ import { Link, type LinkProps } from "react-router";
 type Variant = "primary" | "secondary" | "danger";
 
 const base =
-  "inline-flex items-center justify-center rounded-md px-4 py-2 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 min-h-9 rounded-lg px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-action text-white hover:bg-action-strong",
-  secondary: "border border-rule bg-surface text-ink hover:border-action hover:text-action-strong",
-  danger: "bg-danger text-white hover:brightness-90",
+  primary: "bg-action text-on-action shadow-sm hover:bg-action-strong",
+  secondary: "border border-rule-strong bg-surface text-ink hover:bg-surface-2",
+  danger: "border border-danger/40 bg-danger/10 text-danger hover:bg-danger/15",
 };
 
 function classes(variant: Variant, className?: string): string {

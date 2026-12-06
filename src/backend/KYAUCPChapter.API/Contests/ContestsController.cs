@@ -14,7 +14,8 @@ public sealed class ContestsController(ContestQueries queries, TimeProvider time
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var contests = await queries.ListAsync(includeDrafts: false, cancellationToken);
-        return [.. contests.Select(c => ContestSummaryResponse.From(c, now))];
+        var counts = await queries.CountAsync([.. contests.Select(c => c.Id)], participantProblemsOnly: true, cancellationToken);
+        return [.. contests.Select(c => ContestSummaryResponse.From(c, counts[c.Id], now))];
     }
 
     [HttpGet("{id:guid}")]

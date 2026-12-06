@@ -20,8 +20,24 @@ public static class DependencyInjection
         services.AddScoped<ParticipationQueries>();
         services.AddScoped<ParticipantProblemQueries>();
         services.AddScoped<SubmissionService>();
+        services.AddScoped<SignalService>();
         services.AddScoped<SubmissionQueries>();
+        services.AddScoped<SubmissionReviewService>();
+        services.AddScoped<ScoreboardService>();
+        services.AddScoped<ContestHistoryQueries>();
+        services.AddScoped<LeaderboardQueries>();
+        services.AddScoped<ClarificationService>();
+        services.AddScoped<ParticipantAdministration>();
+        services.AddScoped<LiveOperationsQueries>();
+        services.AddScoped<ClarificationQueries>();
+        services.AddScoped<NoticeService>();
+        services.AddScoped<BlogService>();
+        services.AddScoped<PracticeQueries>();
+        services.AddScoped<JudgeQueueQueries>();
         services.AddScoped<AccountService>();
+        services.AddScoped<StudentDirectory>();
+        services.AddScoped<OrganizerDirectory>();
+        services.AddScoped<OrganizerOverviewQueries>();
         return services;
     }
 }

@@ -1,3 +1,4 @@
+using KYAUCPChapter.API.Submissions;
 using KYAUCPChapter.Infrastructure.Tests;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -33,6 +34,7 @@ public sealed class ApiFixture : IAsyncLifetime
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Default", connectionString);
             builder.UseSetting("Cors:AllowedOrigins:0", AllowedOrigin);
+            builder.UseSetting(SubmissionRateLimit.AccountLimitSetting, "100000");
             builder.ConfigureTestServices(services => services.AddControllers().AddApplicationPart(typeof(ApiFixture).Assembly));
         }
     }

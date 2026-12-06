@@ -14,9 +14,10 @@ interface SubmissionHistoryProps {
   contestId: string;
   problemId?: string;
   refreshKey?: number;
+  team?: boolean;
 }
 
-export function SubmissionHistory({ contestId, problemId, refreshKey = 0 }: SubmissionHistoryProps) {
+export function SubmissionHistory({ contestId, problemId, refreshKey = 0, team = false }: SubmissionHistoryProps) {
   const { state, reload, replace } = useApiData(() => submissionsApi.list(contestId, problemId), [contestId, problemId]);
   const awaiting = state.status === "ready" && state.data.some(isAwaitingResult);
 
@@ -48,45 +49,46 @@ export function SubmissionHistory({ contestId, problemId, refreshKey = 0 }: Subm
   }
 
   if (state.data.length === 0) {
-    return <p className="mt-3 text-muted">{problemId ? "No submissions for this problem yet." : "No submissions yet."}</p>;
+    return <p className="mt-3 rounded-lg border border-dashed border-rule px-4 py-6 text-center text-sm text-muted">{problemId ? "No submissions for this problem yet." : "No submissions yet."}</p>;
   }
 
   return (
-    <div className="mt-3 overflow-x-auto rounded-md border border-rule bg-surface">
-      <table className="w-full min-w-[40rem] text-left tabular-nums">
+    <div className="mt-3 relative overflow-x-auto card">
+      <table className="w-full text-left text-sm tabular-nums sm:min-w-[30rem]">
         <caption className="sr-only">{problemId ? "Submissions for this problem" : "Submissions"}</caption>
-        <thead className="border-b border-rule text-sm text-muted">
+        <thead className="table-head border-b border-rule">
           <tr>
-            <th scope="col" className="px-4 py-2 font-semibold">Received</th>
-            <th scope="col" className="px-4 py-2 font-semibold">Result</th>
-            {!problemId && <th scope="col" className="px-4 py-2 font-semibold">Problem</th>}
-            <th scope="col" className="px-4 py-2 font-semibold">Language</th>
-            <th scope="col" className="px-4 py-2 font-semibold">Submitted by</th>
-            <th scope="col" className="px-4 py-2 font-semibold">Time, memory</th>
+            <th scope="col" className="px-4 py-2.5 font-medium">Received</th>
+            <th scope="col" className="px-4 py-2.5 font-medium">Result</th>
+            {!problemId && <th scope="col" className="px-4 py-2.5 font-medium">Problem</th>}
+            <th scope="col" className="hidden px-4 py-2.5 font-medium sm:table-cell">Language</th>
+            {team && <th scope="col" className="px-4 py-2.5 font-medium">Submitted by</th>}
+            <th scope="col" className="hidden px-4 py-2.5 font-medium sm:table-cell">Time, memory</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-rule">
           {state.data.map((submission) => (
             <tr key={submission.id}>
-              <td className="px-4 py-3 whitespace-nowrap">
+              <td className="px-4 py-2.5 whitespace-nowrap">
                 <Link to={`/contests/${contestId}/submissions/${submission.id}`} className="text-action hover:text-action-strong">
                   {formatReceivedAt(submission.receivedAt)}
                 </Link>
               </td>
-              <td className="px-4 py-3 whitespace-nowrap">
+              <td className="px-4 py-2.5 whitespace-nowrap">
                 <SubmissionResult submission={submission} />
+                {submission.isPractice && <span className="ml-2 text-xs text-muted">Practice</span>}
               </td>
               {!problemId && (
-                <td className="px-4 py-3">
+                <td className="px-4 py-2.5">
                   <span className="flex items-center gap-2">
                     <ProblemBalloon label={submission.problemLabel} />
                     {submission.problemTitle}
                   </span>
                 </td>
               )}
-              <td className="px-4 py-3 whitespace-nowrap">{submission.languageName}</td>
-              <td className="px-4 py-3">{submission.submittedBy}</td>
-              <td className="px-4 py-3 whitespace-nowrap text-muted">{formatUsage(submission.executionTimeMs, submission.memoryKb)}</td>
+              <td className="hidden px-4 py-2.5 whitespace-nowrap sm:table-cell">{submission.languageName}</td>
+              {team && <td className="px-4 py-2.5 whitespace-nowrap">{submission.submittedBy}</td>}
+              <td className="hidden px-4 py-2.5 whitespace-nowrap text-muted sm:table-cell">{formatUsage(submission.executionTimeMs, submission.memoryKb)}</td>
             </tr>
           ))}
         </tbody>

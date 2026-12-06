@@ -1,5 +1,6 @@
 using KYAUCPChapter.Core.Domain.Contests;
 using KYAUCPChapter.Core.Domain.Registrations;
+using KYAUCPChapter.Core.Domain.Scoring;
 using KYAUCPChapter.Core.Domain.Submissions;
 
 namespace KYAUCPChapter.Core.Tests;
@@ -53,4 +54,6 @@ internal static class TestData
         submission.Complete(verdict, 15, 1024, receivedAt.AddSeconds(5));
         return submission;
     }
+
+    public static ScoredSubmission[] Scored(params Submission[] submissions) => [.. submissions.Select(ScoredSubmission.From)];
 }

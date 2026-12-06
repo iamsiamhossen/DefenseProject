@@ -38,6 +38,10 @@ public sealed class Problem
 
     public string? ExternalProblemUrl { get; private set; }
 
+    public ProblemDifficulty? Difficulty { get; private set; }
+
+    public IReadOnlyList<ProblemTag> Tags { get; private set; } = [];
+
     public IReadOnlyList<TestCase> TestCases => _testCases.AsReadOnly();
 
     internal static Problem CreateInternal(
@@ -75,6 +79,23 @@ public sealed class Problem
         MemoryLimitKb = InRange(memoryLimitKb, MinimumMemoryLimitKb, MaximumMemoryLimitKb, "Memory limit", "KB");
     }
 
+    internal void Classify(ProblemDifficulty? difficulty, IReadOnlyCollection<ProblemTag> tags)
+    {
+        EnsureType(ProblemType.Internal);
+        if (difficulty is { } level && !Enum.IsDefined(level))
+        {
+            throw new DomainException("Choose Easy, Medium or Hard.");
+        }
+
+        if (tags.Any(tag => !Enum.IsDefined(tag)))
+        {
+            throw new DomainException("Choose tags from the list.");
+        }
+
+        Difficulty = difficulty;
+        Tags = [.. tags.Distinct().Order()];
+    }
+
     private static int InRange(int value, int minimum, int maximum, string name, string unit)
     {
         if (value < minimum || value > maximum)
@@ -100,6 +121,8 @@ public sealed class Problem
         ExternalProblemUrl = url;
     }
 
+    public const int MaxSampleTestCases = 3;
+
     public bool HasHiddenTestCase => _testCases.Any(t => !t.IsSample);
 
     internal TestCase AddTestCase(string input, string expectedOutput, bool isSample)
@@ -107,6 +130,11 @@ public sealed class Problem
         EnsureType(ProblemType.Internal);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(expectedOutput);
+        if (isSample && _testCases.Count(t => t.IsSample) >= MaxSampleTestCases)
+        {
+            throw new DomainException($"A problem can have at most {MaxSampleTestCases} open test cases.");
+        }
+
         var position = _testCases.Count == 0 ? 1 : _testCases.Max(t => t.Position) + 1;
         var testCase = new TestCase(Id, position, isSample, input, expectedOutput);
         _testCases.Add(testCase);

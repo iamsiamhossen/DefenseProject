@@ -1,0 +1,107 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { describe, expect, it } from "vitest";
+import { dateTimeFormatError, DateTimeField } from "./DateTimeField";
+
+function Harness({ initial = "", clearable = false }: { initial?: string; clearable?: boolean }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <>
+      <DateTimeField label="Contest starts" value={value} onChange={setValue} clearable={clearable} />
+      <output data-testid="value">{value}</output>
+      <button type="button">Elsewhere</button>
+    </>
+  );
+}
+
+const field = () => screen.getByLabelText("Contest starts") as HTMLInputElement;
+const openPicker = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Choose contest starts date and time" }));
+
+describe("date-time field", () => {
+  it("accepts typed times, normalises them and previews the Dhaka time", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.type(field(), "2030-1-6 9:05");
+    await user.tab();
+
+    expect(field().value).toBe("2030-01-06 09:05 AM");
+    expect(field().getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.getByText(/2030/, { selector: "p" }).textContent).toMatch(/9:05/);
+  });
+
+  it("explains a malformed time after leaving the field", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.type(field(), "next friday");
+    await user.tab();
+
+    expect(screen.getByText(dateTimeFormatError)).toBeTruthy();
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+
+    await user.clear(field());
+    await user.type(field(), "2030-01-06 10:00");
+    expect(screen.queryByText(dateTimeFormatError)).toBeNull();
+  });
+
+  it("picks a day and time with the keyboard and returns focus on Escape", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial="2030-01-06 09:00" />);
+
+    await openPicker(user);
+    const dialog = screen.getByRole("dialog", { name: "Contest starts: choose date and time" });
+    expect(within(dialog).getByText("January 2030")).toBeTruthy();
+    const selected = within(dialog).getByRole("button", { name: /January 6, 2030|6 January 2030/ });
+    expect(document.activeElement).toBe(selected);
+
+    await user.keyboard("{ArrowRight}{ArrowDown}");
+    expect(document.activeElement?.getAttribute("aria-label")).toMatch(/14/);
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId("value").textContent).toBe("2030-01-14 09:00 AM");
+
+    await user.keyboard("{PageDown}");
+    expect(within(dialog).getByText("February 2030")).toBeTruthy();
+
+    const hour = within(dialog).getByRole("spinbutton", { name: "Hour" });
+    await user.click(hour);
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByTestId("value").textContent).toBe("2030-01-14 10:00 AM");
+    await user.clear(hour);
+    await user.type(hour, "06");
+    expect(screen.getByTestId("value").textContent).toBe("2030-01-14 06:00 AM");
+    await user.click(within(within(dialog).getByRole("group", { name: "AM or PM" })).getByRole("button", { name: "PM" }));
+    expect(screen.getByTestId("value").textContent).toBe("2030-01-14 06:00 PM");
+    await user.type(hour, "13");
+    await user.tab();
+    expect(screen.getByTestId("value").textContent).toBe("2030-01-14 06:00 PM");
+    const minute = within(dialog).getByRole("spinbutton", { name: "Minute" });
+    await user.click(minute);
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByTestId("value").textContent).toBe("2030-01-14 06:05 PM");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Choose contest starts date and time" }));
+  });
+
+  it("selects a day with the mouse, clears an optional time and closes on an outside click", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial="2030-01-06 09:00" clearable />);
+
+    await openPicker(user);
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    await user.click(screen.getByRole("button", { name: /February 3, 2030|3 February 2030/ }));
+    expect(screen.getByTestId("value").textContent).toBe("2030-02-03 09:00 AM");
+    expect(screen.getByRole("gridcell", { selected: true }).textContent).toBe("3");
+
+    await user.click(screen.getByRole("button", { name: "Elsewhere" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await openPicker(user);
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(field().value).toBe("");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

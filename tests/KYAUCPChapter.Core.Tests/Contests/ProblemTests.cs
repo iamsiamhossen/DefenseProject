@@ -323,4 +323,20 @@ public class ProblemTests
 
         Assert.Empty(contest.Problems);
     }
+
+    [Fact]
+    public void A_problem_has_at_most_three_open_test_cases()
+    {
+        var contest = TestData.DraftContest();
+        var problem = contest.AddInternalProblem("A", "Sum", "Print a + b.", 1000, 262144,
+            [new("1 2", "3", IsSample: true), new("2 3", "5", IsSample: true), new("9 9", "18")], Now);
+        contest.AddTestCase(problem.Id, "3 4", "7", isSample: true, Now);
+
+        var error = Assert.Throws<DomainException>(() => contest.AddTestCase(problem.Id, "4 5", "9", isSample: true, Now));
+
+        Assert.Equal("A problem can have at most 3 open test cases.", error.Message);
+        Assert.False(contest.AddTestCase(problem.Id, "5 5", "10", isSample: false, Now).IsSample);
+        Assert.Throws<DomainException>(() => contest.AddInternalProblem("B", "Many", "Statement", 1000, 262144,
+            [new("1", "1", IsSample: true), new("2", "2", IsSample: true), new("3", "3", IsSample: true), new("4", "4", IsSample: true), new("5", "5")], Now));
+    }
 }
