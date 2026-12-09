@@ -251,7 +251,7 @@ describe("sign in", () => {
     await user.type(await screen.findByLabelText("Student ID or organizer email"), student.studentId!);
     await user.type(screen.getByLabelText("Password"), "Str0ng!Passw0rd");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await screen.findByRole("heading", { level: 1, name: "Contests, practice and standings for KYAU programmers" });
+    await screen.findByRole("heading", { level: 1, name: "From Wrong Answer to Accepted" });
     await user.click(await screen.findByRole("button", { name: `Account menu for ${student.fullName}` }));
     await user.click(screen.getByRole("button", { name: "Sign out" }));
 

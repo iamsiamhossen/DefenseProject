@@ -77,7 +77,7 @@ export function OrganizerSubmissionsPage() {
         <label htmlFor="status-filter" className="block font-semibold">
           Show
         </label>
-        <select id="status-filter" className={controlClasses(false)} value={status ?? ""} onChange={(event) => changeFilter(event.target.value)}>
+        <select id="status-filter" className={`${controlClasses(false)} h-10`} value={status ?? ""} onChange={(event) => changeFilter(event.target.value)}>
           <option value="">All submissions</option>
           {statusFilters.map((filter) => (
             <option key={filter.value} value={filter.value}>
@@ -160,7 +160,7 @@ function RejudgePanel({ contestId, finalized, onDone }: { contestId: string; fin
             <label htmlFor="rejudge-problem" className="block text-sm font-semibold">
               Problem
             </label>
-            <select id="rejudge-problem" className={controlClasses(false)} value={problemId} onChange={(event) => setProblemId(event.target.value)}>
+            <select id="rejudge-problem" className={`${controlClasses(false)} h-10`} value={problemId} onChange={(event) => setProblemId(event.target.value)}>
               <option value="">All problems</option>
               {internal.map((problem) => (
                 <option key={problem.id} value={problem.id}>

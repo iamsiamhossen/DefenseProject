@@ -3,14 +3,14 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, type FieldErrors } from "../api/client";
 import { useApiData } from "../api/useApiData";
 import { Alert } from "../components/Alert";
-import { Button } from "../components/Button";
+import { Button, ButtonLink } from "../components/Button";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { StatusPage } from "../components/StatusPage";
 import { TextField } from "../components/TextField";
 import { organizerContestsApi, type ContestDetails } from "../contests/contestsApi";
 import { assignedByServer, problemsEditable, problemsHome, requiresHiddenTestCase } from "./problemOwner";
-import { StatementEditor } from "./StatementEditor";
+import { StatementFields, StatementPreview } from "./StatementEditor";
 import { TestDataField } from "./TestDataField";
 import { composeStatement, emptySections, parseStatement, type StatementSections } from "./statementSections";
 import { fieldLimits, hiddenTestTextErrors, problemLimits } from "../fieldLimits";
@@ -124,73 +124,78 @@ function InternalProblemForm({ contest, existing }: FormProps) {
 
   return (
     <ProblemFormLayout contest={contest} existing={existing} title={existing ? "Edit internal problem" : "Add internal problem"} error={error}>
-      <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-6">
-        <LabelAndTitle values={values} update={update} fieldErrors={fieldErrors} showLabel={!contest.isPracticeLibrary} />
-        <StatementEditor sections={sections} onChange={setSections} errors={fieldErrors.statement} />
-        <div className="grid max-w-3xl gap-5 sm:grid-cols-2">
-          <TextField
-            label="Time limit (ms)"
-            hint={`${problemLimits.minimumTimeLimitMs.toLocaleString()} to ${problemLimits.maximumTimeLimitMs.toLocaleString()} ms`}
-            type="number"
-            inputMode="numeric"
-            min={problemLimits.minimumTimeLimitMs}
-            max={problemLimits.maximumTimeLimitMs}
-            step={100}
-            required
-            value={values.timeLimitMs}
-            onChange={update("timeLimitMs")}
-            errors={fieldErrors.timeLimitMs}
-          />
-          <TextField
-            label="Memory limit (MB)"
-            hint={`${problemLimits.minimumMemoryMb} to ${problemLimits.maximumMemoryMb} MB`}
-            type="number"
-            inputMode="numeric"
-            min={problemLimits.minimumMemoryMb}
-            max={problemLimits.maximumMemoryMb}
-            required
-            value={values.memoryMb}
-            onChange={update("memoryMb")}
-            errors={fieldErrors.memoryLimitKb}
-          />
+      <form noValidate onSubmit={handleSubmit} className="mt-6">
+        <div className="grid gap-8 lg:grid-cols-2">
+          <div className="min-w-0 space-y-6">
+            <LabelAndTitle values={values} update={update} fieldErrors={fieldErrors} showLabel={!contest.isPracticeLibrary} />
+            <StatementFields sections={sections} onChange={setSections} errors={fieldErrors.statement} />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TextField
+                label="Time limit (ms)"
+                hint={`${problemLimits.minimumTimeLimitMs.toLocaleString()} to ${problemLimits.maximumTimeLimitMs.toLocaleString()} ms`}
+                type="number"
+                inputMode="numeric"
+                min={problemLimits.minimumTimeLimitMs}
+                max={problemLimits.maximumTimeLimitMs}
+                step={100}
+                required
+                value={values.timeLimitMs}
+                onChange={update("timeLimitMs")}
+                errors={fieldErrors.timeLimitMs}
+              />
+              <TextField
+                label="Memory limit (MB)"
+                hint={`${problemLimits.minimumMemoryMb} to ${problemLimits.maximumMemoryMb} MB`}
+                type="number"
+                inputMode="numeric"
+                min={problemLimits.minimumMemoryMb}
+                max={problemLimits.maximumMemoryMb}
+                required
+                value={values.memoryMb}
+                onChange={update("memoryMb")}
+                errors={fieldErrors.memoryLimitKb}
+              />
+            </div>
+            {!existing && (
+              <fieldset>
+                <legend className="text-xl font-bold">First hidden test case</legend>
+                {needsHiddenCase ? (
+                  <p className="mt-1 text-sm text-muted">
+                    {contest.isPracticeLibrary
+                      ? "Practice problems are judged on hidden test cases, so a new one must start with one."
+                      : "This contest is published, so a new problem must start with a hidden test case."}
+                  </p>
+                ) : (
+                  <label className="mt-2 flex items-center gap-2">
+                    <input type="checkbox" checked={addHiddenCase} onChange={(event) => setAddHiddenCase(event.target.checked)} className="size-4 accent-action" />
+                    Add one now (you can also add test cases after saving)
+                  </label>
+                )}
+                {addHiddenCase && (
+                  <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                    <TestDataField
+                      label="Input"
+                      fileLabel="Load input from file"
+                      rows={6}
+                      value={values.hiddenInput}
+                      onChange={(hiddenInput) => setValues((current) => ({ ...current, hiddenInput }))}
+                      errors={sizeErrors.input ?? fieldErrors["testCases[0].Input"]}
+                    />
+                    <TestDataField
+                      label="Expected output"
+                      fileLabel="Load output from file"
+                      rows={6}
+                      value={values.hiddenOutput}
+                      onChange={(hiddenOutput) => setValues((current) => ({ ...current, hiddenOutput }))}
+                      errors={sizeErrors.output ?? fieldErrors["testCases[0].ExpectedOutput"]}
+                    />
+                  </div>
+                )}
+              </fieldset>
+            )}
+          </div>
+          <StatementPreview sections={sections} />
         </div>
-        {!existing && (
-          <fieldset>
-            <legend className="text-xl font-bold">First hidden test case</legend>
-            {needsHiddenCase ? (
-              <p className="mt-1 text-sm text-muted">
-                {contest.isPracticeLibrary
-                  ? "Practice problems are judged on hidden test cases, so a new one must start with one."
-                  : "This contest is published, so a new problem must start with a hidden test case."}
-              </p>
-            ) : (
-              <label className="mt-2 flex items-center gap-2">
-                <input type="checkbox" checked={addHiddenCase} onChange={(event) => setAddHiddenCase(event.target.checked)} className="size-4 accent-action" />
-                Add one now (you can also add test cases after saving)
-              </label>
-            )}
-            {addHiddenCase && (
-              <div className="mt-4 grid gap-5 sm:grid-cols-2">
-                <TestDataField
-                  label="Input"
-                  fileLabel="Load input from file"
-                  rows={6}
-                  value={values.hiddenInput}
-                  onChange={(hiddenInput) => setValues((current) => ({ ...current, hiddenInput }))}
-                  errors={sizeErrors.input ?? fieldErrors["testCases[0].Input"]}
-                />
-                <TestDataField
-                  label="Expected output"
-                  fileLabel="Load output from file"
-                  rows={6}
-                  value={values.hiddenOutput}
-                  onChange={(hiddenOutput) => setValues((current) => ({ ...current, hiddenOutput }))}
-                  errors={sizeErrors.output ?? fieldErrors["testCases[0].ExpectedOutput"]}
-                />
-              </div>
-            )}
-          </fieldset>
-        )}
         <FormActions contest={contest} existing={existing} submitting={submitting} />
       </form>
     </ProblemFormLayout>
@@ -223,26 +228,28 @@ function TophProblemForm({ contest, existing }: FormProps) {
         Only organizers see this reference. Participants won't see a statement for this problem until an authorized Toph
         integration is available.
       </p>
-      <form noValidate onSubmit={handleSubmit} className="mt-6 max-w-3xl space-y-6">
-        <LabelAndTitle values={values} update={update} fieldErrors={fieldErrors} />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField
-            label="Toph problem ID"
-            required
-            maxLength={fieldLimits.tophProblemId}
-            value={values.externalProblemId}
-            onChange={update("externalProblemId")}
-            errors={fieldErrors.externalProblemId}
-          />
-          <TextField
-            label="Toph problem URL"
-            type="url"
-            required
-            maxLength={fieldLimits.tophProblemUrl}
-            value={values.externalProblemUrl}
-            onChange={update("externalProblemUrl")}
-            errors={fieldErrors.externalProblemUrl}
-          />
+      <form noValidate onSubmit={handleSubmit} className="mt-6">
+        <div className="max-w-3xl space-y-6">
+          <LabelAndTitle values={values} update={update} fieldErrors={fieldErrors} />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextField
+              label="Toph problem ID"
+              required
+              maxLength={fieldLimits.tophProblemId}
+              value={values.externalProblemId}
+              onChange={update("externalProblemId")}
+              errors={fieldErrors.externalProblemId}
+            />
+            <TextField
+              label="Toph problem URL"
+              type="url"
+              required
+              maxLength={fieldLimits.tophProblemUrl}
+              value={values.externalProblemUrl}
+              onChange={update("externalProblemUrl")}
+              errors={fieldErrors.externalProblemUrl}
+            />
+          </div>
         </div>
         <FormActions contest={contest} existing={existing} submitting={submitting} />
       </form>
@@ -252,10 +259,8 @@ function TophProblemForm({ contest, existing }: FormProps) {
 
 function ProblemFormLayout({ contest, existing, title, error, children }: FormProps & { title: string; error: string | null; children: ReactNode }) {
   return (
-    <section className="max-w-6xl">
-      <Link to={existing ? `/organizer/contests/${contest.id}/problems/${existing.id}` : problemsHome(contest).to} className="text-sm text-muted hover:text-action">
-        {existing ? existing.title : problemsHome(contest).label}
-      </Link>
+    <section>
+      <Breadcrumb contest={contest} existing={existing} />
       <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
       {error && (
         <div className="mt-6">
@@ -296,18 +301,44 @@ function LabelAndTitle<T extends { label: string; title: string }>({
   );
 }
 
+function Breadcrumb({ contest, existing }: FormProps) {
+  const crumbs = [
+    ...(contest.isPracticeLibrary
+      ? [{ to: "/practice", label: "Practice problems" }]
+      : [
+          { to: "/organizer/contests", label: "Contests" },
+          { to: `/organizer/contests/${contest.id}`, label: contest.title },
+        ]),
+    ...(existing ? [{ to: `/organizer/contests/${contest.id}/problems/${existing.id}`, label: existing.title }] : []),
+  ];
+
+  return (
+    <nav aria-label="Breadcrumb">
+      <ol className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+        {crumbs.map((crumb, index) => (
+          <li key={crumb.to} className="flex items-center gap-x-2">
+            {index > 0 && <span aria-hidden="true">›</span>}
+            <Link to={crumb.to} className="hover:text-action">
+              {crumb.label}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
 function FormActions({ contest, existing, submitting }: FormProps & { submitting: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <Button type="submit" busy={submitting}>
-        {submitting ? "Saving…" : existing ? "Save changes" : "Add problem"}
-      </Button>
-      <Link
-        to={existing ? `/organizer/contests/${contest.id}/problems/${existing.id}` : problemsHome(contest).to}
-        className="font-semibold text-action hover:text-action-strong"
-      >
-        Cancel
-      </Link>
+    <div className="sticky bottom-0 z-10 -mx-4 mt-8 border-t border-rule bg-surface/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 2xl:-mx-12 2xl:px-12">
+      <div className="flex flex-wrap items-center justify-end gap-3 pr-14 sm:pr-16">
+        <ButtonLink variant="secondary" to={existing ? `/organizer/contests/${contest.id}/problems/${existing.id}` : problemsHome(contest).to}>
+          Cancel
+        </ButtonLink>
+        <Button type="submit" busy={submitting}>
+          {submitting ? "Saving…" : existing ? "Save changes" : "Add problem"}
+        </Button>
+      </div>
     </div>
   );
 }

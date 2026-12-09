@@ -30,12 +30,12 @@ export function ClarificationsPage() {
 
   const data = contest.state.data;
   return (
-    <section className="max-w-3xl">
+    <section>
       <Link to={`/contests/${data.id}`} className="text-sm text-muted hover:text-action">
         {data.title}
       </Link>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight">Clarifications</h1>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-1 max-w-prose text-sm text-muted">
         Ask the judges about a problem or the contest. Answers to your questions, public answers and announcements appear here and refresh
         every 30 seconds.
       </p>
@@ -83,7 +83,7 @@ function ClarificationBoard({ contest }: { contest: ContestDetails }) {
           </div>
         )}
         {state.status === "ready" && state.data.length === 0 && (
-          <p className="mt-3 rounded-lg border border-dashed border-rule px-4 py-8 text-center text-sm text-muted">
+          <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-8 text-center text-sm text-muted">
             No questions or announcements yet.
           </p>
         )}
@@ -141,13 +141,13 @@ function AskForm({ contestId, onAsked }: { contestId: string; onAsked: (clarific
   }
 
   return (
-    <form noValidate onSubmit={submit} aria-labelledby="ask-heading" className="mt-6 space-y-4 card p-4">
+    <form noValidate onSubmit={submit} aria-labelledby="ask-heading" className="mt-6 max-w-3xl space-y-4 card p-4">
       <h2 id="ask-heading" className="text-base font-semibold">
         Ask the judges
       </h2>
       <Field label="Subject" className="max-w-xs">
         {(control) => (
-          <select {...control} className={controlClasses(false)} value={problemId} onChange={(event) => setProblemId(event.target.value)}>
+          <select {...control} className={`${controlClasses(false)} h-10`} value={problemId} onChange={(event) => setProblemId(event.target.value)}>
             <option value="">General</option>
             {problems.state.status === "ready" &&
               problems.state.data.map((problem) => (

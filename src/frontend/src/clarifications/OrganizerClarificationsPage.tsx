@@ -49,7 +49,7 @@ export function OrganizerClarificationsPage() {
 
   const [{ contest: details }, problems] = contest.state.data;
   return (
-    <section className="max-w-4xl">
+    <section>
       <Link to={`/organizer/contests/${details.id}`} className="text-sm text-muted hover:text-action">
         {details.title}
       </Link>
@@ -113,7 +113,7 @@ function QueueSection({ title, empty, children }: { title: string; empty: string
     <section className="mt-8">
       <h2 className="text-base font-semibold">{title}</h2>
       {children.length === 0 ? (
-        <p className="mt-3 rounded-lg border border-dashed border-rule px-4 py-6 text-center text-sm text-muted">{empty}</p>
+        <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-muted">{empty}</p>
       ) : (
         <div className="mt-3 divide-y divide-rule card">{children}</div>
       )}
@@ -251,13 +251,13 @@ function AnnouncementForm({ contestId, problems, onPosted }: { contestId: string
   }
 
   return (
-    <form noValidate onSubmit={submit} aria-labelledby="announce-heading" className="mt-6 space-y-4 card p-4">
+    <form noValidate onSubmit={submit} aria-labelledby="announce-heading" className="mt-6 max-w-3xl space-y-4 card p-4">
       <h2 id="announce-heading" className="text-base font-semibold">
         Post an announcement
       </h2>
       <Field label="Subject" className="max-w-xs">
         {(control) => (
-          <select {...control} className={controlClasses(false)} value={problemId} onChange={(event) => setProblemId(event.target.value)}>
+          <select {...control} className={`${controlClasses(false)} h-10`} value={problemId} onChange={(event) => setProblemId(event.target.value)}>
             <option value="">General</option>
             {problems.map((problem) => (
               <option key={problem.id} value={problem.id}>

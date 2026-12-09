@@ -6,7 +6,7 @@ import { contestsApi, type ContestListItem } from "../contests/contestsApi";
 import { leaderboardApi, type Leaderboard } from "../leaderboard/LeaderboardPage";
 import { OrganizerDashboard } from "../organizer/OrganizerDashboard";
 import { featuredContest, HomeHero } from "./HomeHero";
-import { Latest, UpcomingContests, useOptional } from "./HomeSections";
+import { LatestNotices, LatestPosts, UpcomingContests, useOptional } from "./HomeSections";
 import { StandingsExplainer } from "./StandingsExplainer";
 
 export function HomePage() {
@@ -46,9 +46,9 @@ function PublicHome() {
 
   return (
     <>
-      <HomeHero contests={contests} board={board} />
+      <HomeHero contests={contests} board={board} aside={<LatestNotices />} />
       <UpcomingContests contests={contests} featuredId={featured?.id ?? null} />
-      <Latest />
+      <LatestPosts />
       <StandingsExplainer />
     </>
   );

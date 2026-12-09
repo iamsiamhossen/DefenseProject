@@ -31,7 +31,7 @@ export function ContestProblemsSection({ contest }: { contest: ContestDetails })
         </p>
       )}
       {contest.phase === "Published" ? (
-        <p className="mt-3 rounded-lg border border-dashed border-rule px-4 py-6 text-center text-sm text-muted">
+        <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-muted">
           Problems appear here when the contest starts on {formatDateTime(contest.startsAt)}.
         </p>
       ) : (
@@ -59,7 +59,7 @@ function ProblemList({ contestId }: { contestId: string }) {
   }
 
   if (state.data.length === 0) {
-    return <p className="mt-3 rounded-lg border border-dashed border-rule px-4 py-6 text-center text-sm text-muted">No problems are available here yet.</p>;
+    return <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-muted">No problems are available here yet.</p>;
   }
 
   const solved = state.data.filter((problem) => progress.get(problem.id)?.solved).length;

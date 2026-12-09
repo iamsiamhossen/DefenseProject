@@ -56,7 +56,7 @@ function NoticeForm({ existing }: { existing?: Notice }) {
   }
 
   return (
-    <section className="max-w-3xl">
+    <section>
       <Link to={cancelTo} className="text-sm text-muted hover:text-action">
         {existing ? existing.title : "Notices"}
       </Link>
@@ -70,33 +70,35 @@ function NoticeForm({ existing }: { existing?: Notice }) {
         </div>
       )}
       <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-5 border-t border-rule pt-6">
-        <TextField
-          label="Title"
-          required
-          maxLength={fieldLimits.noticeTitle}
-          value={values.title}
-          onChange={(event) => setValues((current) => ({ ...current, title: event.target.value }))}
-          errors={fieldErrors.title}
-        />
-        <div>
-          <TextArea
-            label="Notice"
-            hint="Markdown: ## headings, **bold**, lists, links and tables. Line breaks are kept. Up to 20,000 characters."
+        <div className="max-w-3xl space-y-5">
+          <TextField
+            label="Title"
             required
-            rows={12}
-            maxLength={fieldLimits.noticeBody}
-            value={values.body}
-            onChange={(event) => setValues((current) => ({ ...current, body: event.target.value }))}
-            errors={fieldErrors.body}
+            maxLength={fieldLimits.noticeTitle}
+            value={values.title}
+            onChange={(event) => setValues((current) => ({ ...current, title: event.target.value }))}
+            errors={fieldErrors.title}
           />
-          <Button variant="secondary" className="mt-3" aria-expanded={previewing} aria-controls="notice-preview" onClick={() => setPreviewing(!previewing)}>
-            {previewing ? "Hide preview" : "Show preview"}
-          </Button>
-          {previewing && (
-            <div id="notice-preview" aria-label="Notice preview" role="region">
-              {values.body.trim() ? <Statement text={values.body} /> : <p className="mt-3 text-muted">Write the notice to see the preview.</p>}
-            </div>
-          )}
+          <div>
+            <TextArea
+              label="Notice"
+              hint="Markdown: ## headings, **bold**, lists, links and tables. Line breaks are kept. Up to 20,000 characters."
+              required
+              rows={12}
+              maxLength={fieldLimits.noticeBody}
+              value={values.body}
+              onChange={(event) => setValues((current) => ({ ...current, body: event.target.value }))}
+              errors={fieldErrors.body}
+            />
+            <Button variant="secondary" className="mt-3" aria-expanded={previewing} aria-controls="notice-preview" onClick={() => setPreviewing(!previewing)}>
+              {previewing ? "Hide preview" : "Show preview"}
+            </Button>
+            {previewing && (
+              <div id="notice-preview" aria-label="Notice preview" role="region">
+                {values.body.trim() ? <Statement text={values.body} /> : <p className="mt-3 text-muted">Write the notice to see the preview.</p>}
+              </div>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-6">
           <Button type="submit" busy={submitting}>

@@ -1,4 +1,3 @@
-import { ProblemBalloon } from "../contests/ProblemBalloon";
 import type { ProblemResult, Scoreboard } from "../scoreboard/scoreboardApi";
 import { ScoreboardTable } from "../scoreboard/ScoreboardTable";
 
@@ -69,7 +68,7 @@ export function StandingsExplainer() {
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0">
           <h3 className="font-semibold">A worked example</h3>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 max-w-prose text-sm text-muted">
             Green cells are solved problems, showing the tries it took and the minute it was accepted (a star marks the first team to
             solve it). Red cells are problems tried but not solved.
           </p>
@@ -92,7 +91,7 @@ function PenaltyBreakdown() {
       <ul className="mt-4 space-y-2.5 text-sm tabular-nums">
         {nullPointers.map((result) => (
           <li key={result.problemId} className="flex items-center gap-3">
-            <ProblemBalloon label={result.problemId} />
+            <span className="w-4 font-bold">{result.problemId}</span>
             {result.isSolved ? (
               <>
                 <span className="text-muted">

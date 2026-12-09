@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { ApiError, type FieldErrors } from "../api/client";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
-import { TextField } from "../components/TextField";
+import { PasswordField } from "../components/PasswordField";
 import { fieldLimits, passwordRuleHint } from "../fieldLimits";
 import { authApi } from "./authApi";
 
@@ -55,20 +55,18 @@ export function ChangePasswordForm({ onChanged }: { onChanged?: () => Promise<vo
   }
 
   return (
-    <form noValidate onSubmit={submit} aria-label="Change password" className="max-w-md space-y-4">
+    <form noValidate onSubmit={submit} aria-label="Change password" className="max-w-md space-y-5">
       {done && <Alert tone="success">Password changed. Other devices signed in to this account are signed out within a minute.</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
-      <TextField
+      <PasswordField
         label="Current password"
-        type="password"
         autoComplete="current-password"
         value={values.currentPassword}
         errors={fieldErrors.currentPassword}
         onChange={update("currentPassword")}
       />
-      <TextField
+      <PasswordField
         label="New password"
-        type="password"
         autoComplete="new-password"
         hint={passwordRuleHint}
         maxLength={fieldLimits.passwordMaximum}
@@ -76,9 +74,8 @@ export function ChangePasswordForm({ onChanged }: { onChanged?: () => Promise<vo
         errors={fieldErrors.newPassword}
         onChange={update("newPassword")}
       />
-      <TextField
+      <PasswordField
         label="Confirm new password"
-        type="password"
         autoComplete="new-password"
         maxLength={fieldLimits.passwordMaximum}
         value={values.confirmPassword}

@@ -102,10 +102,10 @@ describe("public scoreboard", () => {
       "Rank",
       "Team",
       "Score",
-      " Sum of Two, solved by 3, 4 tries",
-      " Balloon Count, solved by 1, 4 tries",
+      " Sum of Two, solved by 3, tried by 3",
+      " Balloon Count, solved by 1, tried by 2",
     ]);
-    expect(within(table).getAllByRole("columnheader").slice(3).map((header) => header.querySelector("[aria-hidden=true]")?.textContent)).toEqual(["3 / 4", "1 / 4"]);
+    expect(within(table).getAllByRole("columnheader").slice(3).map((header) => header.querySelector("[aria-hidden=true]")?.textContent)).toEqual(["3 / 3", "1 / 2"]);
     const bodyRows = within(table).getAllByRole("row").slice(1);
     expect(bodyRows.map(cellTexts)).toEqual([
       ["1", "Balloon Squad", "2 solved, penalty 87", "Solved at minute 12 in 2 tries, first to solve", "Solved at minute 55 in 1 try, first to solve"],

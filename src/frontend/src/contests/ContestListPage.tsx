@@ -106,7 +106,7 @@ function ContestBrowser({ contests }: { contests: ContestListItem[] }) {
                 className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium ${selected ? "bg-action text-on-action shadow-sm" : "text-muted hover:bg-ground hover:text-ink"}`}
               >
                 {tab.label}{" "}
-                <span className={`rounded-full px-1.5 text-xs tabular-nums ${selected ? "bg-surface/20" : "bg-ground"}`}>
+                <span className={`rounded-full px-1.5 text-xs tabular-nums ${selected ? "bg-action-strong" : "bg-ground"}`}>
                   <span className="sr-only">(</span>
                   {contests.filter(tab.includes).length}
                   <span className="sr-only">)</span>
@@ -125,7 +125,7 @@ function ContestBrowser({ contests }: { contests: ContestListItem[] }) {
             type="search"
             aria-label="Search contests"
             placeholder="Search contests"
-            className="block w-full control py-2 pr-3 pl-9 text-sm placeholder:text-muted"
+            className="block w-full control py-1.75 pr-3 pl-9 text-sm placeholder:text-muted"
             value={query}
             onChange={(event) => update({ q: event.target.value })}
           />
@@ -141,7 +141,7 @@ function ContestBrowser({ contests }: { contests: ContestListItem[] }) {
             showScoreboard
           />
         ) : (
-          <p className="rounded-lg border border-dashed border-rule px-4 py-10 text-center text-muted">{needle ? `No ${active.label.toLowerCase()} contests match “${query.trim()}”.` : active.empty}</p>
+          <p className="rounded-lg border border-dashed border-rule-strong px-4 py-10 text-center text-muted">{needle ? `No ${active.label.toLowerCase()} contests match “${query.trim()}”.` : active.empty}</p>
         )}
       </div>
     </>

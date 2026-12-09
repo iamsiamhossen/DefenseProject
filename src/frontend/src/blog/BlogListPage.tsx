@@ -55,7 +55,7 @@ export function BlogListPage() {
         </div>
       )}
       {state.status === "ready" && state.data.length === 0 && (
-        <p className="mt-6 rounded-md border border-dashed border-rule px-4 py-8 text-center text-muted">
+        <p className="mt-6 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">
           {category ? `No ${categoryLabel(category).toLowerCase()} posts yet.` : "No posts yet."}
         </p>
       )}

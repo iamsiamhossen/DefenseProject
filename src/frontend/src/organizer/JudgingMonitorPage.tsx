@@ -127,7 +127,7 @@ function QueuePanel({ queue, serverNow }: { queue: JudgeQueue; serverNow: number
 
 function SubmissionTable({ rows }: { rows: MonitorSubmission[] }) {
   if (rows.length === 0) {
-    return <p className="mt-4 rounded-md border border-dashed border-rule px-4 py-8 text-center text-muted">No submissions to show.</p>;
+    return <p className="mt-4 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">No submissions to show.</p>;
   }
 
   return (

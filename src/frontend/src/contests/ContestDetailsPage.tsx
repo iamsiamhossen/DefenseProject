@@ -52,13 +52,15 @@ export function ContestDetailsPage() {
         </div>
       )}
       <ParticipationPanel contest={contest} withProblems={!started} />
-      <ContestRules contest={contest} />
-      <section aria-labelledby="contest-details-heading" className="mt-10 max-w-3xl">
-        <h2 id="contest-details-heading" className="text-base font-semibold">
-          About this contest
-        </h2>
-        <ContestDetailsView contest={contest} showRegistrationStatus={contest.phase !== "Published"} />
-      </section>
+      <div className="mt-10 grid max-w-3xl gap-10 lg:max-w-none lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <ContestRules contest={contest} />
+        <section aria-labelledby="contest-details-heading">
+          <h2 id="contest-details-heading" className="text-base font-semibold">
+            About this contest
+          </h2>
+          <ContestDetailsView contest={contest} showRegistrationStatus={contest.phase !== "Published"} />
+        </section>
+      </div>
     </section>
   );
 }

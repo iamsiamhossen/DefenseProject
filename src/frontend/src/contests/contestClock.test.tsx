@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ContestClock, formatCountdown, RegistrationClock } from "./ContestClock";
+import { formatCountdown, spokenCountdown } from "../components/Countdown";
+import { ContestClock, RegistrationClock } from "./ContestClock";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -8,13 +9,20 @@ afterEach(() => {
 
 describe("contest clock", () => {
   it.each([
-    [0, "0:00:00"],
-    [-5_000, "0:00:00"],
-    [59_999, "0:00:59"],
-    [3_723_000, "1:02:03"],
-    [90_061_000, "1 d 1 h 01 min"],
+    [0, "00:00:00"],
+    [-5_000, "00:00:00"],
+    [59_999, "00:00:59"],
+    [3_723_000, "01:02:03"],
+    [90_061_000, "1d 01:01:01"],
   ])("formats %i ms as %s", (ms, expected) => {
     expect(formatCountdown(ms)).toBe(expected);
+  });
+
+  it.each([
+    [3_723_000, "1 hour, 2 minutes, 3 seconds"],
+    [90_061_000, "1 day, 1 hour, 1 minute, 1 second"],
+  ])("reads %i ms as %s", (ms, expected) => {
+    expect(spokenCountdown(ms)).toBe(expected);
   });
 
   it("counts down to the end, shows the freeze and asks for a refresh when time is up", async () => {
@@ -29,14 +37,14 @@ describe("contest clock", () => {
       />,
     );
 
-    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Time remaining 0:00:02");
+    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Time remaining 0 hours, 0 minutes, 2 seconds");
     expect(screen.getByText("Scoreboard frozen")).toBeTruthy();
     expect(onElapsed).not.toHaveBeenCalled();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3_000);
     });
-    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Time remaining 0:00:00");
+    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Time remaining 0 hours, 0 minutes, 0 seconds");
     expect(onElapsed).toHaveBeenCalledTimes(1);
   });
 
@@ -45,12 +53,12 @@ describe("contest clock", () => {
     vi.setSystemTime(new Date("2030-01-06T02:30:00Z"));
     render(<ContestClock contest={{ phase: "Published", startsAt: "2030-01-06T03:00:00Z", endsAt: "2030-01-06T08:00:00Z", freezeAt: null }} variant="inline" />);
 
-    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Starts in 0:30:00");
+    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Starts in 0 hours, 30 minutes, 0 seconds");
   });
 
   it.each([
-    ["2029-12-31T21:00:00Z", "Registration opens in 6:00:00"],
-    ["2030-01-04T03:00:00Z", "Registration closes in 1 d 0 h 00 min"],
+    ["2029-12-31T21:00:00Z", "Registration opens in 6 hours, 0 minutes, 0 seconds"],
+    ["2030-01-04T03:00:00Z", "Registration closes in 1 day, 0 hours, 0 minutes, 0 seconds"],
   ])("counts registration separately from the contest at %s", (now, label) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(now));

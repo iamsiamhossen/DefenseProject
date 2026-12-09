@@ -101,7 +101,7 @@ export function ParticipantsSection({ contest }: { contest: ContestDetails }) {
           <h2 id="participants-heading" className="text-xl font-bold">
             Participants
           </h2>
-          <p className="mt-1 max-w-3xl text-sm text-muted">{rulesHint(contest.phase)}</p>
+          <p className="mt-1 max-w-prose text-sm text-muted">{rulesHint(contest.phase)}</p>
         </div>
         <Button
           variant="secondary"
@@ -117,7 +117,7 @@ export function ParticipantsSection({ contest }: { contest: ContestDetails }) {
           type="search"
           aria-label="Search participants"
           placeholder="Name or student ID"
-          className="block w-full max-w-sm control px-3 py-2 text-sm placeholder:text-muted"
+          className="block w-full max-w-sm control px-3 py-1.75 text-sm placeholder:text-muted"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -134,7 +134,7 @@ export function ParticipantsSection({ contest }: { contest: ContestDetails }) {
                 className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium ${selected ? "bg-action text-on-action shadow-sm" : "text-muted hover:bg-ground hover:text-ink"}`}
               >
                 {value === "All" ? "All" : statusLabels[value]}
-                <span className={`rounded-full px-1.5 text-xs tabular-nums ${selected ? "bg-surface/20" : "bg-ground"}`}>{count}</span>
+                <span className={`rounded-full px-1.5 text-xs tabular-nums ${selected ? "bg-action-strong" : "bg-ground"}`}>{count}</span>
               </button>
             );
           })}
@@ -151,7 +151,7 @@ export function ParticipantsSection({ contest }: { contest: ContestDetails }) {
         {state.status === "loading" && <LoadingState label="Loading participants" />}
         {state.status === "error" && <LoadFailure error={state.error} onRetry={reload} />}
         {state.status === "ready" && shown.length === 0 && (
-          <p className="rounded-lg border border-dashed border-rule px-4 py-8 text-center text-sm text-muted">
+          <p className="rounded-lg border border-dashed border-rule-strong px-4 py-8 text-center text-sm text-muted">
             {query.trim() ? `No ${noun}s match “${query.trim()}”.` : filter === "All" ? `No ${noun}s have registered yet.` : `No ${statusLabels[filter as RegistrationStatus].toLowerCase()} ${noun}s.`}
           </p>
         )}

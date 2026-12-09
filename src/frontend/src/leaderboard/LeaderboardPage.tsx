@@ -58,7 +58,7 @@ export function LeaderboardPage() {
         </div>
       )}
       {state.status === "ready" && state.data.rows.length === 0 && (
-        <p className="mt-6 rounded-md border border-dashed border-rule px-4 py-8 text-center text-muted">
+        <p className="mt-6 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">
           The leaderboard fills in once a contest's final standings are published.
         </p>
       )}
@@ -179,7 +179,7 @@ function Table({ rows, best, continues }: { rows: LeaderboardRow[]; best: number
               className={`scroll-mt-24 ${row.isMine ? "bg-action-soft" : "hover:bg-surface-2"}`}
             >
               <td className="px-4 py-2.5 text-right">
-                <RankBadge rank={row.rank} />
+                <RankBadge rank={row.rank} medal />
               </td>
               <th scope="row" className="px-4 py-2.5 font-semibold">
                 <span className="flex items-center gap-3">

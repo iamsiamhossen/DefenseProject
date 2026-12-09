@@ -63,7 +63,7 @@ function TestCaseGroup({ contestId, problem, editable, onChanged, isSample, titl
       <h2 id={headingId} className="text-xl font-bold">
         {title}
       </h2>
-      <p className="mt-1 text-sm text-muted">{description}</p>
+      <p className="mt-1 max-w-prose text-sm text-muted">{description}</p>
       {!isSample && problem.testCases.every((testCase) => testCase.isSample) && (
         <p className="mt-2 text-danger">Add at least one hidden test case before the contest can be published.</p>
       )}

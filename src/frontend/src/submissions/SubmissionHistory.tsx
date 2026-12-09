@@ -49,7 +49,7 @@ export function SubmissionHistory({ contestId, problemId, refreshKey = 0, team =
   }
 
   if (state.data.length === 0) {
-    return <p className="mt-3 rounded-lg border border-dashed border-rule px-4 py-6 text-center text-sm text-muted">{problemId ? "No submissions for this problem yet." : "No submissions yet."}</p>;
+    return <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-muted">{problemId ? "No submissions for this problem yet." : "No submissions yet."}</p>;
   }
 
   return (

@@ -36,7 +36,7 @@ export function ProblemPage() {
   const home = problemsHome(contest);
 
   return (
-    <section className="max-w-4xl">
+    <section>
       <Link to={home.to} className="text-sm text-muted hover:text-action">
         {home.label}
       </Link>

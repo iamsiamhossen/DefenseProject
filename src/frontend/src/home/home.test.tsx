@@ -26,7 +26,7 @@ describe("home page", () => {
     });
     renderApp("/");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Contests, practice and standings for KYAU programmers" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "From Wrong Answer to Accepted" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "CP CHAPTER, KYAU" }).getAttribute("href")).toBe("/");
 
     const next = await screen.findByRole("region", { name: "Monthly 13" });
@@ -40,8 +40,8 @@ describe("home page", () => {
     const table = within(standings).getByRole("table", { name: "Club standings" });
     expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Rank", "Student", "Solved", "Penalty"]);
     expect(within(table).getAllByRole("row").slice(1).map((row) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent))).toEqual([
-      ["1, Gold", "Anika Rahman2 contests", "5", "310"],
-      ["2, Silver", "Bashir Ahmed2 contests", "4", "205"],
+      ["1, gold medal", "Anika Rahman2 contests", "5", "310"],
+      ["2, silver medal", "Bashir Ahmed2 contests", "4", "205"],
     ]);
 
     const notices = await screen.findByRole("region", { name: "Latest notices" });
@@ -110,11 +110,11 @@ describe("home page", () => {
       within(table)
         .getAllByRole("row")
         .slice(1, 4)
-        .map((row) => [...row.querySelectorAll("th, td")].slice(0, 3).map((cell) => cell.querySelector(".sr-only")?.textContent ?? cell.textContent)),
+        .map((row) => [...row.querySelectorAll("th, td")].slice(0, 3).map((cell, index) => (index > 0 && cell.querySelector(".sr-only")?.textContent) || cell.textContent)),
     ).toEqual([
-      ["1", "Null Pointers", "3 solved, penalty 194"],
-      ["1", "Off By One", "3 solved, penalty 194"],
-      ["3", "Segfault Squad", "2 solved, penalty 98"],
+      ["1, gold medal", "Null Pointers", "3 solved, penalty 194"],
+      ["1, gold medal", "Off By One", "3 solved, penalty 194"],
+      ["3, bronze medal", "Segfault Squad", "2 solved, penalty 98"],
     ]);
     const breakdown = screen.getByRole("complementary", { name: "Null Pointers' penalty, step by step" });
     expect(within(breakdown).getByText("12 min + 1 × 20")).toBeTruthy();

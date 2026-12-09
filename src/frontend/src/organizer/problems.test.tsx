@@ -159,6 +159,27 @@ describe("problem forms", () => {
     expect((screen.getByLabelText(/^Note/) as HTMLTextAreaElement).value).toBe("Use 64-bit.");
   });
 
+  it.each([
+    ["adding", "/organizer/contests/c-1/problems/new/internal", "Add problem", "/organizer/contests/c-1", ["Contests", "KYAU Monthly Contest 12"]],
+    ["editing", "/organizer/contests/c-1/problems/p-1/edit", "Save changes", "/organizer/contests/c-1/problems/p-1", ["Contests", "KYAU Monthly Contest 12", "Sum of Two"]],
+  ])("leads back to the contest, marks optional parts and keeps one action bar when %s", async (_mode, path, save, cancelTo, trail) => {
+    server("Draft");
+    renderApp(path);
+
+    const breadcrumb = await screen.findByRole("navigation", { name: "Breadcrumb" });
+    const links = within(breadcrumb).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(trail);
+    expect(links[0]!.getAttribute("href")).toBe("/organizer/contests");
+    expect(links[1]!.getAttribute("href")).toBe("/organizer/contests/c-1");
+    expect(within(breadcrumb).queryByText("Practice problems")).toBeNull();
+
+    expect(screen.getAllByText("Optional").map((tag) => tag.closest("label")?.textContent)).toEqual(["ConstraintsOptional", "NoteOptional"]);
+    expect(screen.getByLabelText(/^Legend/).closest("div")?.textContent).not.toContain("Optional");
+
+    expect(screen.getAllByRole("button", { name: save })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Cancel" }).map((link) => link.getAttribute("href"))).toEqual([cancelTo]);
+  });
+
   it("requires a first hidden test case when the contest is published", async () => {
     const calls = server("Published", {
       "POST /api/organizer/contests/c-1/problems/internal": () =>
@@ -578,7 +599,8 @@ describe("practice library problems", () => {
     expect(await screen.findByText("Practice problems are judged on hidden test cases, so a new one must start with one.")).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/practice");
-    expect(screen.getByRole("link", { name: "Practice problems" }).getAttribute("href")).toBe("/practice");
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(breadcrumb).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Practice problems", "/practice"]]);
   });
 
   it("hides the label for practice problems because the server assigns it", async () => {

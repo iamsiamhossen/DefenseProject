@@ -28,7 +28,7 @@ function OwnProfile() {
   }
 
   return (
-    <section className="max-w-4xl">
+    <section>
       <StudentProfileView profile={state.data} notice={<ApprovalNotice profile={state.data} />} />
     </section>
   );

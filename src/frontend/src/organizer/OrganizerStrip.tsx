@@ -74,7 +74,7 @@ function TileView({ tile }: { tile: Tile }) {
       {body}
     </Link>
   ) : (
-    <div className="flex h-full gap-3 rounded-lg border border-dashed border-rule px-3 py-2">{body}</div>
+    <div className="flex h-full gap-3 rounded-lg border border-dashed border-rule-strong px-3 py-2">{body}</div>
   );
 }
 

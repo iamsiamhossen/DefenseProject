@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
 import { useApiData } from "../api/useApiData";
-import { formatCountdown, useNow } from "../contests/ContestClock";
+import { Countdown } from "../components/Countdown";
+import { useNow } from "../contests/ContestClock";
 import type { ContestListItem } from "../contests/contestsApi";
 import { participantsApi, type Participant } from "./participantsApi";
 
@@ -56,7 +57,9 @@ function RunningContest({ contest }: { contest: ContestListItem }) {
             <span aria-hidden="true" className="size-2 rounded-full bg-success motion-safe:animate-pulse" />
             <span className="truncate">{contest.title}</span>
           </h3>
-          <p className="mt-0.5 text-sm text-muted tabular-nums">Ends in {formatCountdown(Date.parse(contest.endsAt) - now)}</p>
+          <p className="mt-1">
+            <Countdown ms={Date.parse(contest.endsAt) - now} label="Ends in" size="sm" />
+          </p>
         </div>
         <div className="flex flex-wrap gap-4 text-sm font-medium">
           <Link to={`/organizer/contests/${contest.id}#participants`} className="text-action hover:text-action-strong">

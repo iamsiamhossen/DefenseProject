@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { ApiError, type FieldErrors } from "../api/client";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
+import { PasswordField } from "../components/PasswordField";
 import { TextField } from "../components/TextField";
 import { useAuth } from "./AuthContext";
 import { fieldLimits } from "../fieldLimits";
@@ -56,9 +57,8 @@ export function SignInPage() {
           onChange={(event) => setIdentifier(event.target.value)}
           errors={fieldErrors.identifier}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="current-password"
           required
           value={password}
@@ -69,8 +69,8 @@ export function SignInPage() {
           {submitting ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <p className="mt-6 text-muted">Forgot your password? Ask a club organizer for a temporary password.</p>
-      <p className="mt-2 text-muted">
+      <p className="mt-6 text-sm text-muted">Forgot your password? Ask a club organizer for a temporary password.</p>
+      <p className="mt-2 text-sm text-muted">
         New to the club?{" "}
         <Link to="/register" className="font-semibold text-action hover:text-action-strong">
           Create a student account

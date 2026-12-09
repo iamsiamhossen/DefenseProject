@@ -27,7 +27,7 @@ export function StudentProfilePage() {
 
   const profile = state.data;
   return (
-    <section className="max-w-4xl">
+    <section>
       <StudentProfileView
         profile={profile}
         context={

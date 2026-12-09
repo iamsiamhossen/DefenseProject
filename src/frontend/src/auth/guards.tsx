@@ -74,9 +74,9 @@ function NoAccess({ user, role }: { user: CurrentUser; role: Role }) {
   }
 
   return (
-    <section className="max-w-xl py-12">
+    <section className="py-12">
       <h1 className="text-2xl font-semibold tracking-tight">You don't have access to this page</h1>
-      <p className="mt-3 text-muted">
+      <p className="mt-3 max-w-prose text-muted">
         This page is for {role === "Organizer" ? "organizers" : "students"}, and you're signed in as {user.fullName}, {signedInAs}. If you opened it from
         another account's link or tab, sign in with that account. If you think this is wrong, contact a club organizer.
       </p>

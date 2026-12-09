@@ -43,7 +43,7 @@ export function SubmissionPage() {
   ];
 
   return (
-    <section className="max-w-5xl">
+    <section>
       <Link to={`/contests/${contest.id}/submissions`} className="text-sm text-muted hover:text-action">
         Submissions for {contest.title}
       </Link>

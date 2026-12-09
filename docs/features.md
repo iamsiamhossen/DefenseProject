@@ -46,6 +46,20 @@ flowchart LR
 | Accounts | `/register`, `/sign-in` | Student self-registration with student ID, batch and department; sign in with student ID or organizer email |
 | Privacy | `/privacy` | What data is stored and why |
 
+### Standard contest rules
+
+Every contest overview lists these rules (updated 2026-12-06), followed by the contest's own rules under "For this contest":
+
+1. Individual: you compete alone. Team: teams have up to 3 members and work only with their own team.
+2. Problems open when the contest starts; submissions are accepted only while it runs.
+3. Ranking is by problems solved, then penalty time (see [Scoring](#scoring)).
+4. If the contest has a freeze: the scoreboard freezes before the end, and later results stay hidden until the final standings.
+5. Write your own code; don't share code or solutions or get outside help.
+6. Write your code in the platform editor; code pasted from outside the site is recorded.
+7. The problem page runs in full screen; leaving full screen and switching to another window or app are logged for the organizers.
+8. Ask about problems through Clarifications; answers to everyone apply to all participants.
+9. Organizers can disqualify a participant who breaks these rules.
+
 ## Students
 
 ### Account
@@ -71,9 +85,9 @@ flowchart LR
 | Problems list | `/contests/:id/problems`: each problem's limits, how many solved it, and your status (solved or number of tries) |
 | Problem page | `/contests/:id/problems/:pid`: statement with math, limits, copyable samples, and the code editor |
 | Code editor | Monaco editor (the editor used by VS Code) with C, C++17, Java and Python 3, adjustable font size, light and dark themes. Contest code is written here; code pasted from outside the site is recorded |
-| Drafts and templates | Your code is saved in the browser for each problem and language, and comes back after a reload. An empty editor starts with a template for the language (Java uses `class Main`) |
+| Drafts and templates | Your code is saved automatically in the browser for each contest, problem and language, and comes back after a reload or when you return; the editor opens on the language you used last. Drafts never leave your device. Without a draft the editor starts with a template for the language (Java uses `public class Main`); an unchanged template is not run or submitted, and Reset puts it back after a confirmation |
 | Run | Runs your code on the samples and shows each result, without counting as a submission |
-| Custom input | Runs your code once on input you type and shows the output, error output, time and memory. Nothing is saved or judged. Runs of both kinds share one limit: once every 5 seconds |
+| Custom input | Runs your code once on input you type (up to 64 KB) with the problem's limits and shows the output, error output, time and memory, or the compiler messages. Works even when a problem has no samples. Nothing is saved or judged. Runs of both kinds share one limit: once every 5 seconds |
 | Submit | Sends a solution for judging (once every 10 seconds); the verdict appears automatically |
 | Submissions | `/contests/:id/submissions` and `/contests/:id/submissions/:sid`: your team's submissions with verdict, time and memory |
 | Clarifications | `/contests/:id/clarifications`: ask about a problem or "General" (once every 30 seconds); see answers and announcements |

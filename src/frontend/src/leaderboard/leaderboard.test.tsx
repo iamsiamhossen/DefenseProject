@@ -19,8 +19,8 @@ describe("club leaderboard", () => {
 
     const table = await screen.findByRole("table", { name: "Club leaderboard" });
     expect(within(table).getAllByRole("row").slice(1).map((row) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent))).toEqual([
-      ["1", "BABashir Ahmed", "3", "7", "410"],
-      ["2", "ARAnika RahmanYou", "2", "5", "233"],
+      ["1, gold medal", "BABashir Ahmed", "3", "7", "410"],
+      ["2, silver medal", "ARAnika RahmanYou", "2", "5", "233"],
     ]);
     expect(screen.getByText("Based on 3 contests")).toBeTruthy();
     expect(screen.getByText("2 students")).toBeTruthy();

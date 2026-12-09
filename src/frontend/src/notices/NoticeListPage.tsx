@@ -36,7 +36,7 @@ export function NoticeListPage() {
         </div>
       )}
       {state.status === "ready" && state.data.length === 0 && (
-        <p className="mt-6 rounded-md border border-dashed border-rule px-4 py-8 text-center text-muted">No notices yet.</p>
+        <p className="mt-6 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">No notices yet.</p>
       )}
       {state.status === "ready" && state.data.length > 0 && (
         <ol aria-label="Notices" className="mt-6 divide-y divide-rule card">

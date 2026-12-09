@@ -158,7 +158,7 @@ function ContestForm({ existing }: { existing?: ContestDetails }) {
   const lastHourFreeze = endsAt && duration > 60 ? toDhakaInput(new Date(Date.parse(endsAt) - 60 * 60_000).toISOString()) : null;
 
   return (
-    <section className="max-w-4xl">
+    <section>
       <Link to={cancelTo} className="text-sm text-muted hover:text-action">
         {existing ? existing.title : "Manage contests"}
       </Link>
@@ -333,7 +333,7 @@ function FormSection({ id, title, description, children }: { id: string; title: 
         </h2>
         <p className="mt-1 max-w-prose text-sm text-muted">{description}</p>
       </div>
-      <div className="min-w-0 space-y-5">{children}</div>
+      <div className="min-w-0 max-w-3xl space-y-5">{children}</div>
     </section>
   );
 }
@@ -388,7 +388,7 @@ function StandardRulesPreview({ mode, hasFreeze }: { mode: ContestMode; hasFreez
       <summary className="cursor-pointer font-medium">Standard rules</summary>
       <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-muted">
         {standardRules(mode, hasFreeze).map((rule) => (
-          <li key={rule}>{rule}</li>
+          <li key={rule} className="max-w-prose">{rule}</li>
         ))}
       </ol>
     </details>

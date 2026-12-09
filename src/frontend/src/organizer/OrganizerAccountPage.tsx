@@ -26,7 +26,7 @@ export function OrganizerAccountPage() {
 
   const profile = state.data;
   return (
-    <section className="max-w-5xl">
+    <section>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{profile.fullName}</h1>
         <Pill tone="action">Organizer</Pill>

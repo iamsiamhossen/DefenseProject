@@ -1,5 +1,6 @@
 import { Timer, UserPlus, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Countdown } from "../components/Countdown";
 import { formatDateTime } from "./contestFormat";
 import type { ContestDetails } from "./contestsApi";
 
@@ -14,16 +15,6 @@ export function useNow(intervalMs = 1000): number {
     return () => window.clearInterval(timer);
   }, [intervalMs]);
   return now;
-}
-
-export function formatCountdown(ms: number): string {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const days = Math.floor(totalSeconds / 86_400);
-  const hours = Math.floor((totalSeconds % 86_400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return days > 0 ? `${days} d ${hours} h ${pad(minutes)} min` : `${hours}:${pad(minutes)}:${pad(seconds)}`;
 }
 
 function clockState(contest: ClockContest, now: number) {
@@ -57,16 +48,11 @@ export function ContestClock({ contest, variant, onElapsed }: { contest: ClockCo
   }
 
   const frozen = contest.freezeAt !== null && contest.phase === "Running" && now >= Date.parse(contest.freezeAt);
-  const countdown = formatCountdown(state.remaining);
-
   if (variant === "inline") {
     return (
-      <span className="inline-flex items-baseline gap-1.5" role="timer" aria-label={`${state.label} ${countdown}`}>
-        <span className="text-muted">{state.label}</span>
-        <span aria-hidden="true" className="font-mono font-semibold text-ink tabular-nums">
-          {countdown}
-        </span>
-        {frozen && <span className="text-muted">, scoreboard frozen</span>}
+      <span className="inline-flex items-baseline">
+        <Countdown ms={state.remaining} label={state.label} size="sm" />
+        {frozen && <span className="text-sm text-muted">, scoreboard frozen</span>}
       </span>
     );
   }
@@ -76,7 +62,7 @@ export function ContestClock({ contest, variant, onElapsed }: { contest: ClockCo
       icon={Timer}
       title="Contest"
       label={state.label}
-      countdown={countdown}
+      remaining={state.remaining}
       progress={state.progress}
       tone="action"
       details={
@@ -136,7 +122,7 @@ export function RegistrationClock({ contest, onChanged }: { contest: Registratio
       icon={UserPlus}
       title="Registration"
       label={state.label}
-      countdown={counting ? formatCountdown(state.remaining) : null}
+      remaining={counting ? state.remaining : null}
       progress={state.progress}
       tone="limit"
       details={
@@ -161,7 +147,7 @@ function CountdownCard({
   icon: Icon,
   title,
   label,
-  countdown,
+  remaining,
   progress,
   tone,
   details,
@@ -169,7 +155,7 @@ function CountdownCard({
   icon: LucideIcon;
   title: string;
   label: string;
-  countdown: string | null;
+  remaining: number | null;
   progress: number | null;
   tone: keyof typeof cardTones;
   details: ReactNode;
@@ -183,15 +169,10 @@ function CountdownCard({
         {title}
       </p>
       <div className="mt-2 flex flex-1 flex-wrap items-end justify-between gap-x-6 gap-y-1">
-        {countdown === null ? (
+        {remaining === null ? (
           <p className="text-lg font-semibold">{label}</p>
         ) : (
-          <div role="timer" aria-label={`${label} ${countdown}`}>
-            <p className="text-xs text-muted">{label}</p>
-            <p aria-hidden="true" className="font-mono text-3xl font-semibold tracking-tight tabular-nums">
-              {countdown}
-            </p>
-          </div>
+          <Countdown ms={remaining} label={label} />
         )}
         <p className="flex flex-wrap gap-x-5 gap-y-0.5 text-sm text-muted tabular-nums">{details}</p>
       </div>

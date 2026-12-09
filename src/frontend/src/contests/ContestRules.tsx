@@ -22,7 +22,7 @@ export function ContestRules({ contest }: { contest: Pick<ContestDetails, "mode"
   const extra = contest.rules.trim();
 
   return (
-    <section aria-labelledby="contest-rules-heading" className="mt-10 max-w-3xl">
+    <section aria-labelledby="contest-rules-heading">
       <h2 id="contest-rules-heading" className="text-base font-semibold">
         Rules
       </h2>

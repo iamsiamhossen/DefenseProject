@@ -1,18 +1,19 @@
 const medals: Record<number, string> = {
-  1: "bg-amber-400 text-amber-950",
-  2: "bg-rule-strong text-ink",
-  3: "bg-amber-700 text-white",
+  1: "gold",
+  2: "silver",
+  3: "bronze",
 };
 
-export function RankBadge({ rank }: { rank: number | null }) {
+export function RankBadge({ rank, medal = false }: { rank: number | null; medal?: boolean }) {
   if (rank === null) {
     return <span aria-label="Unranked" className="font-semibold text-muted">–</span>;
   }
 
-  const medal = medals[rank];
-  return medal ? (
-    <span className={`inline-flex size-7 items-center justify-center rounded-full text-xs font-bold ${medal}`}>{rank}</span>
-  ) : (
-    <span className="font-semibold text-muted">{rank}</span>
+  const award = medal ? medals[rank] : undefined;
+  return (
+    <span className="font-semibold tabular-nums">
+      {rank}
+      {award && <span className="sr-only">, {award} medal</span>}
+    </span>
   );
 }

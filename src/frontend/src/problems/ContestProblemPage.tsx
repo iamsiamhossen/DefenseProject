@@ -167,7 +167,7 @@ function Workspace({
   }
 
   return (
-    <p className="rounded-lg border border-dashed border-rule px-4 py-8 text-center text-muted">
+    <p className="rounded-lg border border-dashed border-rule-strong px-4 py-8 text-center text-muted">
       The contest has ended, so submissions are closed. Practice opens once the final standings are published.
     </p>
   );

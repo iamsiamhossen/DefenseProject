@@ -4,6 +4,7 @@ import { controlClasses, Field } from "./Field";
 interface FieldTextProps {
   label: string;
   hint?: string;
+  optional?: boolean;
   errors?: string[];
 }
 
@@ -19,9 +20,9 @@ export function TextField({ label, hint, errors = [], className, ...props }: Tex
 
 type TextAreaProps = FieldTextProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> & { monospace?: boolean };
 
-export function TextArea({ label, hint, errors = [], className, monospace = false, ...props }: TextAreaProps) {
+export function TextArea({ label, hint, optional, errors = [], className, monospace = false, ...props }: TextAreaProps) {
   return (
-    <Field label={label} hint={hint} errors={errors} className={className}>
+    <Field label={label} hint={hint} optional={optional} errors={errors} className={className}>
       {(control) => (
         <textarea
           {...control}

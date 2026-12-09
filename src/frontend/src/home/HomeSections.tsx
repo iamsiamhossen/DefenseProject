@@ -70,36 +70,42 @@ export function UpcomingContests({ contests, featuredId }: { contests: ContestLi
   );
 }
 
-export function Latest() {
+export function LatestNotices() {
   const notices = useOptional<NoticeSummary[]>(() => noticesApi.list());
-  const posts = useOptional<BlogPostSummary[]>(() => blogApi.list());
 
-  if (notices === null && posts === null) {
+  if (notices === null) {
     return null;
   }
 
   return (
-    <section aria-label="Latest from the club" className="mt-12 grid gap-x-10 gap-y-10 lg:grid-cols-2">
-      {notices !== null && (
-        <LatestList
-          id="latest-notices"
-          title="Latest notices"
-          allTo="/notices"
-          allLabel="All notices"
-          empty="No notices yet."
-          items={notices.slice(0, latestLimit).map((notice) => ({ to: `/notices/${notice.id}`, title: notice.title, meta: formatDateTime(notice.publishedAt), pinned: notice.isPinned }))}
-        />
-      )}
-      {posts !== null && (
-        <LatestList
-          id="latest-posts"
-          title="From the blog"
-          allTo="/blog"
-          allLabel="All posts"
-          empty="No posts yet."
-          items={posts.slice(0, latestLimit).map((post) => ({ to: `/blog/${post.id}`, title: post.title, meta: `${categoryLabel(post.category)}, ${formatDateTime(post.publishedAt)}` }))}
-        />
-      )}
+    <LatestList
+      id="latest-notices"
+      title="Latest notices"
+      allTo="/notices"
+      allLabel="All notices"
+      empty="No notices yet."
+      items={notices.slice(0, latestLimit).map((notice) => ({ to: `/notices/${notice.id}`, title: notice.title, meta: formatDateTime(notice.publishedAt), pinned: notice.isPinned }))}
+    />
+  );
+}
+
+export function LatestPosts() {
+  const posts = useOptional<BlogPostSummary[]>(() => blogApi.list());
+
+  if (posts === null) {
+    return null;
+  }
+
+  return (
+    <section className="mt-12">
+      <LatestList
+        id="latest-posts"
+        title="From the blog"
+        allTo="/blog"
+        allLabel="All posts"
+        empty="No posts yet."
+        items={posts.slice(0, latestLimit).map((post) => ({ to: `/blog/${post.id}`, title: post.title, meta: `${categoryLabel(post.category)}, ${formatDateTime(post.publishedAt)}` }))}
+      />
     </section>
   );
 }

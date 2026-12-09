@@ -89,7 +89,7 @@ export function PracticePage() {
         </div>
       )}
       {state.status === "ready" && problems.length === 0 && (
-        <p className="mt-6 max-w-3xl rounded-md border border-dashed border-rule px-4 py-8 text-center text-muted">
+        <p className="mt-6 max-w-3xl rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">
           {isOrganizer ? "Add a practice problem, or publish a contest's final standings to add its problems here." : "No practice problems yet. Check back soon."}
         </p>
       )}
@@ -117,7 +117,7 @@ export function PracticePage() {
                 <select
                   value={contestId}
                   onChange={(event) => setContestId(event.target.value)}
-                  className="block w-full control py-2 pr-8 pl-3 text-sm sm:w-56"
+                  className="block h-10 w-full control py-1.75 pr-8 pl-3 text-sm sm:w-56"
                 >
                   <option value="">All sources</option>
                   {contests.map(([id, title]) => (
@@ -132,7 +132,7 @@ export function PracticePage() {
                 <select
                   value={difficulty}
                   onChange={(event) => setDifficulty(event.target.value as ProblemDifficulty | "")}
-                  className="block w-full control py-2 pr-8 pl-3 text-sm sm:w-40"
+                  className="block h-10 w-full control py-1.75 pr-8 pl-3 text-sm sm:w-40"
                 >
                   <option value="">All difficulties</option>
                   {difficulties.map((level) => (
@@ -148,7 +148,7 @@ export function PracticePage() {
                   <select
                     value={tag}
                     onChange={(event) => setTag(event.target.value as ProblemTag | "")}
-                    className="block w-full control py-2 pr-8 pl-3 text-sm sm:w-48"
+                    className="block h-10 w-full control py-1.75 pr-8 pl-3 text-sm sm:w-48"
                   >
                     <option value="">All tags</option>
                     {usedTags.map((option) => (
@@ -170,14 +170,14 @@ export function PracticePage() {
                   placeholder="Problem or source"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  className="block w-full control py-2 pr-3 pl-9 text-sm placeholder:text-muted"
+                  className="block w-full control py-1.75 pr-3 pl-9 text-sm placeholder:text-muted"
                 />
               </div>
             </div>
           </div>
 
           {shown.length === 0 ? (
-            <p className="mt-4 rounded-md border border-dashed border-rule px-4 py-8 text-center text-muted">No problems match these filters.</p>
+            <p className="mt-4 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">No problems match these filters.</p>
           ) : (
             <div className="mt-4 overflow-x-auto card">
               <table className="w-full text-left text-sm">

@@ -21,7 +21,7 @@ export function NoticePage() {
   const saved = (useLocation().state as { saved?: string } | null)?.saved;
 
   return (
-    <section className="max-w-3xl">
+    <section>
       <Link to="/notices" className="text-sm text-muted hover:text-action">
         Notices
       </Link>

@@ -9,17 +9,9 @@ import { organizerContestsApi } from "../contests/contestsApi";
 import { PhasePill } from "../contests/PhasePill";
 import { ProblemBalloon } from "../contests/ProblemBalloon";
 import { liveApi, liveRefreshMs, slowJudgingMs, type LiveOperations } from "./liveApi";
+import { Countdown, formatCountdown } from "../components/Countdown";
 import { Panel, Stat, useNow, useVisibleRefresh, waited } from "./opsPanels";
 import { SubmissionPaceChart } from "./SubmissionPaceChart";
-
-function clock(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${hours}:${pad(minutes)}:${pad(seconds)}`;
-}
 
 function useLiveOperations(contestId: string) {
   const result = useApiData(() => liveApi.get(contestId), [contestId]);
@@ -144,19 +136,18 @@ function ClockPanel({ data, serverNow }: { data: LiveOperations; serverNow: numb
   const freeze = data.freezeAt ? Date.parse(data.freezeAt) : null;
   const running = data.phase === "Running";
   const heading = data.phase === "Published" ? "Starts in" : running ? "Time remaining" : "Contest over";
-  const value = data.phase === "Published" ? clock(starts - serverNow) : running ? clock(ends - serverNow) : clock(ends - starts);
+  const remaining = data.phase === "Published" ? starts - serverNow : running ? ends - serverNow : 0;
   const progress = Math.min(1, Math.max(0, (serverNow - starts) / (ends - starts)));
 
   return (
     <Panel title="Contest clock">
-      <p className="text-sm text-muted">{heading}</p>
-      <p className="text-5xl font-semibold tracking-tight">{data.phase === "Published" || running ? value : "0:00:00"}</p>
+      <Countdown ms={remaining} label={heading} size="lg" live={running} />
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-ground" role="progressbar" aria-label="Contest progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
         <div className="h-full rounded-full bg-action" style={{ width: `${progress * 100}%` }} />
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm tabular-nums">
         <dt className="text-muted">Elapsed</dt>
-        <dd>{clock(Math.min(serverNow, ends) - starts)}</dd>
+        <dd>{formatCountdown(Math.min(serverNow, ends) - starts)}</dd>
         <dt className="text-muted">Ends</dt>
         <dd>{formatDateTime(data.endsAt)}</dd>
         <dt className="text-muted">Public board</dt>
@@ -164,7 +155,7 @@ function ClockPanel({ data, serverNow }: { data: LiveOperations; serverNow: numb
           {data.isPublicBoardFrozen
             ? `Frozen since ${formatDateTime(data.freezeAt!)}`
             : freeze
-              ? `Freezes ${formatDateTime(data.freezeAt!)} (in ${clock(freeze - serverNow)})`
+              ? `Freezes ${formatDateTime(data.freezeAt!)} (in ${formatCountdown(freeze - serverNow)})`
               : "Never freezes"}
         </dd>
       </dl>

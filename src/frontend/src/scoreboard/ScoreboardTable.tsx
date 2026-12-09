@@ -1,6 +1,5 @@
 import type { ContestMode } from "../contests/contestsApi";
 import { Pill } from "../components/Pill";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
 import { RankBadge } from "./RankBadge";
 import type { ProblemResult, Scoreboard } from "./scoreboardApi";
 
@@ -8,8 +7,8 @@ function tries(count: number): string {
   return count === 1 ? "1 try" : `${count} tries`;
 }
 
-const tierTop = "flex h-5 items-center justify-center text-[11px] font-bold leading-none text-white";
-const tierBottom = "flex h-5 items-center justify-center bg-code px-1.5 text-[11px] font-medium whitespace-nowrap text-code-ink tabular-nums";
+const tierTop = "flex h-5 items-center justify-center text-xs font-bold leading-none text-white";
+const tierBottom = "flex h-5 items-center justify-center bg-code px-1.5 text-xs font-medium whitespace-nowrap text-code-ink tabular-nums";
 const block = "mx-auto flex w-16 flex-col overflow-hidden rounded-md shadow-sm";
 
 function ResultCell({ result, firstSolve }: { result: ProblemResult | undefined; firstSolve: boolean }) {
@@ -53,6 +52,7 @@ function ResultCell({ result, firstSolve }: { result: ProblemResult | undefined;
 export interface ProblemStats {
   solved: number;
   tries: number;
+  teamsTried: number;
   firstMinute: number | null;
 }
 
@@ -63,6 +63,7 @@ export function problemSolveStats(scoreboard: Scoreboard): Map<string, ProblemSt
 function problemStats(scoreboard: Scoreboard, problemId: string): ProblemStats {
   let solved = 0;
   let total = 0;
+  let teamsTried = 0;
   let firstMinute: number | null = null;
   for (const row of scoreboard.rows) {
     const result = row.problems.find((candidate) => candidate.problemId === problemId);
@@ -70,7 +71,11 @@ function problemStats(scoreboard: Scoreboard, problemId: string): ProblemStats {
       continue;
     }
 
-    total += result.penalizedAttempts + (result.isSolved ? 1 : 0);
+    const attempts = result.penalizedAttempts + (result.isSolved ? 1 : 0);
+    total += attempts;
+    if (attempts > 0) {
+      teamsTried += 1;
+    }
     if (result.isSolved) {
       solved += 1;
       if (!row.isDisqualified && result.solvedAtMinute !== null && (firstMinute === null || result.solvedAtMinute < firstMinute)) {
@@ -79,7 +84,7 @@ function problemStats(scoreboard: Scoreboard, problemId: string): ProblemStats {
     }
   }
 
-  return { solved, tries: total, firstMinute };
+  return { solved, tries: total, teamsTried, firstMinute };
 }
 
 export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { scoreboard: Scoreboard; mode: ContestMode; caption?: string }) {
@@ -111,13 +116,13 @@ export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { 
                 const problemStat = stats.get(problem.id)!;
                 return (
                   <th key={problem.id} scope="col" className="min-w-[4.5rem] bg-code px-1 py-2 text-center normal-case" title={problem.title}>
-                    <span className="flex flex-col items-center gap-1">
-                      <ProblemBalloon label={problem.label} />
-                      <span aria-hidden="true" className="text-[10px] font-medium tracking-normal text-code-ink/70">
-                        {problemStat.solved} / {problemStat.tries}
+                    <span className="flex flex-col items-center gap-0.5">
+                      <span className="text-sm font-bold text-white">{problem.label}</span>
+                      <span aria-hidden="true" title="teams solved / teams tried" className="text-xs font-medium text-code-ink/70">
+                        {problemStat.solved} / {problemStat.teamsTried}
                       </span>
                     </span>
-                    <span className="sr-only">{` ${problem.title}, solved by ${problemStat.solved}, ${tries(problemStat.tries)}`}</span>
+                    <span className="sr-only">{` ${problem.title}, solved by ${problemStat.solved}, tried by ${problemStat.teamsTried}`}</span>
                   </th>
                 );
               })}
@@ -130,7 +135,7 @@ export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { 
               return (
                 <tr key={`${row.rank}-${row.displayName}-${index}`} className={`${background} [&>*]:border-b [&>*]:border-rule last:[&>*]:border-b-0`}>
                   <td className={`${stickyRank} ${background} px-3 py-2 text-right`}>
-                    <RankBadge rank={row.rank} />
+                    <RankBadge rank={row.rank} medal={scoreboard.phase === "Finalized"} />
                   </td>
                   <th scope="row" className={`${stickyName} ${background} px-3 py-2 font-semibold ${row.isMine ? "text-action" : ""}`}>
                     <span className="block truncate">{row.displayName}</span>
@@ -142,10 +147,8 @@ export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { 
                     )}
                   </th>
                   <td className="px-2 py-2 text-center">
-                    <span aria-hidden="true" className={block}>
-                      <span className={`${tierTop} bg-action text-on-action`}>{row.solvedCount}</span>
-                      <span className={tierBottom}>{row.totalPenalty}</span>
-                    </span>
+                    <span aria-hidden="true" className="block font-bold">{row.solvedCount}</span>
+                    <span aria-hidden="true" className="block text-xs text-muted">{row.totalPenalty}</span>
                     <span className="sr-only">{`${row.solvedCount} solved, penalty ${row.totalPenalty}`}</span>
                   </td>
                   {scoreboard.problems.map((problem) => {
@@ -173,15 +176,18 @@ export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { 
 function Legend() {
   const swatch = (top: string, mark: string, bottom: string) => (
     <span aria-hidden="true" className="flex w-12 flex-col overflow-hidden rounded shadow-sm">
-      <span className={`flex h-4 items-center justify-center text-[10px] font-bold text-white ${top}`}>{mark}</span>
-      <span className="flex h-4 items-center justify-center bg-code text-[10px] text-code-ink">{bottom}</span>
+      <span className={`flex h-4 items-center justify-center text-[11px] font-bold text-white ${top}`}>{mark}</span>
+      <span className="flex h-4 items-center justify-center bg-code text-[11px] text-code-ink">{bottom}</span>
     </span>
   );
 
   return (
     <ul aria-label="How to read the scoreboard" className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
       <li className="flex items-center gap-2">
-        {swatch("bg-action text-on-action", "3", "187")}
+        <span aria-hidden="true" className="flex w-12 flex-col items-center leading-tight">
+          <span className="font-bold text-ink">3</span>
+          <span>187</span>
+        </span>
         Solved, then penalty
       </li>
       <li className="flex items-center gap-2">

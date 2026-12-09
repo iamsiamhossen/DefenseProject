@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { ApiError, type FieldErrors } from "../api/client";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
+import { PasswordField } from "../components/PasswordField";
 import { TextField } from "../components/TextField";
 import { authApi, type StudentRegistration } from "./authApi";
 import { fieldLimits, passwordRuleHint } from "../fieldLimits";
@@ -73,7 +74,7 @@ export function RegisterPage() {
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField
             label="Batch"
-            hint="For example 52."
+            hint="For example 14th."
             required
             maxLength={fieldLimits.batch}
             value={form.batch}
@@ -90,9 +91,8 @@ export function RegisterPage() {
             errors={fieldErrors.department}
           />
         </div>
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="new-password"
           hint={passwordRuleHint}
           required
@@ -105,7 +105,7 @@ export function RegisterPage() {
           {submitting ? "Creating account…" : "Create account"}
         </Button>
       </form>
-      <p className="mt-6 text-muted">
+      <p className="mt-6 text-sm text-muted">
         Already have an account?{" "}
         <Link to="/sign-in" className="font-semibold text-action hover:text-action-strong">
           Sign in

@@ -10,6 +10,8 @@ import { BackToTop } from "./BackToTop";
 import { AccountNav, MainNav, publicItems } from "./SiteNav";
 import { ThemeToggle } from "./ThemeToggle";
 
+const pageContainer = "w-full px-4 sm:px-6 lg:px-8 2xl:px-12";
+
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   useInternalCopyTracking();
@@ -29,7 +31,7 @@ export function AppLayout() {
         Skip to content
       </a>
       <header data-site-chrome className="sticky top-0 z-50 border-b border-rule bg-surface/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center gap-6 px-4 sm:px-6">
+        <div className={`${pageContainer} flex h-14 items-center gap-6`}>
           <Link to="/" className="flex shrink-0 items-center gap-2 text-sm">
             <LogoMark className="size-8" />
             <span className="sr-only sm:not-sr-only">
@@ -55,12 +57,12 @@ export function AppLayout() {
           </div>
         </div>
         {menuOpen && (
-          <div id="mobile-menu" className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-rule bg-surface px-4 py-4 xl:hidden">
+          <div id="mobile-menu" className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-rule bg-surface px-4 py-4 sm:px-6 lg:px-8 2xl:px-12 xl:hidden">
             <MainNav vertical />
           </div>
         )}
       </header>
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 outline-none sm:px-6">
+      <main id="main" tabIndex={-1} className={`${pageContainer} flex-1 py-8 outline-none`}>
         <SessionUnavailable />
         {mustChangePassword ? <PasswordChangeRequired /> : <Outlet />}
       </main>
@@ -75,7 +77,7 @@ function SiteFooter() {
 
   return (
     <footer data-site-chrome className="border-t border-rule bg-surface text-sm">
-      <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[2fr_1fr_1.5fr]">
+      <div className={`${pageContainer} grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1.5fr]`}>
         <div className="max-w-sm">
           <p className="flex items-center gap-2.5 text-ink">
             <LogoMark className="size-7" />
@@ -129,7 +131,7 @@ function SiteFooter() {
       </div>
 
       <div className="border-t border-rule bg-surface-2">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 pr-20 pl-4 text-[13px] sm:pr-24 sm:pl-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 pr-20 pl-4 text-sm sm:pr-24 sm:pl-6 lg:pl-8 2xl:pl-12">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <LogoMark className="size-5" />
             <p className="font-semibold text-ink-soft">© {new Date().getFullYear()} CP Chapter, KYAU</p>

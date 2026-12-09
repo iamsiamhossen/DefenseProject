@@ -63,7 +63,7 @@ describe("live operations dashboard", () => {
     expect(screen.getByText("Judging is keeping up and no submission has failed.")).toBeTruthy();
     const clock = screen.getByRole("region", { name: "Contest clock" });
     expect(within(clock).getByText("Time remaining")).toBeTruthy();
-    expect(within(clock).getByText(/^(4:00:00|3:59:[0-5]\d)$/)).toBeTruthy();
+    expect(within(clock).getByRole("timer").getAttribute("aria-label")).toMatch(/^Time remaining (4 hours, 0 minutes, 0 seconds|3 hours, 59 minutes, \d+ seconds?)$/);
     expect(within(clock).getByText("Submitted at least once").nextSibling?.textContent).toBe("9");
 
     const queue = screen.getByRole("region", { name: "Judging queue" });

@@ -70,7 +70,7 @@ export function StudentProfileView({ profile, context, notice }: { profile: Stud
           Recent contests
         </h2>
         {profile.recentContests.length === 0 ? (
-          <p className="mt-3 rounded-lg border border-dashed border-rule px-4 py-6 text-center text-sm text-muted">
+          <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-muted">
             No contests yet. Contests appear here once they start.
           </p>
         ) : (

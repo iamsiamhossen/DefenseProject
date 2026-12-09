@@ -5,6 +5,19 @@
   --font-sans: "Urbanist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.75rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2.125rem;
+
   --color-ground: #f4f5f3;
   --color-surface: #ffffff;
   --color-surface-2: #f8fafc;
@@ -22,7 +35,7 @@
   --color-success: #0f7a4d;
   --color-success-fill: #15803d;
   --color-danger-fill: #b42318;
-  --color-verdict-limit: #a16207;
+  --color-verdict-limit: #8a5406;
   --color-accent: #6d28d9;
   --color-wordmark: #137b34;
   --color-chart-rest: #a3afba;
@@ -74,7 +87,7 @@
 
 @utility table-head {
   background-color: var(--color-surface-2);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-muted);
 }
@@ -142,6 +155,10 @@
   }
 
   .pill {
+    background-color: color-mix(in srgb, currentColor 5%, transparent);
+  }
+
+  :root[data-theme="dark"] .pill {
     background-color: color-mix(in srgb, currentColor 12%, transparent);
   }
 
@@ -226,7 +243,7 @@
   }
 
   .statement-problem {
-    font-size: 0.9375rem;
+    font-size: 1rem;
     line-height: 1.7;
   }
 
@@ -250,6 +267,10 @@
     line-height: 1.8;
     color: var(--color-ink-soft);
     overflow-wrap: break-word;
+  }
+
+  .reading :is(p, li) {
+    max-width: 60ch;
   }
 
   .reading > * + * {
