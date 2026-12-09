@@ -6,6 +6,7 @@ import type { ProblemDetail, ProblemSummary } from "../problems/problemsApi";
 import { cleared, installFakeServer, json, organizer, renderApp } from "../test/fakeServer";
 import { practiceLibraryId } from "../practice/practiceApi";
 import { practiceRedirect } from "./problemOwner";
+import { statementWarnings } from "./ProblemFormPage";
 
 const contest = (phase: ContestPhase): ContestDetails => ({
   id: "c-1",
@@ -120,6 +121,7 @@ describe("problem forms", () => {
     await user.clear(screen.getByLabelText("Memory limit (MB)"));
     await user.type(screen.getByLabelText("Memory limit (MB)"), "64");
     await user.click(screen.getByRole("button", { name: "Add problem" }));
+    await user.click(await screen.findByRole("button", { name: "Save anyway" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/organizer/contests/c-1/problems/p-1"));
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
@@ -148,6 +150,7 @@ describe("problem forms", () => {
     await user.type(screen.getByLabelText(/^Absolute float tolerance/), "1e-6");
     await user.type(screen.getByLabelText(/^Relative float tolerance/), " 0.0001 ");
     await user.click(screen.getByRole("button", { name: "Add problem" }));
+    await user.click(await screen.findByRole("button", { name: "Save anyway" }));
 
     await waitFor(() => expect(calls.find((call) => call.method === "POST")).toBeTruthy());
     expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
@@ -183,6 +186,7 @@ describe("problem forms", () => {
     await user.type(screen.getByLabelText(/^Legend/), "Print the area.");
     await user.type(screen.getByLabelText(/^Absolute float tolerance/), "0.5");
     await user.click(screen.getByRole("button", { name: "Add problem" }));
+    await user.click(await screen.findByRole("button", { name: "Save anyway" }));
 
     expect(await screen.findByText("Use zero or a positive number.")).toBeTruthy();
   });
@@ -251,6 +255,7 @@ describe("problem forms", () => {
     expect(screen.queryByRole("checkbox", { name: /Add one now/ })).toBeNull();
     await user.type(screen.getByLabelText("Input"), "1 2");
     await user.click(screen.getByRole("button", { name: "Add problem" }));
+    await user.click(await screen.findByRole("button", { name: "Save anyway" }));
 
     expect(await screen.findByText("Provide the expected output.")).toBeTruthy();
     expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ testCases: [{ input: "1 2", expectedOutput: "", isSample: false }] });
@@ -295,6 +300,7 @@ describe("problem forms", () => {
     await user.clear(title);
     await user.type(title, "Renamed");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(await screen.findByRole("button", { name: "Save anyway" }));
 
     expect(await screen.findByText("Problem saved.")).toBeTruthy();
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
@@ -704,6 +710,7 @@ describe("practice library problems", () => {
     await user.type(screen.getByLabelText("Input"), "4");
     await user.type(screen.getByLabelText("Expected output"), "Even");
     await user.click(screen.getByRole("button", { name: "Add problem" }));
+    await user.click(await screen.findByRole("button", { name: "Save anyway" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/organizer/practice/problems/p-9"));
     expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ title: "Even or Odd" });
@@ -724,6 +731,7 @@ describe("practice library problems", () => {
     expect(practiceNavLink().getAttribute("aria-current")).toBe("page");
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(await screen.findByRole("button", { name: "Save anyway" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/organizer/practice/problems/p-1"));
   });
 
@@ -766,5 +774,70 @@ describe("practice library problems", () => {
     expect(practiceRedirect("/organizer/contests/c-1")).toBeNull();
     expect(practiceRedirect("/contests/c-1")).toBeNull();
     expect(practiceRedirect(`/contests/${L}/problems/p-1`)).toBeNull();
+  });
+});
+
+describe("statement check before saving", () => {
+  const complete = { hasSample: true, hasHidden: true, adding: false, constraints: "1 ≤ n ≤ 10", timeLimit: "1000", memoryLimit: "256" };
+
+  it("lists every missing part and nothing when the problem is complete", () => {
+    expect(statementWarnings(complete)).toEqual([]);
+    expect(statementWarnings({ hasSample: false, hasHidden: false, adding: false, constraints: "  \n", timeLimit: " ", memoryLimit: "" })).toEqual([
+      "No sample test.",
+      "No hidden test. Submissions are judged on hidden tests.",
+      "Constraints are empty.",
+      "Time limit is missing.",
+      "Memory limit is missing.",
+    ]);
+    expect(statementWarnings({ ...complete, hasSample: false, adding: true })).toEqual(["No sample test yet. Add samples on the problem page after saving."]);
+  });
+
+  it("warns before adding and saves only when asked to save anyway", async () => {
+    const calls = server("Draft", {
+      "POST /api/organizer/contests/c-1/problems/internal": () => json(201, internalProblem),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/new/internal");
+
+    await user.type(await screen.findByLabelText("Label"), "A");
+    await user.type(screen.getByLabelText("Title"), "Sum of Two");
+    await user.type(screen.getByLabelText(/^Legend/), "Print a + b.");
+    await user.clear(screen.getByLabelText("Time limit (ms)"));
+    await user.click(screen.getByRole("button", { name: "Add problem" }));
+
+    const dialog = await screen.findByRole("alertdialog", { name: "Check before saving" });
+    expect(within(dialog).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "No sample test yet. Add samples on the problem page after saving.",
+      "No hidden test. Submissions are judged on hidden tests.",
+      "Constraints are empty.",
+      "Time limit is missing.",
+    ]);
+    await user.click(within(dialog).getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+
+    await user.type(screen.getByLabelText("Time limit (ms)"), "1000");
+    await user.type(screen.getByLabelText(/^Constraints/), "1 ≤ a, b ≤ 10");
+    await user.click(screen.getByRole("button", { name: "Add problem" }));
+    expect(within(await screen.findByRole("alertdialog")).getAllByRole("listitem")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Save anyway" }));
+
+    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
+  });
+
+  it("saves a complete problem without asking", async () => {
+    const calls = server("Draft", {
+      "GET /api/organizer/contests/c-1/problems/p-1": () => json(200, { ...internalProblem, statement: "Print a + b.\n\n## Constraints\n1 ≤ a ≤ 10" }),
+      "PUT /api/organizer/contests/c-1/problems/p-1/internal": () => json(200, internalProblem),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/p-1/edit");
+
+    await screen.findByLabelText("Title");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Problem saved.")).toBeTruthy();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(calls.some((call) => call.method === "PUT")).toBe(true);
   });
 });

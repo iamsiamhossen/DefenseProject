@@ -94,9 +94,14 @@ function InternalProblemForm({ contest, existing }: FormProps) {
     setValues((current) => ({ ...current, [field]: event.target.value }));
 
   const [sizeErrors, setSizeErrors] = useState<FieldErrors>({});
+  const [warnings, setWarnings] = useState<string[]>([]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    save(false);
+  }
+
+  function save(confirmed: boolean) {
     const inputSize = addHiddenCase ? hiddenTestTextErrors(values.hiddenInput) : undefined;
     const outputSize = addHiddenCase ? hiddenTestTextErrors(values.hiddenOutput) : undefined;
     const absoluteTolerance = parseTolerance(checking.floatAbsoluteTolerance);
@@ -108,9 +113,24 @@ function InternalProblemForm({ contest, existing }: FormProps) {
       ...(relativeTolerance === undefined ? { relativeTolerance: [toleranceError] } : {}),
     });
     if (inputSize || outputSize || absoluteTolerance === undefined || relativeTolerance === undefined) {
+      setWarnings([]);
       return;
     }
 
+    const missing = statementWarnings({
+      hasSample: existing?.testCases.some((test) => test.isSample) ?? false,
+      hasHidden: existing ? existing.testCases.some((test) => !test.isSample) : addHiddenCase,
+      adding: !existing,
+      constraints: sections.constraints,
+      timeLimit: values.timeLimitMs,
+      memoryLimit: values.memoryMb,
+    });
+    if (!confirmed && missing.length > 0) {
+      setWarnings(missing);
+      return;
+    }
+
+    setWarnings([]);
     const input = {
       label: values.label,
       title: values.title,
@@ -260,7 +280,14 @@ function InternalProblemForm({ contest, existing }: FormProps) {
           </div>
           <StatementPreview sections={sections} />
         </div>
-        <FormActions contest={contest} existing={existing} submitting={submitting} />
+        <FormActions
+          contest={contest}
+          existing={existing}
+          submitting={submitting}
+          warnings={warnings}
+          onSaveAnyway={() => save(true)}
+          onKeepEditing={() => setWarnings([])}
+        />
       </form>
     </ProblemFormLayout>
   );
@@ -420,17 +447,65 @@ function Breadcrumb({ contest, existing }: FormProps) {
   );
 }
 
-function FormActions({ contest, existing, submitting }: FormProps & { submitting: boolean }) {
+interface StatementCheck {
+  hasSample: boolean;
+  hasHidden: boolean;
+  adding: boolean;
+  constraints: string;
+  timeLimit: string;
+  memoryLimit: string;
+}
+
+export function statementWarnings(check: StatementCheck): string[] {
+  return [
+    ...(check.hasSample ? [] : [check.adding ? "No sample test yet. Add samples on the problem page after saving." : "No sample test."]),
+    ...(check.hasHidden ? [] : ["No hidden test. Submissions are judged on hidden tests."]),
+    ...(check.constraints.trim() === "" ? ["Constraints are empty."] : []),
+    ...(check.timeLimit.trim() === "" ? ["Time limit is missing."] : []),
+    ...(check.memoryLimit.trim() === "" ? ["Memory limit is missing."] : []),
+  ];
+}
+
+interface WarningProps {
+  warnings?: string[];
+  onSaveAnyway?: () => void;
+  onKeepEditing?: () => void;
+}
+
+function FormActions({ contest, existing, submitting, warnings = [], onSaveAnyway, onKeepEditing }: FormProps & WarningProps & { submitting: boolean }) {
   return (
     <div className="sticky bottom-0 z-10 -mx-4 mt-8 border-t border-rule bg-surface/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 2xl:-mx-12 2xl:px-12">
-      <div className="flex flex-wrap items-center justify-end gap-3 pr-14 sm:pr-16">
-        <ButtonLink variant="secondary" to={existing ? `${organizerProblemsPath(contest.id)}/${existing.id}` : problemsHome(contest).to}>
-          Cancel
-        </ButtonLink>
-        <Button type="submit" busy={submitting}>
-          {submitting ? "Saving…" : existing ? "Save changes" : "Add problem"}
-        </Button>
-      </div>
+      {warnings.length > 0 ? (
+        <div role="alertdialog" aria-labelledby="save-warnings-heading" className="flex flex-wrap items-end justify-between gap-3 pr-14 sm:pr-16">
+          <div className="min-w-0 text-sm">
+            <p id="save-warnings-heading" className="font-semibold">
+              Check before saving
+            </p>
+            <ul className="mt-1 list-disc pl-5 text-muted">
+              {warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="secondary" onClick={onKeepEditing}>
+              Keep editing
+            </Button>
+            <Button onClick={onSaveAnyway} busy={submitting}>
+              {submitting ? "Saving…" : "Save anyway"}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-end gap-3 pr-14 sm:pr-16">
+          <ButtonLink variant="secondary" to={existing ? `${organizerProblemsPath(contest.id)}/${existing.id}` : problemsHome(contest).to}>
+            Cancel
+          </ButtonLink>
+          <Button type="submit" busy={submitting}>
+            {submitting ? "Saving…" : existing ? "Save changes" : "Add problem"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

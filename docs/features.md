@@ -118,6 +118,7 @@ Answers are checked token by token with the ICPC/Kattis default rules: by defaul
 |---|---|
 | Create and edit | Title, description, additional rules, mode, and a schedule in Bangladesh time with a calendar, shortcuts and a visual timeline. A contest can be edited until it starts; times that have passed are locked. |
 | Problems | Internal problems with a structured statement editor (statement, input, output, constraints, notes), time and memory limits, output checking settings, sample and hidden test cases (typed or uploaded as files or ZIP), difficulty and tags. Toph problem references (ID and URL) can also be added. |
+| Statement check | When an internal problem is saved with no sample test, no hidden test, empty constraints or a missing time or memory limit, the form lists what is missing and asks to "Save anyway" or "Keep editing". It only warns; the server still rejects an empty limit |
 | Solution test | Run a reference solution on every test case before publishing; nothing is stored |
 | Publish | Needs at least one problem, a hidden test for every internal problem, and a future schedule |
 | Unpublish | Back to draft, only before registration opens |
