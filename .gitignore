@@ -63,3 +63,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Organizer account scripts stay on the server machine only
+scripts/

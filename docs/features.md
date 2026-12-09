@@ -155,7 +155,7 @@ Answers are checked token by token with the ICPC/Kattis default rules: by defaul
 ### Organizer account (`/account`)
 
 - Profile (name, club role, department, phone), platform figures, your recorded actions, Change password, and the organizer team.
-- New organizer accounts are created only with a server command, never from the website. A forgotten organizer password is reset the same way.
+- New organizer accounts are created only with a server command, never from the website. A forgotten organizer password is reset the same way. The `scripts/*.cmd` helpers below are kept only on the machine that runs the server and are not in the repository; the `dotnet` commands work anywhere the server is set up.
   - Add an organizer: double-click `scripts/add-organizer.cmd` (asks for name, email and password), or run `dotnet run --project src/backend/KYAUCPChapter.API --launch-profile https -- provision-organizer --email <email> --name "<full name>"`.
   - Reset an organizer's password: double-click `scripts/reset-organizer-password.cmd`, or run `... -- reset-organizer-password --email <email>`. Lockout is cleared and other devices are signed out within a minute.
   - Change an organizer's email (also their sign-in name): double-click `scripts/change-organizer-email.cmd`, or run `... -- change-organizer-email --email <current email> --new-email <new email>`. Other devices are signed out within a minute.
