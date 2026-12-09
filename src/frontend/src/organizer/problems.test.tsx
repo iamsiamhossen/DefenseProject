@@ -7,6 +7,7 @@ import { cleared, installFakeServer, json, organizer, renderApp } from "../test/
 import { practiceLibraryId } from "../practice/practiceApi";
 import { practiceRedirect } from "./problemOwner";
 import { statementWarnings } from "./ProblemFormPage";
+import { judgedTestNumber } from "../problems/problemsApi";
 
 const contest = (phase: ContestPhase): ContestDetails => ({
   id: "c-1",
@@ -367,6 +368,8 @@ describe("problem page", () => {
     const hidden = screen.getByRole("region", { name: "Hidden test cases" });
     expect(within(samples).getByText("Sample 1")).toBeTruthy();
     expect(within(hidden).getByText("Hidden test 1")).toBeTruthy();
+    expect(within(samples).getByText("Test 1")).toBeTruthy();
+    expect(within(hidden).getByText("Test 2")).toBeTruthy();
     expect(within(hidden).getByText(/first 300 of 5,000 characters/)).toBeTruthy();
   });
 
@@ -392,8 +395,8 @@ describe("problem page", () => {
     await user.click(within(section).getByRole("button", { name: "Run all test cases" }));
 
     expect(await within(section).findByText("1 of 2 tests passed")).toBeTruthy();
-    expect(within(section).getByText("Sample 1")).toBeTruthy();
-    expect(within(section).getByText("Hidden test 1")).toBeTruthy();
+    expect(within(section).getByText("Sample 1 · test 1")).toBeTruthy();
+    expect(within(section).getByText("Hidden test 1 · test 2")).toBeTruthy();
     expect(within(section).getByText("Long text was cut to the first 64 KB.")).toBeTruthy();
     expect(calls.find((call) => call.path.endsWith("/runs"))?.body).toEqual({ language: "python3", sourceCode: "print(3)" });
   });
@@ -839,5 +842,30 @@ describe("statement check before saving", () => {
     expect(await screen.findByText("Problem saved.")).toBeTruthy();
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(calls.some((call) => call.method === "PUT")).toBe(true);
+  });
+});
+
+describe("judged test numbers", () => {
+  it("numbers every test in judging order, samples included, matching the test list", async () => {
+    expect(judgedTestNumber([{ position: 2 }, { position: 5 }, { position: 4 }], 5)).toBe(3);
+    expect(judgedTestNumber([{ position: 2 }], 9)).toBeNull();
+
+    server("Draft", {
+      "GET /api/organizer/contests/c-1/problems/p-1": () =>
+        json(200, {
+          ...internalProblem,
+          testCases: [
+            { position: 1, isSample: false, inputPreview: "h1", inputLength: 2, outputPreview: "1", outputLength: 1 },
+            { position: 2, isSample: false, inputPreview: "h2", inputLength: 2, outputPreview: "2", outputLength: 1 },
+            { position: 4, isSample: true, inputPreview: "s1", inputLength: 2, outputPreview: "3", outputLength: 1 },
+          ],
+        }),
+    });
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    const samples = await screen.findByRole("region", { name: "Samples" });
+    const hidden = screen.getByRole("region", { name: "Hidden test cases" });
+    expect(within(samples).getByText("Test 3")).toBeTruthy();
+    expect(within(hidden).getAllByText(/^Test \d$/).map((tag) => tag.textContent)).toEqual(["Test 1", "Test 2"]);
   });
 });

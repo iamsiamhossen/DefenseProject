@@ -60,7 +60,7 @@ public sealed class Judge0JudgeProvider(Judge0Client client, IOptions<Judge0Opti
                     continue;
                 }
 
-                return new JudgeOutcome.Judged(Verdict.WrongAnswer, maxTimeMs, maxMemoryKb);
+                return new JudgeOutcome.Judged(Verdict.WrongAnswer, maxTimeMs, maxMemoryKb, testNumber);
             }
 
             if (result.StatusId == Judge0Client.CompilationError && result.CompileOutput?.Trim() == Judge0Client.CompilationTimedOutMessage)
@@ -81,7 +81,7 @@ public sealed class Judge0JudgeProvider(Judge0Client client, IOptions<Judge0Opti
                 return Failure($"Judge0 reported '{result.StatusDescription}' (status {result.StatusId}) on test {testNumber}.");
             }
 
-            return new JudgeOutcome.Judged(verdict.Value, maxTimeMs, maxMemoryKb);
+            return new JudgeOutcome.Judged(verdict.Value, maxTimeMs, maxMemoryKb, verdict == Verdict.CompilationError ? null : testNumber);
         }
 
         return new JudgeOutcome.Judged(Verdict.Accepted, maxTimeMs, maxMemoryKb);

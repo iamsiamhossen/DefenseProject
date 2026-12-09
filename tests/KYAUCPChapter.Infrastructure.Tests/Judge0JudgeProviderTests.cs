@@ -57,8 +57,35 @@ public sealed class Judge0JudgeProviderTests
 
         var outcome = await Provider().SubmitAsync(Request(problem), CancellationToken.None);
 
-        Assert.Equal(new JudgeOutcome.Judged(Verdict.WrongAnswer, 10, 1024), outcome);
+        Assert.Equal(new JudgeOutcome.Judged(Verdict.WrongAnswer, 10, 1024, 1), outcome);
         Assert.Single(_judge0.Created);
+    }
+
+    [Theory]
+    [InlineData(5, 1000, Verdict.TimeLimitExceeded, 3)]
+    [InlineData(7, 262144, Verdict.MemoryLimitExceeded, 3)]
+    [InlineData(11, 2048, Verdict.RuntimeError, 3)]
+    [InlineData(6, null, Verdict.CompilationError, null)]
+    public async Task A_failing_verdict_reports_the_test_number_counting_samples_in_position_order(int statusId, int? memoryKb, Verdict verdict, int? failedTest)
+    {
+        var problem = NewProblem([new("s", "s", IsSample: true), new("h1", "h1"), new("h2", "h2"), new("h3", "h3")]);
+        _judge0.Results["s"] = [FakeJudge0.Status(3, stdout: "s")];
+        _judge0.Results["h1"] = [FakeJudge0.Status(3, stdout: "h1")];
+        _judge0.Results["h2"] = [FakeJudge0.Status(statusId, memory: memoryKb, compileOutput: "error")];
+
+        var outcome = Assert.IsType<JudgeOutcome.Judged>(await Provider().SubmitAsync(Request(problem), CancellationToken.None));
+
+        Assert.Equal((verdict, failedTest), (outcome.Verdict, outcome.FailedTestNumber));
+    }
+
+    [Fact]
+    public async Task An_accepted_submission_has_no_failed_test()
+    {
+        _judge0.Results["1 2"] = [FakeJudge0.Status(3, stdout: "3")];
+
+        var outcome = Assert.IsType<JudgeOutcome.Judged>(await Provider().SubmitAsync(Request(NewProblem([new("1 2", "3")])), CancellationToken.None));
+
+        Assert.Null(outcome.FailedTestNumber);
     }
 
     [Fact]
@@ -143,7 +170,7 @@ public sealed class Judge0JudgeProviderTests
 
         var outcome = await Provider().SubmitAsync(Request(problem), CancellationToken.None);
 
-        Assert.Equal(new JudgeOutcome.Judged(Verdict.WrongAnswer, 6, 900), outcome);
+        Assert.Equal(new JudgeOutcome.Judged(Verdict.WrongAnswer, 6, 900, 2), outcome);
         Assert.Equal(2, _judge0.Created.Count);
     }
 

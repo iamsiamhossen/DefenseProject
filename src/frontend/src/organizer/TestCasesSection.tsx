@@ -4,7 +4,7 @@ import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { LoadingState } from "../components/LoadingState";
 import { fieldLimits, hiddenTestTextErrors } from "../fieldLimits";
-import { problemsApi, type ProblemDetail, type TestCasePreview } from "../problems/problemsApi";
+import { judgedTestNumber, problemsApi, type ProblemDetail, type TestCasePreview } from "../problems/problemsApi";
 import { HiddenTestUpload } from "./HiddenTestUpload";
 import { TestDataField } from "./TestDataField";
 
@@ -93,6 +93,7 @@ function TestCaseGroup({ contestId, problem, editable, onChanged, isSample, titl
                 problemId={problem.id}
                 testCase={testCase}
                 name={caseName(isSample, index)}
+                judgedNumber={judgedTestNumber(problem.testCases, testCase.position)}
                 editable={editable}
                 onEdit={() => setEditing(testCase.position)}
                 onDeleted={onChanged}
@@ -139,6 +140,7 @@ function TestCaseRow({
   problemId,
   testCase,
   name,
+  judgedNumber,
   editable,
   onEdit,
   onDeleted,
@@ -147,6 +149,7 @@ function TestCaseRow({
   problemId: string;
   testCase: TestCasePreview;
   name: string;
+  judgedNumber: number | null;
   editable: boolean;
   onEdit: () => void;
   onDeleted: () => void;
@@ -171,7 +174,10 @@ function TestCaseRow({
   return (
     <li className="px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-semibold">{name}</h3>
+        <div className="flex items-baseline gap-2">
+          <h3 className="font-semibold">{name}</h3>
+          {judgedNumber !== null && <span className="text-sm text-muted tabular-nums">Test {judgedNumber}</span>}
+        </div>
         {editable && (
           <div className="flex flex-wrap gap-2">
             {confirming ? (

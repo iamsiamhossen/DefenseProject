@@ -476,6 +476,9 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.Property<int?>("ExecutionTimeMs")
                         .HasColumnType("int");
 
+                    b.Property<int?>("FailedTestNumber")
+                        .HasColumnType("int");
+
                     b.Property<string>("FailureReason")
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");

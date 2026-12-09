@@ -17,7 +17,7 @@ const verdicts: Record<Verdict, ResultLabel> = {
   CompilationError: { label: "Compilation error", className: "text-accent", tone: "accent" },
 };
 
-export function resultLabel(submission: Pick<Submission, "status" | "verdict">): ResultLabel {
+export function resultLabel(submission: Pick<Submission, "status" | "verdict">, failedTestNumber: number | null = null): ResultLabel {
   switch (submission.status) {
     case "Pending":
       return { label: "In queue", className: "text-muted", tone: "neutral", live: true };
@@ -29,12 +29,18 @@ export function resultLabel(submission: Pick<Submission, "status" | "verdict">):
     case "Cancelled":
       return { label: "Cancelled", className: "text-muted", tone: "neutral" };
     case "Completed":
-      return submission.verdict ? verdicts[submission.verdict] : { label: "Judged", className: "text-muted", tone: "neutral" };
+      if (!submission.verdict) {
+        return { label: "Judged", className: "text-muted", tone: "neutral" };
+      }
+
+      return failedTestNumber === null
+        ? verdicts[submission.verdict]
+        : { ...verdicts[submission.verdict], label: `${verdicts[submission.verdict].label} on test ${failedTestNumber}` };
   }
 }
 
-export function SubmissionResult({ submission }: { submission: Pick<Submission, "status" | "verdict"> }) {
-  const { label, tone, live } = resultLabel(submission);
+export function SubmissionResult({ submission, failedTestNumber = null }: { submission: Pick<Submission, "status" | "verdict">; failedTestNumber?: number | null }) {
+  const { label, tone, live } = resultLabel(submission, failedTestNumber);
   return (
     <Pill tone={tone} live={live}>
       {label}

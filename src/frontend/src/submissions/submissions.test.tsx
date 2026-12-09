@@ -497,6 +497,17 @@ describe("submission history pages", () => {
     expect(within(rows[0]!).getByRole("link").getAttribute("href")).toBe("/contests/c-1/submissions/s-3");
   });
 
+  it("shows participants only the verdict, never the failed test", async () => {
+    server({
+      "GET /api/contests/c-1/submissions": () => json(200, [{ ...submission({ status: "Completed", verdict: "WrongAnswer" }), failedTestNumber: 3 }]),
+    });
+    renderApp("/contests/c-1/submissions");
+
+    const table = await screen.findByRole("table", { name: "Submissions" });
+    expect(await within(table).findByText("Wrong answer")).toBeTruthy();
+    expect(screen.queryByText(/on test/)).toBeNull();
+  });
+
   it("shows an empty state", async () => {
     server({ "GET /api/contests/c-1/submissions": () => json(200, []) });
     renderApp("/contests/c-1/submissions");

@@ -38,6 +38,19 @@ public sealed class SubmissionProcessorTests(DatabaseFixture fixture) : Database
     }
 
     [Fact]
+    public async Task Stores_the_number_of_the_test_a_submission_failed_on()
+    {
+        await SeedAsync();
+        var submission = await SubmitAsync(Internal, minute: 1);
+        var judge = new FakeJudge(ProblemType.Internal) { OnSubmit = _ => new JudgeOutcome.Judged(Verdict.TimeLimitExceeded, 1000, 2048, 2) };
+
+        Assert.True(await JudgeNextAsync(judge));
+
+        var judged = await LoadAsync(submission);
+        Assert.Equal((Verdict.TimeLimitExceeded, 2), (judged.Verdict, judged.FailedTestNumber));
+    }
+
+    [Fact]
     public async Task Provider_failures_and_errors_fail_the_submission_without_a_verdict()
     {
         await SeedAsync();

@@ -87,6 +87,7 @@ export interface OrganizerSubmission {
   participant: string;
   failureReason: string | null;
   cancellationReason: string | null;
+  failedTestNumber: number | null;
 }
 
 export interface OrganizerSubmissionDetail extends OrganizerSubmission {

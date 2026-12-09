@@ -39,8 +39,8 @@ function monitor(queue: Partial<JudgingMonitor["queue"]> = {}): JudgingMonitor {
       ...queue,
     },
     submissions: [
-      { contestId: "c-1", contestTitle: "Monthly 12", submission: submission("s-2", "Completed", "Accepted"), participant: "Null Pointers", failureReason: null },
-      { contestId: "c-2", contestTitle: "Monthly 11", submission: submission("s-1", "Failed", null, true), participant: "Anika Rahman", failureReason: "Judge0 timed out." },
+      { contestId: "c-1", contestTitle: "Monthly 12", submission: submission("s-2", "Completed", "Accepted"), participant: "Null Pointers", failureReason: null, failedTestNumber: null },
+      { contestId: "c-2", contestTitle: "Monthly 11", submission: submission("s-1", "Failed", null, true), participant: "Anika Rahman", failureReason: "Judge0 timed out.", failedTestNumber: null },
     ],
   };
 }
@@ -123,5 +123,17 @@ describe("judging monitor", () => {
       await vi.advanceTimersByTimeAsync(judgingRefreshMs * 3);
     });
     expect(monitorCalls()).toBe(2);
+  });
+});
+
+describe("judging monitor verdicts", () => {
+  it("shows the test a submission failed on", async () => {
+    server(() => {
+      const body = monitor();
+      return { ...body, submissions: [{ ...body.submissions[0]!, submission: { ...body.submissions[0]!.submission, verdict: "TimeLimitExceeded" }, failedTestNumber: 2 }] };
+    });
+    renderApp("/organizer/judging");
+
+    expect(await screen.findByText("Time limit exceeded on test 2")).toBeTruthy();
   });
 });

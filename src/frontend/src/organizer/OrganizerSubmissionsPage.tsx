@@ -248,14 +248,14 @@ function ReviewList({ contestId, status, finalized, onChanged }: ReviewListProps
   );
 }
 
-function statusLabel({ submission }: OrganizerSubmission): { label: string; className: string } {
+function statusLabel({ submission, failedTestNumber }: OrganizerSubmission): { label: string; className: string } {
   switch (submission.status) {
     case "Failed":
       return { label: "Judging failed", className: "text-danger" };
     case "AwaitingRemoteVerdict":
       return { label: "Waiting for remote verdict", className: "text-muted" };
     default:
-      return resultLabel(submission);
+      return resultLabel(submission, failedTestNumber);
   }
 }
 

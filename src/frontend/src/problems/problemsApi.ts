@@ -114,6 +114,11 @@ export function formatLimits(problem: Pick<ProblemSummary, "timeLimitMs" | "memo
   return `${formatTimeLimit(problem.timeLimitMs)}, ${formatMemoryLimit(problem.memoryLimitKb)}`;
 }
 
+export function judgedTestNumber(testCases: Pick<TestCasePreview, "position">[], position: number): number | null {
+  const index = [...testCases].sort((a, b) => a.position - b.position).findIndex((testCase) => testCase.position === position);
+  return index < 0 ? null : index + 1;
+}
+
 export function formatOutputChecking(checking: OutputChecking): string {
   const parts = [
     checking.caseSensitive ? "Case-sensitive" : "Ignores case",

@@ -44,6 +44,7 @@ const item = (overrides: Partial<Submission> = {}, extra: Partial<OrganizerSubmi
   participant: "Team Balloon",
   failureReason: null,
   cancellationReason: null,
+  failedTestNumber: null,
   ...extra,
 });
 
@@ -315,5 +316,26 @@ describe("organizer contest page", () => {
     await screen.findByRole("heading", { level: 1, name: "KYAU Monthly Contest 12" });
     const link = screen.queryByRole("link", { name: "Review submissions" });
     expect(link?.getAttribute("href") ?? null).toBe(shown ? "/organizer/contests/c-1/submissions" : null);
+  });
+});
+
+describe("failed test number", () => {
+  it.each([
+    ["WrongAnswer", "Wrong answer on test 3"],
+    ["TimeLimitExceeded", "Time limit exceeded on test 3"],
+    ["MemoryLimitExceeded", "Memory limit exceeded on test 3"],
+    ["RuntimeError", "Runtime error on test 3"],
+  ] as const)("shows %s with the test it failed on", async (verdict, label) => {
+    server({ [list]: () => json(200, [item({ status: "Completed", verdict }, { failedTestNumber: 3 })]) });
+    renderApp("/organizer/contests/c-1/submissions");
+
+    expect(await within(await screen.findByRole("table", { name: "Contest submissions" })).findByText(label)).toBeTruthy();
+  });
+
+  it("shows only the verdict when no test number was saved", async () => {
+    server({ [list]: () => json(200, [item({ status: "Completed", verdict: "WrongAnswer" })]) });
+    renderApp("/organizer/contests/c-1/submissions");
+
+    expect(await within(await screen.findByRole("table", { name: "Contest submissions" })).findByText("Wrong answer")).toBeTruthy();
   });
 });

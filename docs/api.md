@@ -243,7 +243,7 @@ Problems in a contest can only change before it starts. Practice-library problem
 | POST | `/{contestId}/participants/{registrationId}/withdraw` | `reason` | Withdraws a participant |
 | POST | `/{contestId}/participants/{registrationId}/disqualify` | `reason` | Disqualifies a participant |
 | POST | `/{contestId}/participants/{registrationId}/reinstate` | `reason` | Reinstates a participant |
-| GET | `/{contestId}/submissions?status=` | | Every submission with participant, failure and cancellation reasons |
+| GET | `/{contestId}/submissions?status=` | | Every submission with participant, failure and cancellation reasons, and `failedTestNumber` (organizers only, also on the detail and `/api/organizer/judging`) |
 | GET | `/{contestId}/submissions/{submissionId}` | | One submission with its `sourceCode`, in every contest phase (participants still can't see code while the contest runs) |
 | POST | `/{contestId}/submissions/{submissionId}/retry` | | Queues a **Failed** submission again |
 | POST | `/{contestId}/submissions/{submissionId}/rejudge` | | Rejudges one **Completed** internal submission |

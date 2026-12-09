@@ -19,6 +19,7 @@ export interface MonitorSubmission {
   submission: Submission;
   participant: string;
   failureReason: string | null;
+  failedTestNumber: number | null;
 }
 
 export interface JudgingMonitor {

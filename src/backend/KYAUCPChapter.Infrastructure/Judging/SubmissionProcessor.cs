@@ -157,7 +157,7 @@ public sealed class SubmissionProcessor(
         switch (outcome)
         {
             case JudgeOutcome.Judged judged:
-                submission.Complete(judged.Verdict, judged.ExecutionTimeMs, judged.MemoryKb, Now());
+                submission.Complete(judged.Verdict, judged.ExecutionTimeMs, judged.MemoryKb, Now(), judged.FailedTestNumber);
                 break;
             case JudgeOutcome.AcceptedRemotely remote
                 when submission.Status == SubmissionStatus.Processing

@@ -51,6 +51,8 @@ public sealed class Submission
 
     public DateTime? JudgedAt { get; private set; }
 
+    public int? FailedTestNumber { get; private set; }
+
     public string? FailureReason { get; private set; }
 
     public string? CancellationReason { get; private set; }
@@ -147,7 +149,7 @@ public sealed class Submission
         Status = SubmissionStatus.AwaitingRemoteVerdict;
     }
 
-    public void Complete(Verdict verdict, int? executionTimeMs, int? memoryKb, DateTime judgedAt)
+    public void Complete(Verdict verdict, int? executionTimeMs, int? memoryKb, DateTime judgedAt, int? failedTestNumber = null)
     {
         EnsureStatus(SubmissionStatus.Processing, SubmissionStatus.AwaitingRemoteVerdict);
         if (executionTimeMs < 0 || memoryKb < 0)
@@ -155,10 +157,16 @@ public sealed class Submission
             throw new DomainException("Execution time and memory cannot be negative.");
         }
 
+        if (failedTestNumber < 1)
+        {
+            throw new DomainException("The failed test number starts at 1.");
+        }
+
         var ran = verdict is not Submissions.Verdict.CompilationError;
         Verdict = verdict;
         ExecutionTimeMs = ran ? executionTimeMs : null;
         MemoryKb = ran ? memoryKb : null;
+        FailedTestNumber = verdict is Submissions.Verdict.Accepted or Submissions.Verdict.CompilationError ? null : failedTestNumber;
         JudgedAt = judgedAt;
         Status = SubmissionStatus.Completed;
     }
@@ -195,6 +203,7 @@ public sealed class Submission
         Verdict = null;
         ExecutionTimeMs = null;
         MemoryKb = null;
+        FailedTestNumber = null;
         JudgedAt = null;
         Status = SubmissionStatus.Pending;
     }

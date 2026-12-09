@@ -145,7 +145,7 @@ function SubmissionTable({ rows }: { rows: MonitorSubmission[] }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-rule">
-          {rows.map(({ contestId, contestTitle, submission, participant, failureReason }) => (
+          {rows.map(({ contestId, contestTitle, submission, participant, failureReason, failedTestNumber }) => (
             <tr key={submission.id}>
               <td className="py-2 pr-3 whitespace-nowrap">{formatDateTime(submission.receivedAt)}</td>
               <td className="px-3 py-2">
@@ -165,7 +165,7 @@ function SubmissionTable({ rows }: { rows: MonitorSubmission[] }) {
               </td>
               <td className="px-3 py-2 whitespace-nowrap">{submission.languageName}</td>
               <td className="px-3 py-2">
-                <SubmissionResult submission={submission} />
+                <SubmissionResult submission={submission} failedTestNumber={failedTestNumber} />
                 {failureReason && <p className="mt-1 max-w-xs text-xs text-muted">{failureReason}</p>}
               </td>
             </tr>

@@ -260,6 +260,34 @@ public class SubmissionTests
         Assert.Equal("RUN-123", submission.RemoteSubmissionRef);
     }
 
+    [Theory]
+    [InlineData(Verdict.WrongAnswer, 3, 3)]
+    [InlineData(Verdict.TimeLimitExceeded, 1, 1)]
+    [InlineData(Verdict.MemoryLimitExceeded, 7, 7)]
+    [InlineData(Verdict.RuntimeError, 2, 2)]
+    [InlineData(Verdict.Accepted, 5, null)]
+    [InlineData(Verdict.CompilationError, 1, null)]
+    [InlineData(Verdict.WrongAnswer, null, null)]
+    public void A_failing_verdict_keeps_the_number_of_the_test_it_failed_on(Verdict verdict, int? failedTest, int? expected)
+    {
+        var submission = Submit();
+        submission.StartProcessing();
+
+        submission.Complete(verdict, 10, 1024, DuringContest.AddSeconds(3), failedTest);
+
+        Assert.Equal(expected, submission.FailedTestNumber);
+    }
+
+    [Fact]
+    public void Failed_test_numbers_start_at_one()
+    {
+        var submission = Submit();
+        submission.StartProcessing();
+
+        Assert.Throws<DomainException>(() => submission.Complete(Verdict.WrongAnswer, 10, 1024, DuringContest.AddSeconds(3), 0));
+        Assert.Equal(SubmissionStatus.Processing, submission.Status);
+    }
+
     [Fact]
     public void Rejudging_a_judged_submission_clears_its_verdict_and_queues_it_again()
     {
@@ -268,10 +296,10 @@ public class SubmissionTests
         Assert.Throws<DomainException>(() => submission.Rejudge(_contest, problem, AfterContest));
 
         submission.StartProcessing();
-        submission.Complete(Verdict.WrongAnswer, 120, 2048, DuringContest.AddSeconds(3));
+        submission.Complete(Verdict.WrongAnswer, 120, 2048, DuringContest.AddSeconds(3), 4);
         submission.Rejudge(_contest, problem, AfterContest);
 
-        Assert.Equal((SubmissionStatus.Pending, (Verdict?)null, (int?)null, (int?)null, (DateTime?)null), (submission.Status, submission.Verdict, submission.ExecutionTimeMs, submission.MemoryKb, submission.JudgedAt));
+        Assert.Equal((SubmissionStatus.Pending, (Verdict?)null, (int?)null, (int?)null, (DateTime?)null, (int?)null), (submission.Status, submission.Verdict, submission.ExecutionTimeMs, submission.MemoryKb, submission.JudgedAt, submission.FailedTestNumber));
         Assert.Throws<DomainException>(() => submission.Rejudge(_contest, problem, AfterContest));
         Assert.Throws<DomainException>(() => Judged(_contest, problem, _registration, DuringContest, Verdict.Accepted).Rejudge(_contest, AddJudgeableProblem(DraftContest(), "Z"), AfterContest));
     }

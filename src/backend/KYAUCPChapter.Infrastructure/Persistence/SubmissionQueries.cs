@@ -22,11 +22,11 @@ public sealed record SubmissionView(
 
 public sealed record SubmissionDetailView(SubmissionView Submission, string? SourceCode);
 
-public sealed record OrganizerSubmissionView(SubmissionView Submission, string Participant, string? FailureReason, string? CancellationReason);
+public sealed record OrganizerSubmissionView(SubmissionView Submission, string Participant, string? FailureReason, string? CancellationReason, int? FailedTestNumber);
 
-public sealed record OrganizerSubmissionDetailView(SubmissionView Submission, string Participant, string? FailureReason, string? CancellationReason, string SourceCode);
+public sealed record OrganizerSubmissionDetailView(SubmissionView Submission, string Participant, string? FailureReason, string? CancellationReason, int? FailedTestNumber, string SourceCode);
 
-public sealed record MonitorSubmissionView(Guid ContestId, string ContestTitle, SubmissionView Submission, string Participant, string? FailureReason);
+public sealed record MonitorSubmissionView(Guid ContestId, string ContestTitle, SubmissionView Submission, string Participant, string? FailureReason, int? FailedTestNumber);
 
 public sealed class SubmissionQueries(AppDbContext db)
 {
@@ -66,7 +66,8 @@ public sealed class SubmissionQueries(AppDbContext db)
             ToView(row),
             ParticipantOf(row, participants),
             row.FailureReason,
-            row.CancellationReason))];
+            row.CancellationReason,
+            row.FailedTestNumber))];
     }
 
     public async Task<OrganizerSubmissionDetailView?> FindForOrganizerAsync(Guid contestId, Guid submissionId, CancellationToken cancellationToken)
@@ -79,7 +80,7 @@ public sealed class SubmissionQueries(AppDbContext db)
 
         var participants = await ParticipantNamesAsync(db.ContestRegistrations.Where(r => r.Id == row.RegistrationId), cancellationToken);
         var sourceCode = await db.Submissions.Where(s => s.Id == submissionId).Select(s => s.SourceCode).SingleAsync(cancellationToken);
-        return new OrganizerSubmissionDetailView(ToView(row), ParticipantOf(row, participants), row.FailureReason, row.CancellationReason, sourceCode);
+        return new OrganizerSubmissionDetailView(ToView(row), ParticipantOf(row, participants), row.FailureReason, row.CancellationReason, row.FailedTestNumber, sourceCode);
     }
 
     public async Task<List<MonitorSubmissionView>> ListRecentAsync(SubmissionStatus? status, int limit, CancellationToken cancellationToken)
@@ -103,7 +104,8 @@ public sealed class SubmissionQueries(AppDbContext db)
             contests[row.ProblemId].Title,
             ToView(row),
             ParticipantOf(row, participants),
-            row.FailureReason))];
+            row.FailureReason,
+            row.FailedTestNumber))];
     }
 
     private Task<Dictionary<Guid, string>> ParticipantNamesAsync(IQueryable<ContestRegistration> registrations, CancellationToken cancellationToken) =>
@@ -148,7 +150,8 @@ public sealed class SubmissionQueries(AppDbContext db)
             ExecutionTimeMs = submission.ExecutionTimeMs,
             MemoryKb = submission.MemoryKb,
             FailureReason = submission.FailureReason,
-            CancellationReason = submission.CancellationReason
+            CancellationReason = submission.CancellationReason,
+            FailedTestNumber = submission.FailedTestNumber
         };
 
     private static SubmissionView ToView(SubmissionRow row) => new(
@@ -197,5 +200,7 @@ public sealed class SubmissionQueries(AppDbContext db)
         public string? FailureReason { get; init; }
 
         public string? CancellationReason { get; init; }
+
+        public int? FailedTestNumber { get; init; }
     }
 }

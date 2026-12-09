@@ -33,6 +33,33 @@ public sealed class OrganizerSubmissionTests(ApiFixture fixture) : WorkspaceTest
     }
 
     [Fact]
+    public async Task Organizers_see_the_failed_test_number_but_participants_and_public_boards_do_not()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var leader = await StudentAsync("221-15-102", "Leader Student");
+        var seeded = await SeedContestAsync(Stage.Running, team: (leader.Id, []));
+        var submission = await SeedSubmissionAsync(seeded.ContestId, leader.Id, minutesAgo: 1, s => s.Complete(Verdict.WrongAnswer, 10, 1024, DateTime.UtcNow, 3));
+
+        var list = Assert.Single((await ReadJsonAsync(await organizer.GetAsync(Submissions(seeded.ContestId)))).EnumerateArray());
+        var detail = await ReadJsonAsync(await organizer.GetAsync($"{Submissions(seeded.ContestId)}/{submission}"));
+        var monitor = (await ReadJsonAsync(await organizer.GetAsync("/api/organizer/judging"))).GetProperty("submissions").EnumerateArray()
+            .Single(s => s.GetProperty("submission").GetProperty("id").GetGuid() == submission);
+
+        Assert.Equal((3, 3, 3), (list.GetProperty("failedTestNumber").GetInt32(), detail.GetProperty("failedTestNumber").GetInt32(), monitor.GetProperty("failedTestNumber").GetInt32()));
+        foreach (var path in new[]
+        {
+            $"/api/contests/{seeded.ContestId}/submissions",
+            $"/api/contests/{seeded.ContestId}/submissions/{submission}",
+            $"/api/contests/{seeded.ContestId}/scoreboard",
+        })
+        {
+            var response = await leader.Client.GetAsync(path);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.DoesNotContain("failedTest", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
     public async Task Organizer_retries_a_failed_submission_and_only_failed_ones()
     {
         var organizer = await SignedInOrganizerAsync();

@@ -8,7 +8,7 @@ import { FieldErrors } from "../components/Field";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { fieldLimits, utf8Length } from "../fieldLimits";
-import { problemsApi, type ProblemDetail } from "../problems/problemsApi";
+import { judgedTestNumber, problemsApi, type ProblemDetail } from "../problems/problemsApi";
 import { RunResult } from "../submissions/RunResult";
 import { editorLanguages } from "../submissions/submissionFormat";
 import { submissionsApi, type CodeRunResult, type SubmissionLanguage } from "../submissions/submissionsApi";
@@ -80,7 +80,7 @@ function SolutionTestForm({ contestId, problem, languages }: SectionProps & { la
 
     const group = problem.testCases.filter((t) => t.isSample === testCase.isSample);
     const number = group.indexOf(testCase) + 1;
-    return testCase.isSample ? `Sample ${number}` : `Hidden test ${number}`;
+    return `${testCase.isSample ? `Sample ${number}` : `Hidden test ${number}`} · test ${judgedTestNumber(problem.testCases, position)}`;
   }
 
   async function run() {

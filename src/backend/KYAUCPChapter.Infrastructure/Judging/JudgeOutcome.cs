@@ -8,7 +8,7 @@ public abstract record JudgeOutcome
     {
     }
 
-    public sealed record Judged(Verdict Verdict, int? ExecutionTimeMs, int? MemoryKb) : JudgeOutcome;
+    public sealed record Judged(Verdict Verdict, int? ExecutionTimeMs, int? MemoryKb, int? FailedTestNumber = null) : JudgeOutcome;
 
     public sealed record AcceptedRemotely(string RemoteSubmissionRef) : JudgeOutcome;
 

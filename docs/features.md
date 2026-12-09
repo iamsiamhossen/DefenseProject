@@ -128,6 +128,7 @@ Answers are checked token by token with the ICPC/Kattis default rules: by defaul
 | Live operations | `/organizer/contests/:id/live`: judging queue, submission pace chart and recent activity |
 | Clarifications | `/organizer/contests/:id/clarifications`: answer privately or to everyone, dismiss, and send announcements |
 | Submissions | `/organizer/contests/:id/submissions`: filter by status; **View code** under any submission, even while the contest is running; retry failed judging, cancel with a reason, rejudge one submission or every submission for the contest or one problem |
+| Failed test | When an internal submission stops at its first failing test, organizers see "Wrong answer on test N" (also for time limit, memory limit and runtime error) in the submissions list and the judging monitor; participants and the scoreboard see only the verdict. N counts every test in judging order, samples first as listed, and the problem's test list shows each test's number as "Test N". Toph submissions and submissions judged before this was added show no number; a rejudge replaces it |
 | Scoreboard and finalize | `/organizer/contests/:id/scoreboard`: the full board even during a freeze; publish the final standings once every submission is judged or cancelled |
 
 ### Students (`/organizer/students`)
