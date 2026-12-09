@@ -112,7 +112,7 @@ public sealed class ScoreboardService(AppDbContext db, TimeProvider timeProvider
     }
 
     private Task<Contest?> LoadAsync(Guid contestId, CancellationToken cancellationToken) =>
-        db.Contests.AsNoTracking().Include(c => c.Problems).SingleOrDefaultAsync(c => c.Id == contestId, cancellationToken);
+        db.Contests.AsNoTracking().Include(c => c.Problems).SingleOrDefaultAsync(c => c.Id == contestId && !c.IsPracticeLibrary, cancellationToken);
 
     private async Task<List<ScoreboardEntry>> EntriesAsync(Guid contestId, CancellationToken cancellationToken) =>
         await (

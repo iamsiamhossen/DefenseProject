@@ -1,10 +1,11 @@
 import { Globe, Landmark, MapPin, Menu, ShieldCheck, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
+import { Link, Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 import { PasswordChangeRequired } from "../auth/PasswordChangeRequired";
 import { SessionUnavailable } from "../auth/SessionUnavailable";
 import { LogoMark, Wordmark } from "../components/Logo";
+import { practiceRedirect } from "../organizer/problemOwner";
 import { useInternalCopyTracking } from "../signals/useActivitySignals";
 import { BackToTop } from "./BackToTop";
 import { AccountNav, MainNav, publicItems } from "./SiteNav";
@@ -18,6 +19,7 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const { state } = useAuth();
   const mustChangePassword = state.status === "authenticated" && state.user.mustChangePassword;
+  const practicePath = practiceRedirect(pathname);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
@@ -64,7 +66,7 @@ export function AppLayout() {
       </header>
       <main id="main" tabIndex={-1} className={`${pageContainer} flex-1 py-8 outline-none`}>
         <SessionUnavailable />
-        {mustChangePassword ? <PasswordChangeRequired /> : <Outlet />}
+        {mustChangePassword ? <PasswordChangeRequired /> : practicePath ? <Navigate to={practicePath} replace /> : <Outlet />}
       </main>
       <SiteFooter />
       <BackToTop />

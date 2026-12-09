@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { AccountPage } from "./auth/AccountPage";
 import { GuestOnly, RequireAuth } from "./auth/guards";
 import { RegisterPage } from "./auth/RegisterPage";
@@ -79,6 +79,10 @@ export const routes: RouteObject[] = [
       { path: "organizer/contests/:contestId/problems/new/:type", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
       { path: "organizer/contests/:contestId/problems/:problemId", element: <RequireAuth role="Organizer"><ProblemPage /></RequireAuth> },
       { path: "organizer/contests/:contestId/problems/:problemId/edit", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
+      { path: "organizer/practice/problems/new/internal", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
+      { path: "organizer/practice/problems/new/toph", element: <Navigate to="/organizer/practice/problems/new/internal" replace /> },
+      { path: "organizer/practice/problems/:problemId", element: <RequireAuth role="Organizer"><ProblemPage /></RequireAuth> },
+      { path: "organizer/practice/problems/:problemId/edit", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
       { path: "*", element: <StatusPage title="Page not found" message="The page you're looking for doesn't exist or has moved." /> },
     ],
   },

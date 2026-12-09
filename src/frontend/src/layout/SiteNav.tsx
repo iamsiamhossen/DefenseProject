@@ -26,6 +26,7 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   end?: boolean;
+  activeUnder?: string;
 }
 
 interface NavGroup {
@@ -34,7 +35,7 @@ interface NavGroup {
 }
 
 const contests: NavItem = { to: "/contests", label: "Contests", icon: Trophy, end: true };
-const practice: NavItem = { to: "/practice", label: "Practice", icon: Dumbbell };
+const practice: NavItem = { to: "/practice", label: "Practice", icon: Dumbbell, activeUnder: "/organizer/practice/" };
 const leaderboard: NavItem = { to: "/leaderboard", label: "Leaderboard", icon: Medal };
 const notices: NavItem = { to: "/notices", label: "Notices", icon: Megaphone };
 const blog: NavItem = { to: "/blog", label: "Blog", icon: BookOpen };
@@ -77,6 +78,7 @@ function roleOf(user: CurrentUser | null): Role {
 export function MainNav({ vertical = false }: { vertical?: boolean }) {
   const { state } = useAuth();
   const groups = groupsByRole[roleOf(state.status === "authenticated" ? state.user : null)];
+  const { pathname } = useLocation();
 
   const linkClasses = ({ isActive }: { isActive: boolean }) =>
     vertical
@@ -98,12 +100,19 @@ export function MainNav({ vertical = false }: { vertical?: boolean }) {
         >
           {vertical && <p className="px-2.5 pb-1.5 text-xs font-semibold text-muted">{group.label}</p>}
           <div className={vertical ? "grid gap-0.5" : "contents"}>
-            {group.items.map(({ to, label, icon: Icon, end }) => (
-              <NavLink key={to} to={to} end={end} className={linkClasses}>
-                <Icon aria-hidden="true" className="size-4 shrink-0" />
-                {label}
-              </NavLink>
-            ))}
+            {group.items.map(({ to, label, icon: Icon, end, activeUnder }) =>
+              activeUnder && pathname.startsWith(activeUnder) ? (
+                <Link key={to} to={to} aria-current="page" className={linkClasses({ isActive: true })}>
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  {label}
+                </Link>
+              ) : (
+                <NavLink key={to} to={to} end={end} className={linkClasses}>
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  {label}
+                </NavLink>
+              ),
+            )}
           </div>
         </div>
       ))}

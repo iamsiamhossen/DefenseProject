@@ -7,7 +7,7 @@ import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { formatDateTime } from "../contests/contestFormat";
 import { organizerContestsApi, type ContestListItem, type ContestPhase } from "../contests/contestsApi";
-import { practiceLibraryId } from "../practice/practiceApi";
+import { practiceProblemsPath } from "./problemOwner";
 import { LiveWatch } from "./LiveWatch";
 import { OrganizerStrip } from "./OrganizerStrip";
 
@@ -72,7 +72,7 @@ export function OrganizerDashboard() {
             <Plus aria-hidden="true" />
             New contest
           </ButtonLink>
-          <ButtonLink to={`/organizer/contests/${practiceLibraryId}/problems/new/internal`} variant="secondary">
+          <ButtonLink to={`${practiceProblemsPath}/new/internal`} variant="secondary">
             <Plus aria-hidden="true" />
             Practice problem
           </ButtonLink>

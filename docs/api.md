@@ -88,7 +88,7 @@ Passwords: 8–15 characters with at least one digit, one uppercase and one lowe
 |---|---|---|---|
 | GET | `/api/contests` | Public | Published and finalized contests, newest first |
 | GET | `/api/contests/{contestId}` | Public | Contest details, schedule, phase and rules |
-| GET | `/api/contests/{contestId}/scoreboard` | Public | Live standings, frozen standings or final standings |
+| GET | `/api/contests/{contestId}/scoreboard` | Public | Live standings, frozen standings or final standings; 404 for the practice library |
 | GET | `/api/leaderboard` | Public | Club leaderboard across all finalized contests |
 | GET | `/api/practice/problems` | Public | Practice problems; includes your solved status when you're a student |
 | GET | `/api/submission-languages` | Signed in | `[{ id, name }]`: `c`, `cpp17`, `java`, `python3` |
@@ -191,7 +191,7 @@ All paths start with `/api/organizer/contests`. Access: **Organizer**.
 | POST | `/{id}/publish` | | Publishes a draft (needs problems, hidden tests and a future schedule) |
 | POST | `/{id}/unpublish` | | Back to draft, only before registration opens |
 | DELETE | `/{id}` | | Deletes a draft without registrations or submissions |
-| GET | `/{id}/scoreboard` | | Full scoreboard (ignores the freeze) and the number of unresolved submissions |
+| GET | `/{id}/scoreboard` | | Full scoreboard (ignores the freeze) and the number of unresolved submissions; 404 for the practice library |
 | GET | `/{id}/live` | | Live operations: judging queue, recent activity and submission pace |
 | POST | `/{id}/finalize` | | Publishes the final standings after the contest ends; every submission must be judged or cancelled |
 

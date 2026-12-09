@@ -178,6 +178,26 @@ public sealed class PracticeLibraryTests(ApiFixture fixture) : WorkspaceTest(fix
         Assert.Equal(("P1", "P2"), (first.GetProperty("label").GetString(), second.GetProperty("label").GetString()));
     }
 
+    [Fact]
+    public async Task The_library_has_no_scoreboard_and_is_not_counted_as_a_contest()
+    {
+        await SeedLibraryAsync();
+        var organizer = await SignedInOrganizerAsync();
+        var student = await StudentAsync("221-15-001", "Anika Rahman");
+        var finalized = await SeedContestAsync(Stage.Ended);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(organizer, $"/api/organizer/contests/{finalized.ContestId}/finalize")).StatusCode);
+
+        using var visitor = NewClient();
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"/api/contests/{Library.PracticeLibraryId}/scoreboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await student.Client.GetAsync($"/api/contests/{Library.PracticeLibraryId}/scoreboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await organizer.GetAsync($"/api/organizer/contests/{Library.PracticeLibraryId}/scoreboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync($"/api/contests/{finalized.ContestId}/scoreboard")).StatusCode);
+
+        var counts = (await ReadJsonAsync(await organizer.GetAsync("/api/organizer/me"))).GetProperty("activity").GetProperty("contests");
+        Assert.Equal(1, counts.GetProperty("finalized").GetInt32());
+        student.Client.Dispose();
+    }
+
     private async Task SeedLibraryAsync()
     {
         await using var db = Fixture.Database.CreateContext();

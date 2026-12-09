@@ -1,7 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ContestListItem, ContestPhase } from "../contests/contestsApi";
-import { practiceLibraryId } from "../practice/practiceApi";
 import { installFakeServer, json, organizer, renderApp } from "../test/fakeServer";
 
 const queue = {
@@ -81,7 +80,7 @@ describe("organizer dashboard", () => {
     const actions = within(screen.getByRole("navigation", { name: "Quick actions" })).getAllByRole("link");
     expect(actions.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["New contest", "/organizer/contests/new"],
-      ["Practice problem", `/organizer/contests/${practiceLibraryId}/problems/new/internal`],
+      ["Practice problem", "/organizer/practice/problems/new/internal"],
       ["Publish notice", "/organizer/notices/new"],
       ["Write blog post", "/organizer/blog/new"],
     ]);

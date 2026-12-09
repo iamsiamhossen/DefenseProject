@@ -9,7 +9,8 @@ import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { progressLabel } from "../problems/problemProgress";
 import { difficulties, difficultyClasses, formatAcceptance, problemTags, tagOrder, type ProblemDifficulty, type ProblemTag } from "../problems/problemClassification";
-import { practiceApi, practiceLibraryId, type PracticeProblem } from "./practiceApi";
+import { organizerProblemsPath, practiceProblemsPath } from "../organizer/problemOwner";
+import { practiceApi, type PracticeProblem } from "./practiceApi";
 
 type StatusFilter = "all" | "unsolved" | "solved";
 
@@ -48,7 +49,7 @@ export function PracticePage() {
 
   function problemLink(problem: PracticeProblem): string {
     return isOrganizer
-      ? `/organizer/contests/${problem.contestId}/problems/${problem.id}`
+      ? `${organizerProblemsPath(problem.contestId)}/${problem.id}`
       : `/contests/${problem.contestId}/problems/${problem.id}`;
   }
 
@@ -57,7 +58,7 @@ export function PracticePage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Practice problems</h1>
         {isOrganizer && (
-          <ButtonLink to={`/organizer/contests/${practiceLibraryId}/problems/new/internal`}>
+          <ButtonLink to={`${practiceProblemsPath}/new/internal`}>
             <Plus aria-hidden="true" />
             Add practice problem
           </ButtonLink>

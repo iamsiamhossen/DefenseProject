@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { ContestDetails, ContestPhase } from "../contests/contestsApi";
 import type { ProblemDetail, ProblemSummary } from "../problems/problemsApi";
 import { cleared, installFakeServer, json, organizer, renderApp } from "../test/fakeServer";
+import { practiceLibraryId } from "../practice/practiceApi";
+import { practiceRedirect } from "./problemOwner";
 
 const contest = (phase: ContestPhase): ContestDetails => ({
   id: "c-1",
@@ -578,35 +580,48 @@ describe("problem page", () => {
   });
 });
 
+
 describe("practice library problems", () => {
-  const library = { ...contest("Finalized"), id: "lib", title: "Practice library", isPracticeLibrary: true };
+  const L = practiceLibraryId;
+  const library = { ...contest("Finalized"), id: L, title: "Practice library", isPracticeLibrary: true };
 
   function libraryServer(extra: Parameters<typeof installFakeServer>[0] = {}) {
     return installFakeServer({
       "GET /api/auth/me": () => json(200, organizer),
-      "GET /api/organizer/contests/lib": () => json(200, { contest: library, problemCount: 1 }),
-      "GET /api/organizer/contests/lib/problems/p-1": () => json(200, { ...internalProblem, contestId: "lib" }),
+      [`GET /api/organizer/contests/${L}`]: () => json(200, { contest: library, problemCount: 1 }),
+      [`GET /api/organizer/contests/${L}/problems/p-1`]: () => json(200, { ...internalProblem, contestId: L }),
       "GET /api/submission-languages": () => json(200, [{ id: "cpp17", name: "C++17 (GCC)" }]),
       "GET /api/practice/problems": () => json(200, []),
       ...extra,
     });
   }
 
-  it("adds a practice problem with a required hidden test case and returns to practice on cancel", async () => {
+  function practiceNavLink() {
+    return within(screen.getAllByRole("navigation", { name: "Main" })[0]!).getByRole("link", { name: "Practice" });
+  }
+
+  it("adds a practice problem on a practice route, highlighting Practice and returning to practice on cancel", async () => {
     libraryServer();
-    renderApp("/organizer/contests/lib/problems/new/internal");
+    const router = renderApp("/organizer/practice/problems/new/internal");
 
     expect(await screen.findByText("Practice problems are judged on hidden test cases, so a new one must start with one.")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/organizer/practice/problems/new/internal");
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/practice");
     const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(breadcrumb).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Practice problems", "/practice"]]);
+    expect(practiceNavLink().getAttribute("aria-current")).toBe("page");
+    const main = screen.getAllByRole("navigation", { name: "Main" })[0]!;
+    expect(within(main).getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page").map((link) => link.textContent)).toEqual(["Practice"]);
   });
 
-  it("hides the label for practice problems because the server assigns it", async () => {
-    const calls = libraryServer({ "POST /api/organizer/contests/lib/problems/internal": () => json(201, { ...internalProblem, id: "p-9", contestId: "lib", label: "P4" }) });
+  it("hides the label for practice problems and opens the saved problem on its practice route", async () => {
+    const calls = libraryServer({
+      [`POST /api/organizer/contests/${L}/problems/internal`]: () => json(201, { ...internalProblem, id: "p-9", contestId: L, label: "P4" }),
+      [`GET /api/organizer/contests/${L}/problems/p-9`]: () => json(200, { ...internalProblem, id: "p-9", contestId: L, label: "P4" }),
+    });
     const user = userEvent.setup();
-    renderApp("/organizer/contests/lib/problems/new/internal");
+    const router = renderApp("/organizer/practice/problems/new/internal");
 
     await screen.findByText(/must start with one/);
     expect(screen.queryByLabelText(/^Label/)).toBeNull();
@@ -616,17 +631,35 @@ describe("practice library problems", () => {
     await user.type(screen.getByLabelText("Expected output"), "Even");
     await user.click(screen.getByRole("button", { name: "Add problem" }));
 
-    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/organizer/practice/problems/p-9"));
     expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ title: "Even or Odd" });
   });
 
-  it("keeps practice problems editable and returns to practice after deleting", async () => {
-    libraryServer({ "DELETE /api/organizer/contests/lib/problems/p-1": () => json(204) });
+  it("edits a practice problem on its practice route and links back to it", async () => {
+    libraryServer({ [`PUT /api/organizer/contests/${L}/problems/p-1/internal`]: () => json(200, { ...internalProblem, contestId: L }) });
     const user = userEvent.setup();
-    renderApp("/organizer/contests/lib/problems/p-1");
+    const router = renderApp("/organizer/practice/problems/p-1/edit");
+
+    expect(((await screen.findByLabelText(/^Title/)) as HTMLInputElement).value).toBe("Sum of Two");
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(breadcrumb).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Practice problems", "/practice"],
+      ["Sum of Two", "/organizer/practice/problems/p-1"],
+    ]);
+    expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/organizer/practice/problems/p-1");
+    expect(practiceNavLink().getAttribute("aria-current")).toBe("page");
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/organizer/practice/problems/p-1"));
+  });
+
+  it("keeps practice problems editable and returns to practice after deleting", async () => {
+    libraryServer({ [`DELETE /api/organizer/contests/${L}/problems/p-1`]: () => json(204) });
+    const user = userEvent.setup();
+    renderApp("/organizer/practice/problems/p-1");
 
     expect((await screen.findByRole("link", { name: "Practice problems" })).getAttribute("href")).toBe("/practice");
-    expect(screen.getByRole("link", { name: "Edit problem" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Edit problem" }).getAttribute("href")).toBe("/organizer/practice/problems/p-1/edit");
     expect(screen.queryByText(/problems are locked/)).toBeNull();
     const deleteSection = screen.getByRole("region", { name: "Delete problem" });
     await user.click(within(deleteSection).getByRole("button", { name: "Delete…" }));
@@ -634,5 +667,30 @@ describe("practice library problems", () => {
 
     expect(await screen.findByText("Problem deleted.")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Practice problems" })).toBeTruthy();
+  });
+
+  it.each([
+    ["/organizer/practice/problems/new/toph", "/organizer/practice/problems/new/internal"],
+    [`/organizer/contests/${L}/problems/new/internal`, "/organizer/practice/problems/new/internal"],
+    [`/organizer/contests/${L}/problems/new/toph`, "/organizer/practice/problems/new/internal"],
+    [`/organizer/contests/${L}/problems/p-1`, "/organizer/practice/problems/p-1"],
+    [`/organizer/contests/${L}/problems/p-1/edit`, "/organizer/practice/problems/p-1/edit"],
+    [`/organizer/contests/${L}`, "/practice"],
+    [`/organizer/contests/${L}/scoreboard`, "/practice"],
+    [`/contests/${L}`, "/practice"],
+    [`/contests/${L}/scoreboard`, "/practice"],
+  ])("redirects %s to %s", async (from, to) => {
+    libraryServer();
+    const router = renderApp(from);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(to));
+    expect(router.state.location.pathname).not.toContain(L);
+  });
+
+  it("leaves other contests and the student practice problem page alone", () => {
+    expect(practiceRedirect("/organizer/contests/c-1/problems/new/internal")).toBeNull();
+    expect(practiceRedirect("/organizer/contests/c-1")).toBeNull();
+    expect(practiceRedirect("/contests/c-1")).toBeNull();
+    expect(practiceRedirect(`/contests/${L}/problems/p-1`)).toBeNull();
   });
 });

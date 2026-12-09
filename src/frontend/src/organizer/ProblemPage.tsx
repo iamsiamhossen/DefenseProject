@@ -11,12 +11,13 @@ import { organizerContestsApi } from "../contests/contestsApi";
 import { formatLimits, problemsApi, type ProblemDetail } from "../problems/problemsApi";
 import { Statement } from "../statements/Statement";
 import { PracticeDetailsSection } from "./PracticeDetailsSection";
-import { problemsEditable, problemsHome } from "./problemOwner";
+import { practiceLibraryId } from "../practice/practiceApi";
+import { organizerProblemsPath, problemsEditable, problemsHome } from "./problemOwner";
 import { SolutionTestSection } from "./SolutionTestSection";
 import { TestCasesSection } from "./TestCasesSection";
 
 export function ProblemPage() {
-  const { contestId = "", problemId = "" } = useParams();
+  const { contestId = practiceLibraryId, problemId = "" } = useParams();
   const saved = (useLocation().state as { saved?: string } | null)?.saved;
   const { state, reload } = useApiData(
     () => Promise.all([organizerContestsApi.get(contestId), problemsApi.get(contestId, problemId)]),
@@ -46,7 +47,7 @@ export function ProblemPage() {
           {problem.title}
         </h1>
         {editable && (
-          <ButtonLink to={`/organizer/contests/${contest.id}/problems/${problem.id}/edit`} variant="secondary">
+          <ButtonLink to={`${organizerProblemsPath(contest.id)}/${problem.id}/edit`} variant="secondary">
             Edit problem
           </ButtonLink>
         )}

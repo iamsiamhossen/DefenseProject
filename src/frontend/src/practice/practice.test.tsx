@@ -87,11 +87,13 @@ describe("practice problems", () => {
   });
 
   it("links organizers to the organizer problem page and lets them add practice problems", async () => {
-    installFakeServer({ "GET /api/auth/me": () => json(200, organizer), "GET /api/practice/problems": () => json(200, anonymous) });
+    const libraryProblem = { ...anonymous[2]!, id: "p-9", contestId: practiceLibraryId, contestTitle: "Practice library", label: "P1", title: "Even or Odd" };
+    installFakeServer({ "GET /api/auth/me": () => json(200, organizer), "GET /api/practice/problems": () => json(200, [...anonymous, libraryProblem]) });
     renderApp("/practice");
 
     expect((await screen.findByRole("link", { name: /Sum of Two/ })).getAttribute("href")).toBe("/organizer/contests/c-1/problems/p-1");
-    expect(screen.getByRole("link", { name: "Add practice problem" }).getAttribute("href")).toBe(`/organizer/contests/${practiceLibraryId}/problems/new/internal`);
+    expect(screen.getByRole("link", { name: /Even or Odd/ }).getAttribute("href")).toBe("/organizer/practice/problems/p-9");
+    expect(screen.getByRole("link", { name: "Add practice problem" }).getAttribute("href")).toBe("/organizer/practice/problems/new/internal");
   });
 
   it("offers adding practice problems only to organizers", async () => {

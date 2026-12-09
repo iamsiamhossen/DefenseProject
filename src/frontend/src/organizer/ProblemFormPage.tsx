@@ -9,7 +9,8 @@ import { LoadingState } from "../components/LoadingState";
 import { StatusPage } from "../components/StatusPage";
 import { TextField } from "../components/TextField";
 import { organizerContestsApi, type ContestDetails } from "../contests/contestsApi";
-import { assignedByServer, problemsEditable, problemsHome, requiresHiddenTestCase } from "./problemOwner";
+import { practiceLibraryId } from "../practice/practiceApi";
+import { assignedByServer, organizerProblemsPath, problemsEditable, problemsHome, requiresHiddenTestCase } from "./problemOwner";
 import { StatementFields, StatementPreview } from "./StatementEditor";
 import { TestDataField } from "./TestDataField";
 import { composeStatement, emptySections, parseStatement, type StatementSections } from "./statementSections";
@@ -17,7 +18,7 @@ import { fieldLimits, hiddenTestTextErrors, problemLimits } from "../fieldLimits
 import { problemsApi, type ProblemDetail, type ProblemType } from "../problems/problemsApi";
 
 export function ProblemFormPage() {
-  const { contestId = "", problemId, type } = useParams();
+  const { contestId = practiceLibraryId, problemId, type } = useParams();
   const { state, reload } = useApiData(
     () => Promise.all([organizerContestsApi.get(contestId), problemId ? problemsApi.get(contestId, problemId) : Promise.resolve(null)]),
     [contestId, problemId],
@@ -61,7 +62,7 @@ function useProblemSubmit(contest: ContestDetails) {
     setFieldErrors({});
     try {
       const saved = await save();
-      navigate(`/organizer/contests/${contest.id}/problems/${saved.id}`, { state: { saved: message } });
+      navigate(`${organizerProblemsPath(contest.id)}/${saved.id}`, { state: { saved: message } });
     } catch (caught) {
       const apiError = caught instanceof ApiError ? caught : new ApiError(0, "Saving failed. Try again.");
       const { "": formErrors, ...byField } = apiError.fieldErrors;
@@ -309,7 +310,7 @@ function Breadcrumb({ contest, existing }: FormProps) {
           { to: "/organizer/contests", label: "Contests" },
           { to: `/organizer/contests/${contest.id}`, label: contest.title },
         ]),
-    ...(existing ? [{ to: `/organizer/contests/${contest.id}/problems/${existing.id}`, label: existing.title }] : []),
+    ...(existing ? [{ to: `${organizerProblemsPath(contest.id)}/${existing.id}`, label: existing.title }] : []),
   ];
 
   return (
@@ -332,7 +333,7 @@ function FormActions({ contest, existing, submitting }: FormProps & { submitting
   return (
     <div className="sticky bottom-0 z-10 -mx-4 mt-8 border-t border-rule bg-surface/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 2xl:-mx-12 2xl:px-12">
       <div className="flex flex-wrap items-center justify-end gap-3 pr-14 sm:pr-16">
-        <ButtonLink variant="secondary" to={existing ? `/organizer/contests/${contest.id}/problems/${existing.id}` : problemsHome(contest).to}>
+        <ButtonLink variant="secondary" to={existing ? `${organizerProblemsPath(contest.id)}/${existing.id}` : problemsHome(contest).to}>
           Cancel
         </ButtonLink>
         <Button type="submit" busy={submitting}>
