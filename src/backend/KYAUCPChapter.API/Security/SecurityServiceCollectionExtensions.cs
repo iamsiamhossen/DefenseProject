@@ -21,6 +21,8 @@ public static class SecurityServiceCollectionExtensions
                 options.SignIn.RequireConfirmedAccount = false;
                 options.SignIn.RequireConfirmedEmail = false;
                 options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
                 PasswordPolicy.Apply(options.Password);
             })
             .AddPasswordValidator<MaximumPasswordLengthValidator>()

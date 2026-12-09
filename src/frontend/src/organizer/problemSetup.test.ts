@@ -10,7 +10,7 @@ async function deflate(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-async function makeZip(entries: { name: string; text: string; store?: boolean }[]): Promise<Blob> {
+async function makeZip(entries: { name: string; text: string; store?: boolean; listedSize?: number }[]): Promise<Blob> {
   const encoder = new TextEncoder();
   const locals: Uint8Array[] = [];
   const centrals: Uint8Array[] = [];
@@ -34,7 +34,7 @@ async function makeZip(entries: { name: string; text: string; store?: boolean }[
     cv.setUint32(0, 0x02014b50, true);
     cv.setUint16(10, method, true);
     cv.setUint32(20, data.length, true);
-    cv.setUint32(24, raw.length, true);
+    cv.setUint32(24, entry.listedSize ?? raw.length, true);
     cv.setUint16(28, name.length, true);
     cv.setUint32(42, offset, true);
     central.set(name, 46);
@@ -148,5 +148,15 @@ describe("zip reader", () => {
 
   it("rejects files that aren't ZIP archives", async () => {
     await expect(readZip(new Blob(["not a zip"]))).rejects.toBeInstanceOf(ZipError);
+  });
+
+  it.each([
+    ["deflated entry that unpacks past its listed size", { name: "bomb.in", text: "0".repeat(1_000_000), listedSize: 16 }],
+    ["deflated entry that unpacks short of its listed size", { name: "short.in", text: "1 2\n", listedSize: 4_096 }],
+    ["stored entry whose data doesn't match its listed size", { name: "stored.in", text: "1 2\n", store: true, listedSize: 1 }],
+  ])("rejects a %s", async (_case, entry) => {
+    const failure = readZip(await makeZip([entry]));
+    await expect(failure).rejects.toBeInstanceOf(ZipError);
+    await expect(failure).rejects.toThrow(`"${entry.name}" doesn't unpack to the size the ZIP lists.`);
   });
 });

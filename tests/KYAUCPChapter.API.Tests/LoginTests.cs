@@ -82,6 +82,35 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Five_failures_by_student_id_or_email_lock_the_account_for_fifteen_minutes()
+    {
+        var student = await RegisteredStudentAsync("221-15-002");
+        student.Client.Dispose();
+        (await SignedInOrganizerAsync("lockout@kyau.test")).Dispose();
+
+        Guid organizerId;
+        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
+        {
+            organizerId = (await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByEmailAsync("lockout@kyau.test"))!.Id;
+        }
+
+        foreach (var (identifier, userId) in new[] { ("221-15-002", student.Id), ("lockout@kyau.test", organizerId) })
+        {
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), identifier, "Wr0ng!Password")).StatusCode);
+            }
+
+            Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), identifier)).StatusCode);
+            await using var scope = Fixture.Factory.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var lockoutEnd = await users.GetLockoutEndDateAsync((await users.FindByIdAsync(userId.ToString()))!);
+            Assert.NotNull(lockoutEnd);
+            Assert.InRange(lockoutEnd.Value - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15).Add(TimeSpan.FromSeconds(5)));
+        }
+    }
+
+    [Fact]
     public async Task Existing_student_account_with_an_email_and_an_older_password_signs_in_with_the_student_id_only()
     {
         const string email = "legacy@kyau.test";

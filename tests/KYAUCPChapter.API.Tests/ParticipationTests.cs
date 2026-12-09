@@ -172,6 +172,27 @@ public sealed class ParticipationTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task A_leader_cannot_remove_a_member_of_another_team()
+    {
+        var contestId = await SeedContestAsync(ContestMode.Team);
+        var leader = await StudentAsync("221-15-101", "Leader Student");
+        var otherLeader = await StudentAsync("221-15-102", "Other Leader");
+        var otherMember = await StudentAsync("221-15-103", "Other Member");
+        await PostAsync(leader.Client, $"{Base(contestId)}/teams", new { name = "Null Pointers" });
+        var code = (await ReadJsonAsync(await PostAsync(otherLeader.Client, $"{Base(contestId)}/teams", new { name = "Off By One" }))).GetProperty("team").GetProperty("inviteCode").GetString();
+        await PostAsync(otherMember.Client, $"{Base(contestId)}/teams/join", new { inviteCode = code });
+
+        var removal = await DeleteAsync(leader.Client, $"{Base(contestId)}/team/members/{otherMember.Id}");
+
+        Assert.False(removal.IsSuccessStatusCode);
+        Assert.Equal("The student is not a member of this team.", await DetailAsync(removal));
+        Assert.Equal([("Other Leader", true), ("Other Member", false)], Members(await ReadJsonAsync(await otherMember.Client.GetAsync($"{Base(contestId)}/participation"))));
+        leader.Client.Dispose();
+        otherLeader.Client.Dispose();
+        otherMember.Client.Dispose();
+    }
+
+    [Fact]
     public async Task Only_the_leader_disbands_and_disbanding_removes_the_registration()
     {
         var contestId = await SeedContestAsync(ContestMode.Team);

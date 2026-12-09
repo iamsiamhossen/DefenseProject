@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { ReadingArticle } from "../blog/ReadingArticle";
 import { Statement } from "./Statement";
 
 describe("problem statements", () => {
@@ -37,5 +38,30 @@ describe("problem statements", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("b")).toBeNull();
     expect(container.querySelector("a")?.getAttribute("href") ?? "").not.toContain("javascript");
+  });
+
+  const hostile = [
+    "<script>window.hacked = true</script>",
+    '<a href="javascript:alert(1)">raw link</a>',
+    "[inline](javascript:alert(1))",
+    "[upper](JAVASCRIPT:alert(1))",
+    "[data](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)",
+    "[ref][bad]",
+    "[bad]: javascript:alert(1)",
+    "$\\href{javascript:alert(1)}{math link}$",
+    "[safe](https://example.com)",
+  ].join("\n\n");
+
+  it.each([
+    ["statements and notices", () => render(<Statement text={hostile} />)],
+    ["blog posts", () => render(<ReadingArticle text={hostile} />)],
+  ])("renders no scripts or unsafe links in %s", (_name, renderText) => {
+    const { container } = renderText();
+
+    expect(container.querySelector("script, iframe, object, embed")).toBeNull();
+    expect((window as { hacked?: boolean }).hacked).toBeUndefined();
+    const attributes = [...container.querySelectorAll("*")].flatMap((element) => [...element.attributes].map((attribute) => `${attribute.name}=${attribute.value}`));
+    expect(attributes.filter((attribute) => /^on|javascript:|data:text\/html/i.test(attribute))).toEqual([]);
+    expect([...container.querySelectorAll("a[href]")].map((link) => link.getAttribute("href")).filter(Boolean)).toEqual(["https://example.com"]);
   });
 });

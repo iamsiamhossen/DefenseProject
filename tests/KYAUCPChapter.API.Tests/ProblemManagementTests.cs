@@ -81,6 +81,21 @@ public sealed class ProblemManagementTests(ApiFixture fixture) : ApiTest(fixture
         Assert.Equal(["Label", "MemoryLimitKb", "Statement", "TimeLimitMs"], (await ErrorKeysAsync(tooLarge)).Order());
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(-1, -1)]
+    [InlineData(-2000, -262144)]
+    public async Task Zero_and_negative_time_and_memory_limits_are_rejected(int timeLimitMs, int memoryLimitKb)
+    {
+        using var organizer = await SignedInOrganizerAsync();
+        var contestId = await CreateDraftAsync(organizer);
+
+        var response = await PostAsync(organizer, Problems(contestId) + "/internal", Internal(timeLimitMs: timeLimitMs, memoryLimitKb: memoryLimitKb));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["MemoryLimitKb", "TimeLimitMs"], (await ErrorKeysAsync(response)).Order());
+    }
+
     [Fact]
     public async Task Values_at_the_approved_limits_are_accepted()
     {
