@@ -33,11 +33,13 @@ import { ProblemPage } from "./organizer/ProblemPage";
 import { PracticePage } from "./practice/PracticePage";
 import { ContestProblemPage } from "./problems/ContestProblemPage";
 import { ContestProblemsPage } from "./problems/ContestProblemsPage";
+import { BigScreenPage } from "./scoreboard/BigScreenPage";
 import { ScoreboardPage } from "./scoreboard/ScoreboardPage";
 import { ContestSubmissionsPage } from "./submissions/ContestSubmissionsPage";
 import { SubmissionPage } from "./submissions/SubmissionPage";
 
 export const routes: RouteObject[] = [
+  { path: "contests/:contestId/scoreboard/screen", element: <BigScreenPage /> },
   {
     element: <AppLayout />,
     children: [

@@ -39,6 +39,7 @@ flowchart LR
 | Contest list | `/contests` | Running, Upcoming and Past tabs with search; shows each contest's phase, start time, length, problems and registrations |
 | Contest overview | `/contests/:id` | Description, schedule, the standard rules plus the contest's own rules, and registration status |
 | Scoreboard | `/contests/:id/scoreboard` | Live ICPC scoreboard with problem balloons, first-solve stars, solved and tried counts, and freeze and final-standings notices |
+| Big screen | `/contests/:id/scoreboard/screen` | A projector view of the public scoreboard, opened from the organizer live page: dark, large type, no menus, the contest name and time left (or Frozen, Contest over, Final standings) at the top. Respects the freeze, refreshes every 30 seconds while visible, and when the rows don't fit scrolls slowly down, pauses 5 seconds at the bottom and starts again from the top; with reduced motion it turns a page every 15 seconds. A Full screen button shows while the mouse moves. No row is highlighted as "You" |
 | Club leaderboard | `/leaderboard` | Students ranked by problems solved across every finalized contest, then by total penalty; a team result counts for each member |
 | Practice list | `/practice` | Practice problems with source, difficulty, tags and acceptance rate, with filters |
 | Notices | `/notices`, `/notices/:id` | Club announcements; pinned notices first |

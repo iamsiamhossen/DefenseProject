@@ -1,3 +1,4 @@
+import { MonitorUp } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { useApiData } from "../api/useApiData";
@@ -61,6 +62,16 @@ export function LiveOperationsPage() {
       <div className="mt-1 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Live operations</h1>
         <PhasePill phase={data.phase} />
+        <a
+          href={`/contests/${contestId}/scoreboard/screen`}
+          target="_blank"
+          rel="noopener"
+          className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-action hover:underline"
+        >
+          <MonitorUp aria-hidden="true" className="size-4" />
+          Big screen
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
       </div>
       <p className="mt-1 text-sm text-muted tabular-nums" aria-live="off">
         {data.phase === "Running" || data.phase === "Ended"

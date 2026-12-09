@@ -145,3 +145,12 @@ describe("not arrived", () => {
     expect(screen.queryByRole("region", { name: "Not arrived" })).toBeNull();
   });
 });
+
+describe("big screen link", () => {
+  it("opens the projector scoreboard in a new tab", async () => {
+    server(() => live());
+    renderApp("/organizer/contests/c-1/live");
+    const link = await screen.findByRole("link", { name: /Big screen/ });
+    expect([link.getAttribute("href"), link.getAttribute("target")]).toEqual(["/contests/c-1/scoreboard/screen", "_blank"]);
+  });
+});
