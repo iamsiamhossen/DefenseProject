@@ -46,9 +46,12 @@ function PublicHome() {
 
   return (
     <>
-      <HomeHero contests={contests} board={board} aside={<LatestNotices />} />
+      <HomeHero contests={contests} board={board} />
       <UpcomingContests contests={contests} featuredId={featured?.id ?? null} />
-      <LatestPosts />
+      <div className="mt-12 grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <LatestNotices />
+        <LatestPosts />
+      </div>
       <StandingsExplainer />
     </>
   );

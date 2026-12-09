@@ -97,16 +97,14 @@ export function LatestPosts() {
   }
 
   return (
-    <section className="mt-12">
-      <LatestList
-        id="latest-posts"
-        title="From the blog"
-        allTo="/blog"
-        allLabel="All posts"
-        empty="No posts yet."
-        items={posts.slice(0, latestLimit).map((post) => ({ to: `/blog/${post.id}`, title: post.title, meta: `${categoryLabel(post.category)}, ${formatDateTime(post.publishedAt)}` }))}
-      />
-    </section>
+    <LatestList
+      id="latest-posts"
+      title="From the blog"
+      allTo="/blog"
+      allLabel="All posts"
+      empty="No posts yet."
+      items={posts.slice(0, latestLimit).map((post) => ({ to: `/blog/${post.id}`, title: post.title, meta: `${categoryLabel(post.category)}, ${formatDateTime(post.publishedAt)}` }))}
+    />
   );
 }
 

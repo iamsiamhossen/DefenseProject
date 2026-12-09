@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { ArrowRight, Dumbbell, History, Settings2, Trophy } from "lucide-react";
 import { Link } from "react-router";
 import { useAuth } from "../auth/AuthContext";
@@ -22,7 +21,7 @@ export function featuredContest(contests: ContestListItem[], now: number): Conte
   return running[0] ?? upcoming[0] ?? null;
 }
 
-export function HomeHero({ contests, board, aside }: { contests: ContestListItem[] | null; board: Leaderboard | null; aside: ReactNode }) {
+export function HomeHero({ contests, board }: { contests: ContestListItem[] | null; board: Leaderboard | null }) {
   return (
     <section aria-labelledby="hero-heading" className="grid gap-x-10 gap-y-10 border-b border-rule pb-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
       <div className="min-w-0">
@@ -37,9 +36,8 @@ export function HomeHero({ contests, board, aside }: { contests: ContestListItem
           <NextContest contests={contests} />
         </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-10">
+      <div className="flex min-w-0 flex-col">
         <ClubBoard board={board} />
-        {aside}
       </div>
     </section>
   );
@@ -116,7 +114,7 @@ function ClubBoard({ board }: { board: Leaderboard | null }) {
   const best = Math.max(1, ...rows.map((row) => row.solvedCount));
 
   return (
-    <section aria-labelledby="club-board-heading" className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-code-rule bg-code text-code-ink">
+    <section aria-labelledby="club-board-heading" className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-code-rule bg-code text-code-ink">
       <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
         <div>
           <h2 id="club-board-heading" className="display text-lg text-white">
