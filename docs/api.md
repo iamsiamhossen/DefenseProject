@@ -277,7 +277,7 @@ Rejudging is refused for contest submissions once the final standings are publis
 | POST | `/api/organizer/students/{studentId}/unlock` | | Clears a sign-in lockout without changing the password; 400 if the account is not locked |
 | POST | `/api/organizer/students/{studentId}/temporary-password` | | Sets a generated temporary password and returns it once (`password`), and clears any sign-in lockout; the student must change it at next sign-in |
 
-Organizer accounts are created only with the server command `provision-organizer`; there is no endpoint for it.
+Organizer accounts are created only with the server command `provision-organizer`, and removed or restored only with `remove-organizer` and `restore-organizer`; there are no endpoints for them. `GET /api/organizer/team` lists active organizers only.
 
 ---
 

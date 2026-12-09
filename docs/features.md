@@ -159,7 +159,8 @@ Answers are checked token by token with the ICPC/Kattis default rules: by defaul
   - Add an organizer: double-click `scripts/add-organizer.cmd` (asks for name, email and password), or run `dotnet run --project src/backend/KYAUCPChapter.API --launch-profile https -- provision-organizer --email <email> --name "<full name>"`.
   - Reset an organizer's password: double-click `scripts/reset-organizer-password.cmd`, or run `... -- reset-organizer-password --email <email>`. Lockout is cleared and other devices are signed out within a minute.
   - Change an organizer's email (also their sign-in name): double-click `scripts/change-organizer-email.cmd`, or run `... -- change-organizer-email --email <current email> --new-email <new email>`. Other devices are signed out within a minute.
-  - On a server, run the published app instead: `dotnet KYAUCPChapter.API.dll provision-organizer ...`, `... reset-organizer-password ...` or `... change-organizer-email ...`.
+  - Remove an organizer: double-click `scripts/remove-organizer.cmd` (asks for the email twice), or run `... -- remove-organizer --email <email>`. The account is disabled, not deleted: sign-in is refused, other devices are signed out within a minute and the organizer disappears from the organizer team, while their notices, blog posts and answers keep their name. The last active organizer can't be removed. Undo with `scripts/restore-organizer.cmd` or `... -- restore-organizer --email <email>`; the old password works again.
+  - On a server, run the published app instead: `dotnet KYAUCPChapter.API.dll provision-organizer ...`, `... reset-organizer-password ...`, `... change-organizer-email ...`, `... remove-organizer ...` or `... restore-organizer ...`.
 
 ## Fair play: activity signals
 

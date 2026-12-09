@@ -8,13 +8,19 @@ namespace KYAUCPChapter.Infrastructure.Identity;
 
 public sealed record StudentRegistration(string FullName, string StudentId, string Batch, string Department, string Password);
 
-public sealed class AccountService(AppDbContext db, UserManager<ApplicationUser> userManager)
+public sealed class AccountService(AppDbContext db, UserManager<ApplicationUser> userManager, TimeProvider timeProvider)
 {
     public const string DuplicateStudentIdCode = "DuplicateStudentId";
 
     public const string InvalidStudentIdCode = "InvalidStudentId";
 
     public const string OrganizerNotFoundCode = "OrganizerNotFound";
+
+    public const string OrganizerAlreadyRemovedCode = "OrganizerAlreadyRemoved";
+
+    public const string OrganizerNotRemovedCode = "OrganizerNotRemoved";
+
+    public const string LastActiveOrganizerCode = "LastActiveOrganizer";
 
     private const int DuplicateEntryErrorNumber = 1062;
 
@@ -76,8 +82,7 @@ public sealed class AccountService(AppDbContext db, UserManager<ApplicationUser>
         var trimmed = identifier.Trim();
         if (trimmed.Contains('@'))
         {
-            var organizer = await userManager.FindByEmailAsync(trimmed);
-            return organizer is not null && await userManager.IsInRoleAsync(organizer, Roles.Organizer) ? organizer : null;
+            return await FindOrganizerAsync(trimmed);
         }
 
         var normalizedStudentId = NormalizeStudentId(trimmed);
@@ -87,10 +92,10 @@ public sealed class AccountService(AppDbContext db, UserManager<ApplicationUser>
 
     public async Task<(IdentityResult Result, ApplicationUser? User)> ResetOrganizerPasswordAsync(string email, string newPassword)
     {
-        var organizer = await userManager.FindByEmailAsync(email.Trim());
-        if (organizer is null || !await userManager.IsInRoleAsync(organizer, Roles.Organizer))
+        var organizer = await FindOrganizerAsync(email);
+        if (organizer is null)
         {
-            return (Failed(OrganizerNotFoundCode, "No organizer account uses this email."), null);
+            return (OrganizerNotFound(), null);
         }
 
         var token = await userManager.GeneratePasswordResetTokenAsync(organizer);
@@ -106,10 +111,10 @@ public sealed class AccountService(AppDbContext db, UserManager<ApplicationUser>
 
     public async Task<(IdentityResult Result, ApplicationUser? User)> ChangeOrganizerEmailAsync(string currentEmail, string newEmail, CancellationToken cancellationToken)
     {
-        var organizer = await userManager.FindByEmailAsync(currentEmail.Trim());
-        if (organizer is null || !await userManager.IsInRoleAsync(organizer, Roles.Organizer))
+        var organizer = await FindOrganizerAsync(currentEmail);
+        if (organizer is null)
         {
-            return (Failed(OrganizerNotFoundCode, "No organizer account uses this email."), null);
+            return (OrganizerNotFound(), null);
         }
 
         var trimmed = newEmail.Trim();
@@ -133,6 +138,56 @@ public sealed class AccountService(AppDbContext db, UserManager<ApplicationUser>
 
         return (result, organizer);
     }
+
+    public async Task<(IdentityResult Result, ApplicationUser? User)> RemoveOrganizerAsync(string email)
+    {
+        var organizer = await FindOrganizerAsync(email);
+        if (organizer is null)
+        {
+            return (OrganizerNotFound(), null);
+        }
+
+        if (organizer.DisabledAt is not null)
+        {
+            return (Failed(OrganizerAlreadyRemovedCode, "This organizer account is already removed."), organizer);
+        }
+
+        var active = (await userManager.GetUsersInRoleAsync(Roles.Organizer)).Count(u => u.DisabledAt is null);
+        if (active <= 1)
+        {
+            return (Failed(LastActiveOrganizerCode, "This is the only active organizer. Add another organizer before removing this one."), organizer);
+        }
+
+        organizer.DisabledAt = timeProvider.GetUtcNow().UtcDateTime;
+        organizer.DisabledByUserId = null;
+        return (await userManager.UpdateSecurityStampAsync(organizer), organizer);
+    }
+
+    public async Task<(IdentityResult Result, ApplicationUser? User)> RestoreOrganizerAsync(string email)
+    {
+        var organizer = await FindOrganizerAsync(email);
+        if (organizer is null)
+        {
+            return (OrganizerNotFound(), null);
+        }
+
+        if (organizer.DisabledAt is null)
+        {
+            return (Failed(OrganizerNotRemovedCode, "This organizer account is active, not removed."), organizer);
+        }
+
+        organizer.DisabledAt = null;
+        organizer.DisabledByUserId = null;
+        return (await userManager.UpdateAsync(organizer), organizer);
+    }
+
+    private async Task<ApplicationUser?> FindOrganizerAsync(string email)
+    {
+        var organizer = await userManager.FindByEmailAsync(email.Trim());
+        return organizer is not null && await userManager.IsInRoleAsync(organizer, Roles.Organizer) ? organizer : null;
+    }
+
+    private static IdentityResult OrganizerNotFound() => Failed(OrganizerNotFoundCode, "No organizer account uses this email.");
 
     public async Task<string?> SetTemporaryPasswordAsync(Guid studentId, CancellationToken cancellationToken)
     {

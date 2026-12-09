@@ -38,6 +38,11 @@ if (args is [ChangeOrganizerEmailCommand.Name, ..])
     return await ChangeOrganizerEmailCommand.RunAsync(app.Services, args[1..], Console.Out);
 }
 
+if (args is [OrganizerAccessCommand.RemoveName or OrganizerAccessCommand.RestoreName, ..])
+{
+    return await OrganizerAccessCommand.RunAsync(app.Services, args[1..], args[0] == OrganizerAccessCommand.RestoreName, Console.Out);
+}
+
 if (args is [ResetOrganizerPasswordCommand.Name, ..])
 {
     return await ResetOrganizerPasswordCommand.RunAsync(app.Services, args[1..], ProvisionOrganizerCommand.ReadConsoleSecret, Console.Out);

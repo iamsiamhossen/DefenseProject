@@ -62,6 +62,7 @@ public sealed class OrganizerDirectory(AppDbContext db, TimeProvider timeProvide
 
     public async Task<List<OrganizerTeamMemberView>> ListTeamAsync(CancellationToken cancellationToken) =>
         (await Organizers().AsNoTracking()
+            .Where(u => u.DisabledAt == null)
             .Select(u => new OrganizerTeamMemberView(u.Id, u.FullName, u.Email, u.Designation, u.Department, u.Phone))
             .ToListAsync(cancellationToken))
         .OrderBy(o => o.FullName, StringComparer.OrdinalIgnoreCase)
