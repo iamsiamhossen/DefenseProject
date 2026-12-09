@@ -92,6 +92,7 @@ Every contest overview lists these rules (updated 2026-12-06), followed by the c
 | Submissions | `/contests/:id/submissions` and `/contests/:id/submissions/:sid`: your team's submissions with verdict, time and memory |
 | Clarifications | `/contests/:id/clarifications`: ask about a problem or "General" (once every 30 seconds); see answers and announcements |
 | Full screen | The problem page asks to run in full screen during the contest |
+| Print | Printing the problem page (or "Save as PDF") gives just the statement: contest, label, title, limits, every statement part with math, and the samples, in black on white. Menus, tabs, the editor, buttons and submissions are left out |
 
 Verdicts: Accepted, Wrong answer, Time limit exceeded, Memory limit exceeded, Runtime error, Compilation error.
 

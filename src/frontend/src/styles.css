@@ -354,4 +354,66 @@
   :root[data-reading] [data-site-chrome] {
     display: none;
   }
+
+  @media print {
+    @page {
+      margin: 16mm;
+    }
+
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: light;
+      --color-ground: #ffffff;
+      --color-surface: #ffffff;
+      --color-surface-2: #ffffff;
+      --color-surface-3: #f2f4f7;
+      --color-ink: #000000;
+      --color-ink-soft: #1f2937;
+      --color-muted: #374151;
+      --color-rule: #d1d5db;
+      --color-rule-strong: #9ca3af;
+      --color-action: #000000;
+      --color-code: #ffffff;
+      --color-code-ink: #000000;
+      --color-code-rule: #9ca3af;
+      --color-syntax-keyword: #a3161b;
+      --color-syntax-type: #0a4d8c;
+      --color-syntax-string: #0b5a2a;
+      --color-syntax-number: #7a4a00;
+      --color-syntax-function: #5b2a9e;
+      --color-syntax-comment: #4b5563;
+      --shadow-card: none;
+    }
+
+    html {
+      font-size: 11pt;
+    }
+
+    [data-site-chrome] {
+      display: none;
+    }
+
+    #main {
+      padding: 0;
+      max-width: none;
+    }
+
+    .statement pre,
+    .statement code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .statement pre,
+    .katex-display,
+    figure {
+      break-inside: avoid;
+    }
+
+    h1,
+    h2,
+    h3 {
+      break-after: avoid;
+    }
+  }
 }

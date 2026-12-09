@@ -53,11 +53,11 @@ export function ContestProblemPage() {
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Link to={contest.isPracticeLibrary ? "/practice" : `/contests/${contest.id}/problems`} className="text-sm text-muted hover:text-action">
+        <Link to={contest.isPracticeLibrary ? "/practice" : `/contests/${contest.id}/problems`} className="text-sm text-muted hover:text-action print:text-ink">
           {contest.isPracticeLibrary ? "Practice problems" : contest.title}
         </Link>
         {!contest.isPracticeLibrary && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm print:hidden">
             <PhasePill phase={contest.phase} />
             {contest.phase === "Running" && <ContestClock contest={contest} variant="inline" onElapsed={refreshContest} />}
           </div>
@@ -71,7 +71,7 @@ export function ContestProblemPage() {
           <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
             {!contest.isPracticeLibrary && <ProblemBalloon label={problem.label} />}
             {problem.title}
-            {progress.get(problem.id)?.solved && <Pill tone="success">Solved</Pill>}
+            {progress.get(problem.id)?.solved && <span className="print:hidden"><Pill tone="success">Solved</Pill></span>}
           </h1>
           <dl className="mt-3 flex flex-wrap gap-2 text-xs">
             {problem.timeLimitMs !== null && <Limit term="Time limit" value={formatTimeLimit(problem.timeLimitMs)} />}
@@ -80,7 +80,7 @@ export function ContestProblemPage() {
             <Limit term="Output" value="standard output" />
           </dl>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm print:hidden">
           {contest.phase === "Running" && (
             <Link to={`/contests/${contest.id}/clarifications?problem=${problem.id}`} className="font-medium text-action hover:text-action-strong">
               Ask about this problem
@@ -94,20 +94,20 @@ export function ContestProblemPage() {
         </div>
       </div>
       {contest.phase !== "Finalized" && (
-        <div className="mt-4 empty:hidden">
+        <div className="mt-4 empty:hidden print:hidden">
           <ClarificationsNotice contestId={contest.id} live={isClarificationLive(contest.phase)} quiet={contest.phase === "Running"} />
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start">
-        <article aria-labelledby="statement-heading" className="min-w-0 card px-5 py-5 sm:px-6">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start print:mt-4 print:block">
+        <article aria-labelledby="statement-heading" className="min-w-0 card px-5 py-5 sm:px-6 print:border-0 print:p-0 print:shadow-none">
           <h2 id="statement-heading" className="sr-only">
             Statement
           </h2>
           <Statement text={problem.statement} framed={false} />
 
           {problem.samples.length > 0 && (
-            <section aria-labelledby="samples-heading" className="mt-6 border-t border-rule pt-5">
+            <section aria-labelledby="samples-heading" className="mt-6 border-t border-rule pt-5 print:break-inside-auto">
               <h2 id="samples-heading" className="text-base font-semibold">
                 {problem.samples.length === 1 ? "Sample" : "Samples"}
               </h2>
@@ -120,12 +120,12 @@ export function ContestProblemPage() {
           )}
         </article>
 
-        <div className="min-w-0 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:rounded-xl">
+        <div className="min-w-0 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:rounded-xl print:hidden">
           <Workspace contest={contest} problemId={problem.id} openTestCount={problem.samples.length} onSubmitted={refresh} onJudged={refresh} />
         </div>
       </div>
 
-      <section aria-labelledby="problem-submissions-heading" className="mt-10">
+      <section aria-labelledby="problem-submissions-heading" className="mt-10 print:hidden">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="problem-submissions-heading" className="text-base font-semibold">
             {contest.mode === "Team" && contest.phase !== "Finalized" ? "Your team's submissions" : "Your submissions"}
@@ -187,7 +187,7 @@ function ProblemTabs({
   const solvedCount = problems.filter((item) => progress.get(item.id)?.solved).length;
 
   return (
-    <nav aria-label="Problems" className="mt-4 flex items-center gap-3">
+    <nav aria-label="Problems" className="mt-4 flex items-center gap-3 print:hidden">
       <div className="-mx-1 min-w-0 flex-1 overflow-x-auto px-1 pb-1">
         <ul className="flex w-max gap-1 card p-1">
           {problems.map((item) => {
@@ -253,7 +253,7 @@ function Limit({ term, value }: { term: string; value: string }) {
 function Sample({ sample, number }: { sample: SampleTestCase; number: number | null }) {
   const suffix = number === null ? "" : ` ${number}`;
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:break-inside-avoid">
       <SampleBlock title={`Input${suffix}`} text={sample.input} />
       <SampleBlock title={`Output${suffix}`} text={sample.expectedOutput} />
     </div>
@@ -262,12 +262,14 @@ function Sample({ sample, number }: { sample: SampleTestCase; number: number | n
 
 function SampleBlock({ title, text }: { title: string; text: string }) {
   return (
-    <figure className="min-w-0 overflow-hidden rounded-xl border border-code-rule bg-code text-code-ink shadow-[var(--shadow-card)]">
+    <figure className="min-w-0 overflow-hidden rounded-xl border border-code-rule bg-code text-code-ink shadow-[var(--shadow-card)] print:shadow-none">
       <figcaption className="flex items-center justify-between border-b border-code-rule bg-white/5 py-1 pr-1.5 pl-3 text-xs font-medium text-code-ink/75">
         {title}
-        <CopyButton text={text} label={`Copy ${title.toLowerCase()}`} />
+        <span className="print:hidden">
+          <CopyButton text={text} label={`Copy ${title.toLowerCase()}`} />
+        </span>
       </figcaption>
-      <pre className="relative overflow-x-auto px-3 py-2 font-mono text-sm">{text}</pre>
+      <pre className="relative overflow-x-auto px-3 py-2 font-mono text-sm print:overflow-visible print:whitespace-pre-wrap print:[overflow-wrap:anywhere]">{text}</pre>
     </figure>
   );
 }
