@@ -39,6 +39,23 @@ public sealed class TemporaryPasswordTests(ApiFixture fixture) : ApiTest(fixture
     }
 
     [Fact]
+    public async Task Issuing_a_temporary_password_also_clears_a_lockout()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var (_, studentUserId) = await RegisteredStudentAsync("221-15-001");
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            await LoginAsync(NewClient(), "221-15-001", "Wr0ng!Password");
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "221-15-001")).StatusCode);
+
+        var temporary = await IssueAsync(organizer, studentUserId);
+
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NewClient(), "221-15-001", temporary)).StatusCode);
+    }
+
+    [Fact]
     public async Task Issuing_again_replaces_the_previous_temporary_password()
     {
         var organizer = await SignedInOrganizerAsync();

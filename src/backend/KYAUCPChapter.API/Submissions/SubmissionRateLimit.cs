@@ -17,7 +17,7 @@ public static class SubmissionRateLimit
     public static readonly TimeSpan ClarificationPeriod = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan AccountPeriod = TimeSpan.FromMinutes(1);
     public const string AccountLimitSetting = "RateLimits:AccountRequestsPerMinute";
-    public const int DefaultAccountRequestsPerPeriod = 60;
+    public const int DefaultAccountRequestsPerPeriod = 300;
 
     private static readonly Dictionary<string, (TimeSpan Period, string Title, string Detail)> Policies = new()
     {

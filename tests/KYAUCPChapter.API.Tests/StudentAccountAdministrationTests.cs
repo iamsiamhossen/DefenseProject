@@ -87,6 +87,37 @@ public sealed class StudentAccountAdministrationTests(ApiFixture fixture) : Work
     }
 
     [Fact]
+    public async Task Organizers_see_locked_accounts_and_unlock_them_keeping_the_password()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var anika = await StudentAsync("221-15-001", "Anika Rahman");
+        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            await LoginAsync(NewClient(), "221-15-001", "Wr0ng!Password");
+        }
+
+        var rows = (await ReadJsonAsync(await organizer.GetAsync(Students))).GetProperty("students").EnumerateArray().ToDictionary(row => row.GetProperty("id").GetGuid());
+        var lockedUntil = rows[anika.Id].GetProperty("lockedUntil").GetDateTime();
+        Assert.InRange(lockedUntil - DateTime.UtcNow, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15).Add(TimeSpan.FromSeconds(5)));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, rows[bashir.Id].GetProperty("lockedUntil").ValueKind);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "221-15-001")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync(bashir.Client, $"{Students}/{anika.Id}/unlock")).StatusCode);
+        Assert.Equal("This account is not locked.", await DetailAsync(await PostAsync(organizer, $"{Students}/{bashir.Id}/unlock")));
+        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(organizer, $"{Students}/{Guid.NewGuid()}/unlock")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(organizer, $"{Students}/{anika.Id}/unlock")).StatusCode);
+
+        var after = (await ReadJsonAsync(await organizer.GetAsync(Students))).GetProperty("students").EnumerateArray().Single(row => row.GetProperty("id").GetGuid() == anika.Id);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, after.GetProperty("lockedUntil").ValueKind);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NewClient(), "221-15-001")).StatusCode);
+        await using var db = Fixture.Database.CreateContext();
+        Assert.Equal(0, (await db.Users.SingleAsync(u => u.Id == anika.Id)).AccessFailedCount);
+        anika.Client.Dispose();
+        bashir.Client.Dispose();
+    }
+
+    [Fact]
     public async Task Disabling_rotates_the_security_stamp_so_open_sessions_end()
     {
         var organizer = await SignedInOrganizerAsync();

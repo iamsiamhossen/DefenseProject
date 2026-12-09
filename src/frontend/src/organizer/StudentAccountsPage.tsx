@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Download, UserCheck } from "lucide-react";
+import { Download, Lock, LockOpen, UserCheck } from "lucide-react";
 import { ApiError } from "../api/client";
 import { useApiData } from "../api/useApiData";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
+import { formatDateTime } from "../contests/contestFormat";
 import { ApprovalPill, DisabledPill } from "../students/StudentProfileView";
 import { studentsApi, type ApprovalStatus, type StudentList } from "../students/studentsApi";
 import { downloadCsv } from "./participantsCsv";
@@ -58,7 +59,7 @@ export function StudentAccountsPage() {
   return (
     <section>
       <h1 className="text-2xl font-semibold tracking-tight">Students</h1>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-1 max-w-prose text-sm text-muted">
         Approve new accounts after checking the student ID, and open a student to see their profile or create a password reset link.
       </p>
       <div className="mt-6 flex flex-wrap items-end gap-3">
@@ -77,7 +78,7 @@ export function StudentAccountsPage() {
                 {option.label}
                 {count !== null && " "}
                 {count !== null && (
-                  <span className={`rounded-full px-1.5 text-xs tabular-nums ${selected ? "bg-surface/20" : "bg-ground"}`}>
+                  <span className={`rounded-full px-1.5 text-xs tabular-nums ${selected ? "bg-action-strong" : "bg-ground"}`}>
                     <span className="sr-only">(</span>
                     {count}
                     <span className="sr-only">)</span>
@@ -93,7 +94,7 @@ export function StudentAccountsPage() {
             <select
               value={batch}
               onChange={(event) => setParam("batch", event.target.value || null)}
-              className="block w-full control py-2 pr-8 pl-3 text-sm sm:w-40"
+              className="block h-10 w-full control py-1.75 pr-8 pl-3 text-sm sm:w-40"
             >
               <option value="">All batches</option>
               {(data?.batches ?? (batch ? [batch] : [])).map((option) => (
@@ -117,7 +118,7 @@ export function StudentAccountsPage() {
                 setQuery(event.target.value);
                 setParam("q", event.target.value || null);
               }}
-              className="block w-full control py-2 pr-3 pl-9 text-sm placeholder:text-muted"
+              className="block w-full control py-1.75 pr-3 pl-9 text-sm placeholder:text-muted"
             />
           </div>
           <Button
@@ -161,6 +162,43 @@ function countFor(list: StudentList, status: ApprovalStatus | null): number {
 
 const headCell = "px-4 py-2.5 font-medium";
 
+function LockStatus({ id, name, lockedUntil, onChanged }: { id: string; name: string; lockedUntil: string; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function unlock() {
+    setBusy(true);
+    setError(null);
+    try {
+      await studentsApi.unlock(id);
+      onChanged();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "The account couldn't be unlocked.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-2">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-danger">
+        <span className="inline-flex items-center gap-1">
+          <Lock aria-hidden="true" className="size-3.5" />
+          Locked until {formatDateTime(lockedUntil)}
+        </span>
+        <Button variant="secondary" busy={busy} onClick={unlock} aria-label={`Unlock ${name}`} className="min-h-8 px-2.5 py-1 text-xs">
+          <LockOpen aria-hidden="true" />
+          Unlock
+        </Button>
+      </p>
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function StudentTable({ list, filtered, onChanged }: { list: StudentList; filtered: boolean; onChanged: () => void }) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -172,7 +210,7 @@ function StudentTable({ list, filtered, onChanged }: { list: StudentList; filter
 
   if (list.students.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-rule px-4 py-8 text-center text-sm text-muted">
+      <p className="rounded-lg border border-dashed border-rule-strong px-4 py-8 text-center text-sm text-muted">
         {filtered ? "No students match these filters." : "No student accounts yet. Students appear here when they register."}
       </p>
     );
@@ -302,6 +340,7 @@ function StudentTable({ list, filtered, onChanged }: { list: StudentList; filter
                       <ApprovalPill status={student.approvalStatus} />
                       {student.isDisabled && <DisabledPill />}
                     </span>
+                    {student.lockedUntil && <LockStatus id={student.id} name={student.fullName} lockedUntil={student.lockedUntil} onChanged={onChanged} />}
                   </td>
                 </tr>
               );

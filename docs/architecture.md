@@ -98,7 +98,7 @@ sequenceDiagram
 | Approval gate | Students must be approved by an organizer before registering for contests or submitting. Disabled accounts can't sign in. |
 | CSRF | Every state-changing request needs the `X-XSRF-TOKEN` header matching the antiforgery cookie. |
 | Passwords | 8–15 characters with a digit, an uppercase and a lowercase letter. Accounts lock after repeated failed sign-ins. |
-| Rate limits | Submissions: 1 per 10 s per user. Test runs: 1 per 5 s. Clarification questions: 1 per 30 s. Sign-in, registration and password reset: 60 per minute per network address. Rejected requests get `429` with `Retry-After`. |
+| Rate limits | Submissions: 1 per 10 s per user. Test runs: 1 per 5 s. Clarification questions: 1 per 30 s. Sign-in, registration and password reset: 300 per minute per network address. Rejected requests get `429` with `Retry-After`. |
 | Response headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`. HSTS outside development. |
 | CORS | Only the configured frontend origins, with credentials. |
 | Errors | Problem Details (RFC 9457) everywhere; no stack traces or internal details leave the server. |

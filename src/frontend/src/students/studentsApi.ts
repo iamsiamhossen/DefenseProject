@@ -11,6 +11,7 @@ export interface StudentRow {
   department: string | null;
   approvalStatus: ApprovalStatus;
   isDisabled: boolean;
+  lockedUntil: string | null;
 }
 
 export interface StudentList {
@@ -83,6 +84,7 @@ export const studentsApi = {
     apiRequest<StudentProfile>("POST", `${base}/${encodeURIComponent(id)}/student-id`, { studentId }),
   disable: (id: string) => apiRequest<StudentProfile>("POST", `${base}/${encodeURIComponent(id)}/disable`),
   enable: (id: string) => apiRequest<StudentProfile>("POST", `${base}/${encodeURIComponent(id)}/enable`),
+  unlock: (id: string) => apiRequest<StudentProfile>("POST", `${base}/${encodeURIComponent(id)}/unlock`),
   setTemporaryPassword: (id: string) => apiRequest<TemporaryPassword>("POST", `${base}/${encodeURIComponent(id)}/temporary-password`),
   myProfile: () => apiRequest<StudentProfile>("GET", "/api/me/profile"),
 };

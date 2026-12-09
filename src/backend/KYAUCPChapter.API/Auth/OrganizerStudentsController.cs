@@ -67,6 +67,10 @@ public sealed class OrganizerStudentsController(
     public Task<ActionResult<StudentProfileView>> Enable(Guid studentId, CancellationToken cancellationToken) =>
         ChangeAsync(studentId, "enabled", () => directory.EnableAsync(studentId, cancellationToken), cancellationToken);
 
+    [HttpPost("{studentId:guid}/unlock")]
+    public Task<ActionResult<StudentProfileView>> Unlock(Guid studentId, CancellationToken cancellationToken) =>
+        ChangeAsync(studentId, "unlocked", () => directory.UnlockAsync(studentId, cancellationToken), cancellationToken);
+
     [HttpPost("{studentId:guid}/temporary-password")]
     public async Task<ActionResult<TemporaryPasswordResponse>> SetTemporaryPassword(Guid studentId, CancellationToken cancellationToken)
     {

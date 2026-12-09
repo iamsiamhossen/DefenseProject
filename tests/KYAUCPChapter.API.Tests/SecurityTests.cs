@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using KYAUCPChapter.API.Security;
@@ -182,6 +183,23 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
         }
 
         Assert.Equal([HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests], attempts);
+    }
+
+    [Fact]
+    public async Task One_network_may_make_three_hundred_sign_in_requests_a_minute_by_default()
+    {
+        await using var factory = Fixture.Factory.WithWebHostBuilder(builder => builder.UseSetting(SubmissionRateLimit.AccountLimitSetting, SubmissionRateLimit.DefaultAccountRequestsPerPeriod.ToString(CultureInfo.InvariantCulture)));
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+        var attempts = new List<HttpStatusCode>();
+        for (var i = 0; i <= 300; i++)
+        {
+            attempts.Add((await LoginAsync(client, "no-such-account@kyau.test", "Wr0ng!Password")).StatusCode);
+        }
+
+        Assert.Equal(300, SubmissionRateLimit.DefaultAccountRequestsPerPeriod);
+        Assert.All(attempts[..300], status => Assert.Equal(HttpStatusCode.Unauthorized, status));
+        Assert.Equal(HttpStatusCode.TooManyRequests, attempts[300]);
     }
 
     private static HttpRequestMessage Preflight(string origin)

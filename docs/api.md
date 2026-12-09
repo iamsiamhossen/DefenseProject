@@ -1,6 +1,6 @@
 # API reference
 
-The KYAU CP Chapter backend is a JSON REST API built with ASP.NET Core. This reference is generated from the controllers in `src/backend/KYAUCPChapter.API`: **95 endpoints in 25 controllers**, plus a health check.
+The KYAU CP Chapter backend is a JSON REST API built with ASP.NET Core. This reference is generated from the controllers in `src/backend/KYAUCPChapter.API`: **96 endpoints in 25 controllers**, plus a health check.
 
 ## Conventions
 
@@ -33,6 +33,7 @@ The KYAU CP Chapter backend is a JSON REST API built with ASP.NET Core. This ref
 | `403 Forbidden` | Wrong role, account not approved or disabled, a temporary password not yet changed, or contest access not allowed yet |
 | `404 Not Found` | Unknown item, or an item outside the given contest |
 | `429 Too Many Requests` | Rate limit reached; the `Retry-After` header gives the wait in seconds |
+| `503 Service Unavailable` | Running code when the judge is not configured, can't be reached or fails |
 
 ### Rate limits
 
@@ -41,7 +42,7 @@ The KYAU CP Chapter backend is a JSON REST API built with ASP.NET Core. This ref
 | Submissions | 1 per 10 seconds per user | Submitting a solution |
 | Runs | 1 per 5 seconds per user | Running code on sample tests or custom input (participants) and testing a solution (organizers); one shared limit |
 | Clarifications | 1 per 30 seconds per user | Asking a question |
-| Accounts | 60 per minute per network address | Sign in, register, reset password |
+| Accounts | 300 per minute per network address | Sign in, register, reset password |
 
 ---
 
@@ -164,6 +165,8 @@ Registration changes are only allowed while registration is open. A team has 1â€
 | GET | `/submissions?problemId=` | | Your submissions (yours or your team's) |
 | GET | `/submissions/{submissionId}` | | One submission. Source code is hidden while the contest is running |
 
+Both run endpoints (custom input added 2026-12-06) work for active registered participants while the contest is running, and for practice once the final standings are published, on internal problems only. A custom run works even when the problem has no samples. Input over 64 KB returns `400` with the error on `input`; output, error output and compiler messages are each cut to 64 KB. Code drafts and language templates live only in the browser; there is no endpoint for them.
+
 ### Clarifications and activity signals
 
 | Method | Path | Body | Description |
@@ -269,7 +272,8 @@ Rejudging is refused for contest submissions once the final standings are publis
 | POST | `/api/organizer/students/{id}/student-id` | `studentId` | Corrects a student ID |
 | POST | `/api/organizer/students/{studentId}/disable` | | Disables an account (signs it out everywhere) |
 | POST | `/api/organizer/students/{studentId}/enable` | | Re-enables an account |
-| POST | `/api/organizer/students/{studentId}/temporary-password` | | Sets a generated temporary password and returns it once (`password`); the student must change it at next sign-in |
+| POST | `/api/organizer/students/{studentId}/unlock` | | Clears a sign-in lockout without changing the password; 400 if the account is not locked |
+| POST | `/api/organizer/students/{studentId}/temporary-password` | | Sets a generated temporary password and returns it once (`password`), and clears any sign-in lockout; the student must change it at next sign-in |
 
 Organizer accounts are created only with the server command `provision-organizer`; there is no endpoint for it.
 

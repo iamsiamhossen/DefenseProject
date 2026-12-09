@@ -8,8 +8,8 @@ import type { StudentList, StudentProfile } from "./studentsApi";
 
 const list: StudentList = {
   students: [
-    { id: "u-2", fullName: "Bashir Ahmed", studentId: "221-15-002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false },
-    { id: "u-1", fullName: "Anika Rahman", studentId: "221-15-001", batch: "52", department: "CSE", approvalStatus: "Approved", isDisabled: true },
+    { id: "u-2", fullName: "Bashir Ahmed", studentId: "221-15-002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
+    { id: "u-1", fullName: "Anika Rahman", studentId: "221-15-001", batch: "52", department: "CSE", approvalStatus: "Approved", isDisabled: true, lockedUntil: null },
   ],
   batches: ["52", "53"],
   pending: 1,
@@ -93,10 +93,10 @@ describe("organizer students", () => {
     const pendingList: StudentList = {
       ...list,
       students: [
-        { id: "u-2", fullName: "Bashir Ahmed", studentId: "221-15-002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false },
-        { id: "u-3", fullName: "Chandni Das", studentId: "221-15-003", batch: "53", department: "CSE", approvalStatus: "Pending", isDisabled: false },
-        { id: "u-4", fullName: "Dipto Roy", studentId: "221-15-004", batch: "52", department: "CSE", approvalStatus: "Rejected", isDisabled: false },
-        { id: "u-1", fullName: "Anika Rahman", studentId: "221-15-001", batch: "52", department: "CSE", approvalStatus: "Approved", isDisabled: false },
+        { id: "u-2", fullName: "Bashir Ahmed", studentId: "221-15-002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
+        { id: "u-3", fullName: "Chandni Das", studentId: "221-15-003", batch: "53", department: "CSE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
+        { id: "u-4", fullName: "Dipto Roy", studentId: "221-15-004", batch: "52", department: "CSE", approvalStatus: "Rejected", isDisabled: false, lockedUntil: null },
+        { id: "u-1", fullName: "Anika Rahman", studentId: "221-15-001", batch: "52", department: "CSE", approvalStatus: "Approved", isDisabled: false, lockedUntil: null },
       ],
       pending: 2,
       rejected: 1,
@@ -126,10 +126,50 @@ describe("organizer students", () => {
     expect(calls.filter((call) => call.method === "GET" && call.path === "/api/organizer/students").length).toBeGreaterThan(1);
   });
 
+  it("shows when a student is locked out and unlocks the account without touching the password", async () => {
+    let locked = true;
+    const lockedList = (): StudentList => ({
+      ...list,
+      students: [{ ...list.students[0]!, lockedUntil: locked ? "2030-01-03T03:15:00Z" : null }, list.students[1]!],
+    });
+    const calls = installFakeServer({
+      "GET /api/auth/me": () => json(200, organizer),
+      "GET /api/organizer/students": () => json(200, lockedList()),
+      "POST /api/organizer/students/u-2/unlock": () => {
+        locked = false;
+        return json(200, profile());
+      },
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/students");
+
+    const row = (await screen.findByRole("link", { name: "Bashir Ahmed" })).closest("tr")!;
+    expect(within(row).getByText(/^Locked until /)).toBeTruthy();
+    expect(screen.getAllByText(/^Locked until /)).toHaveLength(1);
+    await user.click(within(row).getByRole("button", { name: "Unlock Bashir Ahmed" }));
+
+    await waitFor(() => expect(screen.queryByText(/^Locked until /)).toBeNull());
+    expect(calls.filter((call) => call.method === "POST").map((call) => call.path)).toEqual(["/api/organizer/students/u-2/unlock"]);
+  });
+
+  it("explains why an unlock failed", async () => {
+    installFakeServer({
+      "GET /api/auth/me": () => json(200, organizer),
+      "GET /api/organizer/students": () => json(200, { ...list, students: [{ ...list.students[0]!, lockedUntil: "2030-01-03T03:15:00Z" }] }),
+      "POST /api/organizer/students/u-2/unlock": () => json(400, { title: "Bad request", detail: "This account is not locked." }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/students");
+
+    await user.click(await screen.findByRole("button", { name: "Unlock Bashir Ahmed" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("This account is not locked.");
+  });
+
   it("exports the shown students as CSV that spreadsheets can't run as formulas", () => {
     const csv = studentsCsv([
-      { id: "u-2", fullName: "Bashir Ahmed", studentId: "221-15-002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false },
-      { id: "u-5", fullName: "=HYPERLINK(\"x\")", studentId: null, batch: null, department: "CSE, Evening", approvalStatus: "Approved", isDisabled: true },
+      { id: "u-2", fullName: "Bashir Ahmed", studentId: "221-15-002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
+      { id: "u-5", fullName: "=HYPERLINK(\"x\")", studentId: null, batch: null, department: "CSE, Evening", approvalStatus: "Approved", isDisabled: true, lockedUntil: null },
     ]);
     expect(csv).toBe(
       "Name,Student ID,Batch,Department,Status,Disabled\r\n" +

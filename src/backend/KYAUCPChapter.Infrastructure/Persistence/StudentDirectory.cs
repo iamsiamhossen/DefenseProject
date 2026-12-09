@@ -7,7 +7,7 @@ using MySql.Data.MySqlClient;
 
 namespace KYAUCPChapter.Infrastructure.Persistence;
 
-public sealed record StudentRow(Guid Id, string FullName, string? StudentId, string? Batch, string? Department, StudentApprovalStatus ApprovalStatus, bool IsDisabled);
+public sealed record StudentRow(Guid Id, string FullName, string? StudentId, string? Batch, string? Department, StudentApprovalStatus ApprovalStatus, bool IsDisabled, DateTime? LockedUntil);
 
 public sealed record StudentListView(IReadOnlyList<StudentRow> Students, IReadOnlyList<string> Batches, int Pending, int Approved, int Rejected);
 
@@ -40,9 +40,20 @@ public sealed class StudentDirectory(AppDbContext db, ContestHistoryQueries hist
 
     public async Task<StudentListView> ListAsync(string? search, string? batch, StudentApprovalStatus? status, CancellationToken cancellationToken)
     {
-        var students = await Students()
-            .Select(u => new StudentRow(u.Id, u.FullName, u.StudentId, u.Batch, u.Department, u.ApprovalStatus, u.DisabledAt != null))
-            .ToListAsync(cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        var students = (await Students()
+                .Select(u => new { u.Id, u.FullName, u.StudentId, u.Batch, u.Department, u.ApprovalStatus, u.DisabledAt, u.LockoutEnd })
+                .ToListAsync(cancellationToken))
+            .Select(u => new StudentRow(
+                u.Id,
+                u.FullName,
+                u.StudentId,
+                u.Batch,
+                u.Department,
+                u.ApprovalStatus,
+                u.DisabledAt != null,
+                u.LockoutEnd > now ? u.LockoutEnd.Value.UtcDateTime : null))
+            .ToList();
 
         var needle = search?.Trim() ?? string.Empty;
         var batchFilter = batch?.Trim() ?? string.Empty;
@@ -206,6 +217,19 @@ public sealed class StudentDirectory(AppDbContext db, ContestHistoryQueries hist
 
         student.DisabledAt = null;
         student.DisabledByUserId = null;
+        await SaveAsync(student, rotateSecurityStamp: false, cancellationToken);
+    }
+
+    public async Task UnlockAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var student = await StudentAsync(userId, cancellationToken);
+        if (!(student.LockoutEnd > timeProvider.GetUtcNow()))
+        {
+            throw new DomainException("This account is not locked.");
+        }
+
+        student.LockoutEnd = null;
+        student.AccessFailedCount = 0;
         await SaveAsync(student, rotateSecurityStamp: false, cancellationToken);
     }
 
