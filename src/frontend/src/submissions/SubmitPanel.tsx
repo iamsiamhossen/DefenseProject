@@ -10,7 +10,7 @@ import { FieldErrors } from "../components/Field";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { fieldLimits, utf8Length } from "../fieldLimits";
-import { useExternalPasteReporter, useWindowLeaveSignals } from "../signals/useActivitySignals";
+import { useArrivalReport, useExternalPasteReporter, useWindowLeaveSignals } from "../signals/useActivitySignals";
 import { TextArea } from "../components/TextField";
 import { CustomRunResultView, RunResult } from "./RunResult";
 import { editorLanguages, formatUsage } from "./submissionFormat";
@@ -39,6 +39,7 @@ interface SubmitPanelProps {
 export function SubmitPanel(props: SubmitPanelProps) {
   const { state, reload } = useApiData(() => submissionsApi.languages(), []);
   useWindowLeaveSignals(props.contestId, props.monitored === true);
+  useArrivalReport(props.contestId, props.monitored === true);
 
   return (
     <section aria-labelledby="submit-heading" className="overflow-hidden card">

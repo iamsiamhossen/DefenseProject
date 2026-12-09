@@ -173,7 +173,7 @@ Both run endpoints (custom input added 2026-12-06) work for active registered pa
 |---|---|---|---|
 | GET | `/clarifications` | | Announcements, answers to everyone, and your own questions |
 | POST | `/clarifications` | `problemId` (empty for General), `question` | Ask a question while the contest is running. Rate-limited |
-| POST | `/signals` | `kind`: `FullscreenExit`, `ExternalPaste` or `WindowLeave` | Records fair-play activity. Returns `{ id }` for a window leave |
+| POST | `/signals` | `kind`: `FullscreenExit`, `ExternalPaste`, `WindowLeave` or `ContestOpened` | Records fair-play activity. Returns `{ id }` for a window leave. `ContestOpened` marks arrival: it is stored once per person (a repeat returns the same `id`), doesn't count toward the signal limit and never appears in signal counts |
 | POST | `/signals/{signalId}/end` | | Ends a window leave and records how long you were away |
 
 ---
@@ -192,7 +192,7 @@ All paths start with `/api/organizer/contests`. Access: **Organizer**.
 | POST | `/{id}/unpublish` | | Back to draft, only before registration opens |
 | DELETE | `/{id}` | | Deletes a draft without registrations or submissions |
 | GET | `/{id}/scoreboard` | | Full scoreboard (ignores the freeze) and the number of unresolved submissions; 404 for the practice library |
-| GET | `/{id}/live` | | Live operations: judging queue, recent activity and submission pace |
+| GET | `/{id}/live` | | Live operations: judging queue, recent activity and submission pace. `notArrived` lists active registrations (`registrationId`, `name`, team `members`) with no `ContestOpened` signal; empty before the start |
 | POST | `/{id}/finalize` | | Publishes the final standings after the contest ends; every submission must be judged or cancelled |
 
 Contest body:

@@ -82,7 +82,7 @@ public sealed class ParticipantAdministration(AppDbContext db, TimeProvider time
 
         var contest = await db.Contests.AsNoTracking().SingleAsync(c => c.Id == contestId, cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var signals = (await db.ParticipantSignals.AsNoTracking().Where(s => s.ContestId == contestId).ToListAsync(cancellationToken))
+        var signals = (await db.ParticipantSignals.AsNoTracking().Where(s => s.ContestId == contestId && s.Kind != SignalKind.ContestOpened).ToListAsync(cancellationToken))
             .ToLookup(s => s.RegistrationId);
         ParticipantSignalsView SignalsFor(Guid registrationId)
         {

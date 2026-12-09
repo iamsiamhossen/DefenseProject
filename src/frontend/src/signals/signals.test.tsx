@@ -6,7 +6,7 @@ import { installFakeServer, json } from "../test/fakeServer";
 import { releaseFullscreen } from "./fullscreen";
 import { FullscreenGate } from "./FullscreenGate";
 import { rememberCopied, wasCopiedHere } from "./internalClipboard";
-import { useWindowLeaveSignals } from "./useActivitySignals";
+import { useArrivalReport, useWindowLeaveSignals } from "./useActivitySignals";
 
 let fullscreenElement: Element | null = null;
 
@@ -156,5 +156,17 @@ describe("internal clipboard", () => {
     expect(wasCopiedHere("#include <bits/stdc++.h>")).toBe(false);
     expect(wasCopiedHere("   ")).toBe(true);
     expect(sessionStorage.getItem("kyau-internal-copies")).not.toContain("main");
+  });
+});
+
+describe("arrival report", () => {
+  it("reports opening the contest when monitored, and nothing otherwise", async () => {
+    const calls = installFakeServer({ "POST /api/contests/c-1/signals": () => json(200, { id: "s-1" }) });
+
+    renderHook(() => useArrivalReport("c-1", false));
+    expect(calls).toEqual([]);
+
+    renderHook(() => useArrivalReport("c-1", true));
+    await vi.waitFor(() => expect(signalPosts(calls)).toEqual([{ kind: "ContestOpened" }]));
   });
 });

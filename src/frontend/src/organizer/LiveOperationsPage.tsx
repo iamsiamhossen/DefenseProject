@@ -8,7 +8,7 @@ import { formatDateTime } from "../contests/contestFormat";
 import { organizerContestsApi } from "../contests/contestsApi";
 import { PhasePill } from "../contests/PhasePill";
 import { ProblemBalloon } from "../contests/ProblemBalloon";
-import { liveApi, liveRefreshMs, slowJudgingMs, type LiveOperations } from "./liveApi";
+import { liveApi, liveRefreshMs, slowJudgingMs, type LiveOperations, type NotArrived } from "./liveApi";
 import { Countdown, formatCountdown } from "../components/Countdown";
 import { Panel, Stat, useNow, useVisibleRefresh, waited } from "./opsPanels";
 import { SubmissionPaceChart } from "./SubmissionPaceChart";
@@ -75,6 +75,12 @@ export function LiveOperationsPage() {
         <QueuePanel data={data} serverNow={serverNow} contestId={contestId} />
       </div>
 
+      {(data.phase === "Running" || data.phase === "Ended") && (
+        <Panel title="Not arrived" className="mt-4">
+          <NotArrivedList notArrived={data.notArrived} />
+        </Panel>
+      )}
+
       <Panel title="Problems" className="mt-4">
         <ProblemTable data={data} />
       </Panel>
@@ -87,6 +93,29 @@ export function LiveOperationsPage() {
         )}
       </Panel>
     </section>
+  );
+}
+
+function NotArrivedList({ notArrived }: { notArrived: NotArrived[] }) {
+  if (notArrived.length === 0) {
+    return <p className="text-sm text-muted">Every active participant has opened the contest.</p>;
+  }
+
+  return (
+    <>
+      <p className="text-sm text-muted">
+        {notArrived.length === 1 ? "1 participant hasn't" : `${notArrived.length} participants haven't`} opened a problem since the contest started. A team
+        counts as arrived when any member opens one.
+      </p>
+      <ul className="mt-3 divide-y divide-rule">
+        {notArrived.map((participant) => (
+          <li key={participant.registrationId} className="py-2">
+            <span className="font-medium">{participant.name}</span>
+            {participant.members.length > 0 && <span className="ml-2 text-sm text-muted">{participant.members.join(", ")}</span>}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 using KYAUCPChapter.Core.Domain.Contests;
 using KYAUCPChapter.Core.Domain.Registrations;
 using KYAUCPChapter.Core.Domain.Scoring;
+using KYAUCPChapter.Core.Domain.Signals;
 using KYAUCPChapter.Core.Domain.Submissions;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,8 @@ public sealed record LiveProblemView(Guid Id, string Label, string Title, int At
 
 public sealed record LiveBucketView(int StartMinute, int Accepted, int Other);
 
+public sealed record LiveNotArrivedView(Guid RegistrationId, string Name, IReadOnlyList<string> Members);
+
 public sealed record LiveOperationsView(
     ContestPhase Phase,
     DateTime ServerTime,
@@ -27,7 +30,8 @@ public sealed record LiveOperationsView(
     LiveQueueView Queue,
     IReadOnlyList<LiveProblemView> Problems,
     int BucketMinutes,
-    IReadOnlyList<LiveBucketView> Timeline);
+    IReadOnlyList<LiveBucketView> Timeline,
+    IReadOnlyList<LiveNotArrivedView> NotArrived);
 
 public sealed class LiveOperationsQueries(AppDbContext db, TimeProvider timeProvider)
 {
@@ -52,7 +56,7 @@ public sealed class LiveOperationsQueries(AppDbContext db, TimeProvider timeProv
                 from team in teams.DefaultIfEmpty()
                 join student in db.Users on registration.StudentUserId equals student.Id into students
                 from student in students.DefaultIfEmpty()
-                select new { registration.Id, registration.Status, Name = team != null ? team.Name : student!.FullName })
+                select new { registration.Id, registration.Status, registration.TeamId, Name = team != null ? team.Name : student!.FullName })
             .ToDictionaryAsync(r => r.Id, cancellationToken);
 
         var submissions = await db.Submissions.AsNoTracking()
@@ -108,6 +112,33 @@ public sealed class LiveOperationsQueries(AppDbContext db, TimeProvider timeProv
         }).ToList();
 
         var frozen = phase is ContestPhase.Running or ContestPhase.Ended && schedule.FreezeAt is { } freeze && now >= freeze;
-        return new LiveOperationsView(phase, now, schedule.StartsAt, schedule.EndsAt, schedule.FreezeAt, frozen, participants, queue, problems, BucketMinutes, timeline);
+        var notArrived = phase is ContestPhase.Published ? [] : await NotArrivedAsync(
+            contestId,
+            [.. registrations.Values.Where(r => r.Status == RegistrationStatus.Active).Select(r => (r.Id, r.TeamId, r.Name))],
+            cancellationToken);
+        return new LiveOperationsView(phase, now, schedule.StartsAt, schedule.EndsAt, schedule.FreezeAt, frozen, participants, queue, problems, BucketMinutes, timeline, notArrived);
+    }
+
+    private async Task<IReadOnlyList<LiveNotArrivedView>> NotArrivedAsync(Guid contestId, IReadOnlyList<(Guid Id, Guid? TeamId, string Name)> active, CancellationToken cancellationToken)
+    {
+        var arrived = (await db.ParticipantSignals.AsNoTracking()
+                .Where(s => s.ContestId == contestId && s.Kind == SignalKind.ContestOpened)
+                .Select(s => s.RegistrationId)
+                .Distinct()
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+        var missing = active.Where(r => !arrived.Contains(r.Id)).ToList();
+        var teamIds = missing.Where(r => r.TeamId != null).Select(r => r.TeamId!.Value).ToList();
+        var members = (await (
+                    from member in db.TeamMembers.AsNoTracking()
+                    where teamIds.Contains(member.TeamId)
+                    join user in db.Users on member.UserId equals user.Id
+                    orderby member.JoinedAt
+                    select new { member.TeamId, user.FullName })
+                .ToListAsync(cancellationToken))
+            .ToLookup(m => m.TeamId, m => m.FullName);
+        return [.. missing
+            .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(r => new LiveNotArrivedView(r.Id, r.Name, r.TeamId is { } teamId ? [.. members[teamId]] : []))];
     }
 }

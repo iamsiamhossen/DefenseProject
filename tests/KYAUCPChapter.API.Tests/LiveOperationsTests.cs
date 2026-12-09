@@ -51,6 +51,54 @@ public sealed class LiveOperationsTests(ApiFixture fixture) : WorkspaceTest(fixt
     }
 
     [Fact]
+    public async Task Lists_active_participants_who_have_not_opened_the_contest()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var anika = await StudentAsync("221-15-001", "Anika Rahman");
+        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var cheater = await StudentAsync("221-15-003", "Cheater Student");
+        var seeded = await SeedContestAsync(Stage.Running, individuals: [anika.Id, bashir.Id, cheater.Id]);
+        var cheaterRegistration = (await ReadJsonAsync(await organizer.GetAsync($"/api/organizer/contests/{seeded.ContestId}/participants?search=cheater")))[0].GetProperty("registrationId").GetGuid();
+        await PostAsync(organizer, $"/api/organizer/contests/{seeded.ContestId}/participants/{cheaterRegistration}/disqualify", new { reason = "Copied a solution" });
+        await PostAsync(anika.Client, $"/api/contests/{seeded.ContestId}/signals", new { kind = "FullscreenExit" });
+
+        Assert.Equal(["Anika Rahman", "Bashir Ahmed"], NotArrived(await ReadJsonAsync(await organizer.GetAsync(Live(seeded.ContestId)))));
+
+        await PostAsync(anika.Client, $"/api/contests/{seeded.ContestId}/signals", new { kind = "ContestOpened" });
+
+        Assert.Equal(["Bashir Ahmed"], NotArrived(await ReadJsonAsync(await organizer.GetAsync(Live(seeded.ContestId)))));
+    }
+
+    [Fact]
+    public async Task A_team_arrives_when_any_member_opens_the_contest()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var leader = await StudentAsync("221-15-001", "Leader Student");
+        var member = await StudentAsync("221-15-002", "Member Student");
+        var seeded = await SeedContestAsync(Stage.Running, team: (leader.Id, [member.Id]));
+
+        var before = Assert.Single((await ReadJsonAsync(await organizer.GetAsync(Live(seeded.ContestId)))).GetProperty("notArrived").EnumerateArray());
+        Assert.Equal("Seeded Team", before.GetProperty("name").GetString());
+        Assert.Equal(["Leader Student", "Member Student"], before.GetProperty("members").EnumerateArray().Select(m => m.GetString()!));
+
+        await PostAsync(member.Client, $"/api/contests/{seeded.ContestId}/signals", new { kind = "ContestOpened" });
+
+        Assert.Empty(NotArrived(await ReadJsonAsync(await organizer.GetAsync(Live(seeded.ContestId)))));
+    }
+
+    [Fact]
+    public async Task No_one_is_listed_before_the_contest_starts()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var anika = await StudentAsync("221-15-001", "Anika Rahman");
+        var seeded = await SeedContestAsync(Stage.BeforeStart, individuals: [anika.Id]);
+
+        Assert.Empty(NotArrived(await ReadJsonAsync(await organizer.GetAsync(Live(seeded.ContestId)))));
+    }
+
+    private static string[] NotArrived(JsonElement live) => [.. live.GetProperty("notArrived").EnumerateArray().Select(p => p.GetProperty("name").GetString()!)];
+
+    [Fact]
     public async Task Is_for_organizers_and_skips_drafts()
     {
         var organizer = await SignedInOrganizerAsync();

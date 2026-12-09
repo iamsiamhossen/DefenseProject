@@ -99,7 +99,7 @@ describe("submitting from the problem workspace", () => {
 
     const latest = await screen.findByText("Your submission");
     expect(latest.closest("[role=status]")?.textContent).toContain("In queue");
-    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ language: "python3", sourceCode: "print(1)" });
+    expect(calls.find((call) => call.path.endsWith("/submissions") && call.method === "POST")?.body).toEqual({ language: "python3", sourceCode: "print(1)" });
     const table = await screen.findByRole("table", { name: "Submissions for this problem" });
     expect(within(table).getByText("In queue")).toBeTruthy();
     expect(within(table).getByText("Python 3")).toBeTruthy();
@@ -181,7 +181,7 @@ describe("submitting from the problem workspace", () => {
     fireEvent.change(await screen.findByLabelText("Source code"), { target: { value: "é".repeat(32_769) } });
     await user.click(submit);
     expect(screen.getByText("Source code must be at most 64 KB.")).toBeTruthy();
-    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    expect(calls.some((call) => call.path.endsWith("/submissions") && call.method === "POST")).toBe(false);
   });
 
   it("shows field errors and the rate-limit message from the server", async () => {

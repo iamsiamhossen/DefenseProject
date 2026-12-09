@@ -125,7 +125,7 @@ Answers are checked token by token with the ICPC/Kattis default rules: by defaul
 | Unpublish | Back to draft, only before registration opens |
 | Delete | Drafts only, when there are no registrations or submissions |
 | Participants | Search registrations, see members, submission and solve counts and activity signals, export CSV, and withdraw, disqualify or reinstate with a reason |
-| Live operations | `/organizer/contests/:id/live`: judging queue, submission pace chart and recent activity |
+| Live operations | `/organizer/contests/:id/live`: judging queue, submission pace chart and recent activity; once the contest starts, a **Not arrived** list of active participants or teams who haven't opened a problem yet (a team arrives when any member does) |
 | Clarifications | `/organizer/contests/:id/clarifications`: answer privately or to everyone, dismiss, and send announcements |
 | Submissions | `/organizer/contests/:id/submissions`: filter by status; **View code** under any submission, even while the contest is running; retry failed judging, cancel with a reason, rejudge one submission or every submission for the contest or one problem |
 | Failed test | When an internal submission stops at its first failing test, organizers see "Wrong answer on test N" (also for time limit, memory limit and runtime error) in the submissions list and the judging monitor; participants and the scoreboard see only the verdict. N counts every test in judging order, samples first as listed, and the problem's test list shows each test's number as "Test N". Toph submissions and submissions judged before this was added show no number; a rejudge replaces it |
@@ -169,6 +169,8 @@ While a contest is running, the platform records three kinds of activity and sho
 | Left full screen | The participant leaves full screen on the problem page |
 | Left the window | The contest window is hidden or loses focus for more than 3 seconds; the time away is recorded, and "Away now" shows live |
 | External paste | Code copied from outside the site is pasted into the editor (copying from the site itself, such as samples, is fine) |
+
+Opening a problem while the contest runs is also recorded, once per person, but only to fill the **Not arrived** list on the live page. It is not a fair-play signal: it never appears in the Signals column, the counts, the dashboard or the CSV export.
 
 ## Scoring
 

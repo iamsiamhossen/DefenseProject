@@ -8,6 +8,14 @@ function isAway(): boolean {
   return document.visibilityState === "hidden" || !document.hasFocus();
 }
 
+export function useArrivalReport(contestId: string, enabled: boolean): void {
+  useEffect(() => {
+    if (enabled) {
+      signalsApi.report(contestId, "ContestOpened").catch(() => undefined);
+    }
+  }, [contestId, enabled]);
+}
+
 export function useWindowLeaveSignals(contestId: string, enabled: boolean): void {
   useEffect(() => {
     if (!enabled) {

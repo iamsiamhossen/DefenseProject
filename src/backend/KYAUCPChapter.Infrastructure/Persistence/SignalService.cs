@@ -22,7 +22,23 @@ public sealed class SignalService(AppDbContext db, TimeProvider timeProvider)
         }
 
         var signal = ParticipantSignal.Record(contest, registration, userId, kind, now);
-        if (signal is null || await db.ParticipantSignals.CountAsync(s => s.RegistrationId == registration.Id, cancellationToken) >= ParticipantSignal.MaximumPerRegistration)
+        if (signal is null)
+        {
+            return null;
+        }
+
+        if (kind == SignalKind.ContestOpened)
+        {
+            var opened = await db.ParticipantSignals
+                .Where(s => s.ContestId == contestId && s.UserId == userId && s.Kind == SignalKind.ContestOpened)
+                .Select(s => (Guid?)s.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (opened is not null)
+            {
+                return opened;
+            }
+        }
+        else if (await db.ParticipantSignals.CountAsync(s => s.RegistrationId == registration.Id && s.Kind != SignalKind.ContestOpened, cancellationToken) >= ParticipantSignal.MaximumPerRegistration)
         {
             return null;
         }

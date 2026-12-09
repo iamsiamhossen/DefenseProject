@@ -7,7 +7,8 @@ public enum SignalKind
 {
     FullscreenExit,
     ExternalPaste,
-    WindowLeave
+    WindowLeave,
+    ContestOpened
 }
 
 public sealed class ParticipantSignal

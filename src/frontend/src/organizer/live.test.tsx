@@ -38,6 +38,7 @@ const live = (overrides: Partial<LiveOperations> = {}): LiveOperations => ({
     { startMinute: 0, accepted: 2, other: 5 },
     { startMinute: 10, accepted: 3, other: 4 },
   ],
+  notArrived: [],
   ...overrides,
 });
 
@@ -111,5 +112,36 @@ describe("live operations dashboard", () => {
       await vi.advanceTimersByTimeAsync(liveRefreshMs * 3);
     });
     expect(liveCalls()).toBe(2);
+  });
+});
+
+describe("not arrived", () => {
+  it("lists participants and teams who haven't opened the contest", async () => {
+    server(() =>
+      live({
+        notArrived: [
+          { registrationId: "r-1", name: "Bashir Ahmed", members: [] },
+          { registrationId: "r-2", name: "Null Pointers", members: ["Anika Rahman", "Karim Uddin"] },
+        ],
+      }),
+    );
+    renderApp("/organizer/contests/c-1/live");
+
+    const panel = await screen.findByRole("region", { name: "Not arrived" });
+    expect(within(panel).getByText("2 participants haven't opened a problem since the contest started.", { exact: false })).toBeTruthy();
+    expect(within(panel).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Bashir Ahmed", "Null PointersAnika Rahman, Karim Uddin"]);
+  });
+
+  it("says when everyone has arrived", async () => {
+    server(() => live());
+    renderApp("/organizer/contests/c-1/live");
+    expect(within(await screen.findByRole("region", { name: "Not arrived" })).getByText("Every active participant has opened the contest.")).toBeTruthy();
+  });
+
+  it("is not shown before the contest starts", async () => {
+    server(() => live({ phase: "Published" }));
+    renderApp("/organizer/contests/c-1/live");
+    expect(await screen.findByRole("heading", { name: "Live operations" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Not arrived" })).toBeNull();
   });
 });

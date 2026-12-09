@@ -36,6 +36,26 @@ public sealed class ParticipantSignalTests(ApiFixture fixture) : WorkspaceTest(f
     }
 
     [Fact]
+    public async Task Opening_the_contest_is_recorded_once_per_person_and_is_never_a_fair_play_signal()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var anika = await StudentAsync("221-15-001", "Anika Rahman");
+        var running = await SeedContestAsync(Stage.Running, individuals: [anika.Id]);
+
+        var first = await RecordAsync(anika.Client, running.ContestId, "ContestOpened");
+        var again = await RecordAsync(anika.Client, running.ContestId, "ContestOpened");
+
+        Assert.Equal(first.GetGuid(), again.GetGuid());
+        var participant = Assert.Single((await ReadJsonAsync(await organizer.GetAsync($"/api/organizer/contests/{running.ContestId}/participants"))).EnumerateArray());
+        var signals = participant.GetProperty("signals");
+        Assert.Equal(
+            (0, 0, 0, 0, false),
+            (signals.GetProperty("fullscreenExits").GetInt32(), signals.GetProperty("externalPastes").GetInt32(), signals.GetProperty("windowLeaves").GetInt32(),
+                signals.GetProperty("windowAwaySeconds").GetInt32(), signals.GetProperty("awayNow").GetBoolean()));
+        Assert.DoesNotContain("ContestOpened", participant.GetRawText(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task A_window_leave_shows_immediately_and_is_timed_by_the_server_when_it_ends()
     {
         var organizer = await SignedInOrganizerAsync();

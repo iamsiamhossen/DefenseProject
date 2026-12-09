@@ -1,6 +1,6 @@
 import { apiRequest } from "../api/client";
 
-export type SignalKind = "FullscreenExit" | "ExternalPaste" | "WindowLeave";
+export type SignalKind = "FullscreenExit" | "ExternalPaste" | "WindowLeave" | "ContestOpened";
 
 const base = (contestId: string) => `/api/contests/${encodeURIComponent(contestId)}/signals`;
 

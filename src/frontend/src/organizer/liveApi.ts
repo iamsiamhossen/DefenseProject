@@ -18,6 +18,12 @@ export interface LiveProblem {
   firstSolve: { name: string; minute: number } | null;
 }
 
+export interface NotArrived {
+  registrationId: string;
+  name: string;
+  members: string[];
+}
+
 export interface LiveOperations {
   phase: ContestPhase;
   serverTime: string;
@@ -39,6 +45,7 @@ export interface LiveOperations {
   problems: LiveProblem[];
   bucketMinutes: number;
   timeline: LiveBucket[];
+  notArrived: NotArrived[];
 }
 
 export const liveRefreshMs = 10_000;
