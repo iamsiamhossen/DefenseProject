@@ -38,6 +38,16 @@ public sealed class Problem
 
     public string? ExternalProblemUrl { get; private set; }
 
+    public bool CaseSensitive { get; private set; }
+
+    public bool SpaceChangeSensitive { get; private set; }
+
+    public double? FloatAbsoluteTolerance { get; private set; }
+
+    public double? FloatRelativeTolerance { get; private set; }
+
+    public OutputChecking OutputChecking => new(CaseSensitive, SpaceChangeSensitive, FloatAbsoluteTolerance, FloatRelativeTolerance);
+
     public ProblemDifficulty? Difficulty { get; private set; }
 
     public IReadOnlyList<ProblemTag> Tags { get; private set; } = [];
@@ -50,10 +60,11 @@ public sealed class Problem
         string title,
         string statement,
         int timeLimitMs,
-        int memoryLimitKb)
+        int memoryLimitKb,
+        OutputChecking outputChecking)
     {
         var problem = new Problem(contestId, ProblemType.Internal);
-        problem.UpdateInternal(label, title, statement, timeLimitMs, memoryLimitKb);
+        problem.UpdateInternal(label, title, statement, timeLimitMs, memoryLimitKb, outputChecking);
         return problem;
     }
 
@@ -69,14 +80,19 @@ public sealed class Problem
         return problem;
     }
 
-    internal void UpdateInternal(string label, string title, string statement, int timeLimitMs, int memoryLimitKb)
+    internal void UpdateInternal(string label, string title, string statement, int timeLimitMs, int memoryLimitKb, OutputChecking outputChecking)
     {
         EnsureType(ProblemType.Internal);
+        var checking = outputChecking.Validated();
         Label = label;
         Title = Guard.Required(title, "Problem title");
         Statement = Guard.Required(statement, "Problem statement");
         TimeLimitMs = InRange(timeLimitMs, MinimumTimeLimitMs, MaximumTimeLimitMs, "Time limit", "ms");
         MemoryLimitKb = InRange(memoryLimitKb, MinimumMemoryLimitKb, MaximumMemoryLimitKb, "Memory limit", "KB");
+        CaseSensitive = checking.CaseSensitive;
+        SpaceChangeSensitive = checking.SpaceChangeSensitive;
+        FloatAbsoluteTolerance = checking.FloatAbsoluteTolerance;
+        FloatRelativeTolerance = checking.FloatRelativeTolerance;
     }
 
     internal void Classify(ProblemDifficulty? difficulty, IReadOnlyCollection<ProblemTag> tags)

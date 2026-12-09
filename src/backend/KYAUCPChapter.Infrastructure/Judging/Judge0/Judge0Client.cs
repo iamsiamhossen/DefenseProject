@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace KYAUCPChapter.Infrastructure.Judging.Judge0;
 
-public sealed record Judge0RunRequest(Judge0Language Language, string SourceCode, string Stdin, string? ExpectedOutput, int TimeLimitMs, int MemoryLimitKb);
+public sealed record Judge0RunRequest(Judge0Language Language, string SourceCode, string Stdin, int TimeLimitMs, int MemoryLimitKb);
 
 public sealed record Judge0RunResult(int StatusId, string? StatusDescription, string? Time, double? Memory, string? Stdout, string? Stderr, string? CompileOutput);
 
@@ -31,7 +31,6 @@ public sealed class Judge0Client(HttpClient http, IOptions<Judge0Options> option
             language_id = request.Language.Id,
             compiler_options = request.Language.CompilerOptions,
             stdin = Encode(request.Stdin),
-            expected_output = request.ExpectedOutput is null ? null : Encode(request.ExpectedOutput),
             cpu_time_limit = request.TimeLimitMs / 1000.0,
             wall_time_limit = settings.WallTimeLimitSeconds,
             memory_limit = request.MemoryLimitKb

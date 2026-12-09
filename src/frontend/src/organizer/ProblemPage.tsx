@@ -8,7 +8,7 @@ import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { ProblemBalloon } from "../contests/ProblemBalloon";
 import { organizerContestsApi } from "../contests/contestsApi";
-import { formatLimits, problemsApi, type ProblemDetail } from "../problems/problemsApi";
+import { formatLimits, formatOutputChecking, problemsApi, type ProblemDetail } from "../problems/problemsApi";
 import { Statement } from "../statements/Statement";
 import { PracticeDetailsSection } from "./PracticeDetailsSection";
 import { practiceLibraryId } from "../practice/practiceApi";
@@ -82,6 +82,12 @@ function InternalDetails({ problem }: { problem: ProblemDetail }) {
         <dd className="font-semibold">Internal</dd>
         <dt className="text-muted">Limits</dt>
         <dd className="font-semibold tabular-nums">{formatLimits(problem)}</dd>
+        {problem.outputChecking && (
+          <>
+            <dt className="text-muted">Output checking</dt>
+            <dd className="font-semibold">{formatOutputChecking(problem.outputChecking)}</dd>
+          </>
+        )}
       </dl>
       <h2 className="mt-8 text-xl font-bold">Statement</h2>
       <Statement text={problem.statement ?? ""} />

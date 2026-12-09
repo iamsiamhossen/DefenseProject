@@ -21,7 +21,7 @@ public sealed class CodeRunServiceTests(DatabaseFixture fixture) : DatabaseTest(
     {
         var contest = await SaveAsync(RunningContest());
         _judge0.Results[FirstInput] = [FakeJudge0.Status(1), FakeJudge0.Status(3, time: "0.004", memory: 1536, stdout: "3\n", stderr: "debug line\n")];
-        _judge0.Results[SecondInput] = [FakeJudge0.Status(4, time: "0.005", memory: 2048, stdout: "13\n")];
+        _judge0.Results[SecondInput] = [FakeJudge0.Status(3, time: "0.005", memory: 2048, stdout: "13\n")];
 
         var result = await RunAsync(contest, DuringContest);
 
@@ -36,20 +36,22 @@ public sealed class CodeRunServiceTests(DatabaseFixture fixture) : DatabaseTest(
         Assert.DoesNotContain(_judge0.Created, c => FakeJudge0.Decode(c, "stdin") == HiddenInput);
         var first = _judge0.Created[0];
         Assert.Equal(
-            ("3", 54, 1.0, 262144),
-            (FakeJudge0.Decode(first, "expected_output"), first.GetProperty("language_id").GetInt32(), first.GetProperty("cpu_time_limit").GetDouble(), first.GetProperty("memory_limit").GetInt32()));
+            (false, 54, 1.0, 262144),
+            (first.TryGetProperty("expected_output", out _), first.GetProperty("language_id").GetInt32(), first.GetProperty("cpu_time_limit").GetDouble(), first.GetProperty("memory_limit").GetInt32()));
     }
 
     [Theory]
-    [InlineData(5, 1000, TestRunOutcome.TimeLimitExceeded)]
-    [InlineData(11, 2048, TestRunOutcome.RuntimeError)]
-    [InlineData(7, 262144, TestRunOutcome.MemoryLimitExceeded)]
-    [InlineData(4, 1024, TestRunOutcome.WrongAnswer)]
-    [InlineData(3, 1024, TestRunOutcome.Passed)]
-    public async Task Maps_each_test_result_to_an_outcome(int statusId, int? memory, TestRunOutcome expected)
+    [InlineData(5, 1000, null, TestRunOutcome.TimeLimitExceeded)]
+    [InlineData(11, 2048, null, TestRunOutcome.RuntimeError)]
+    [InlineData(7, 262144, null, TestRunOutcome.MemoryLimitExceeded)]
+    [InlineData(3, 1024, "4\n", TestRunOutcome.WrongAnswer)]
+    [InlineData(3, 1024, null, TestRunOutcome.WrongAnswer)]
+    [InlineData(3, 1024, "3\n", TestRunOutcome.Passed)]
+    [InlineData(3, 1024, "  3  ", TestRunOutcome.Passed)]
+    public async Task Maps_each_test_result_to_an_outcome(int statusId, int? memory, string? stdout, TestRunOutcome expected)
     {
         var contest = await SaveAsync(RunningContest());
-        _judge0.Results[FirstInput] = [FakeJudge0.Status(statusId, memory: memory)];
+        _judge0.Results[FirstInput] = [FakeJudge0.Status(statusId, memory: memory, stdout: stdout)];
         _judge0.Results[SecondInput] = [FakeJudge0.Status(3)];
 
         var result = await RunAsync(contest, DuringContest);
@@ -88,7 +90,7 @@ public sealed class CodeRunServiceTests(DatabaseFixture fixture) : DatabaseTest(
     public async Task Long_output_is_cut_to_64_KB()
     {
         var contest = await SaveAsync(RunningContest());
-        _judge0.Results[FirstInput] = [FakeJudge0.Status(4, stdout: new string('x', CodeRunService.MaxOutputCharacters + 10))];
+        _judge0.Results[FirstInput] = [FakeJudge0.Status(3, stdout: new string('x', CodeRunService.MaxOutputCharacters + 10))];
         _judge0.Results[SecondInput] = [FakeJudge0.Status(3)];
 
         var result = await RunAsync(contest, DuringContest);
@@ -184,7 +186,21 @@ public sealed class CodeRunServiceTests(DatabaseFixture fixture) : DatabaseTest(
     }
 
     [Fact]
-    public async Task A_custom_input_run_runs_the_code_once_on_that_input_with_no_expected_output()
+    public async Task An_organizer_run_checks_output_with_the_problems_settings()
+    {
+        var contest = NewContest();
+        contest.AddInternalProblem("A", "Area", "Print the area.", 1000, 262144, [new(FirstInput, "Area 0.5\n"), new(SecondInput, "Area 0.5\n")], Now, new OutputChecking(true, false, null, 1e-6));
+        await SaveAsync(contest);
+        _judge0.Results[FirstInput] = [FakeJudge0.Status(3, stdout: "Area   5.0000001e-1")];
+        _judge0.Results[SecondInput] = [FakeJudge0.Status(3, stdout: "area 0.5")];
+
+        var result = await RunAllAsync(contest, Now);
+
+        Assert.Equal([TestRunOutcome.Passed, TestRunOutcome.WrongAnswer], result!.Tests.Select(t => t.Outcome));
+    }
+
+    [Fact]
+    public async Task A_custom_input_run_runs_the_code_once_on_that_input_without_checking_output()
     {
         var contest = await SaveAsync(RunningContest());
         _judge0.Results["4 4"] = [FakeJudge0.Status(3, time: "0.006", memory: 1800, stdout: "8\n", stderr: "debug\n")];
@@ -194,7 +210,7 @@ public sealed class CodeRunServiceTests(DatabaseFixture fixture) : DatabaseTest(
         Assert.Equal(new CustomRunResult(false, "", CustomRunOutcome.Finished, "8\n", "debug\n", 6, 1800, false), result);
         var created = Assert.Single(_judge0.Created);
         Assert.Equal("4 4", FakeJudge0.Decode(created, "stdin"));
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, created.GetProperty("expected_output").ValueKind);
+        Assert.False(created.TryGetProperty("expected_output", out _));
         Assert.Equal((1.0, 262144), (created.GetProperty("cpu_time_limit").GetDouble(), created.GetProperty("memory_limit").GetInt32()));
     }
 

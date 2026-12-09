@@ -36,6 +36,7 @@ const internalProblem: ProblemDetail = {
   externalProblemUrl: null,
   difficulty: null,
   tags: [],
+  outputChecking: { caseSensitive: false, spaceChangeSensitive: false, floatAbsoluteTolerance: null, floatRelativeTolerance: null },
   testCases: [
     { position: 1, isSample: true, inputPreview: "1 2", inputLength: 3, outputPreview: "3", outputLength: 1 },
     { position: 2, isSample: false, inputPreview: "x".repeat(300), inputLength: 5000, outputPreview: "y", outputLength: 1 },
@@ -55,6 +56,7 @@ const tophProblem: ProblemDetail = {
   externalProblemUrl: "https://toph.co/p/add-them-up",
   difficulty: null,
   tags: [],
+  outputChecking: null,
   testCases: [],
 };
 
@@ -126,8 +128,63 @@ describe("problem forms", () => {
       statement: "Print a + b.\n\n## Input\nTwo integers a and b.\n\n## Output\nTheir sum.",
       timeLimitMs: 2000,
       memoryLimitKb: 65536,
+      outputChecking: { caseSensitive: false, spaceChangeSensitive: false, floatAbsoluteTolerance: null, floatRelativeTolerance: null },
       testCases: [],
     });
+  });
+
+  it("sends the output checking settings the organizer chose", async () => {
+    const calls = server("Draft", {
+      "POST /api/organizer/contests/c-1/problems/internal": () => json(201, internalProblem),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/new/internal");
+
+    await user.type(await screen.findByLabelText("Label"), "A");
+    await user.type(screen.getByLabelText("Title"), "Area");
+    await user.type(screen.getByLabelText(/^Legend/), "Print the area.");
+    await user.click(screen.getByLabelText("Case-sensitive"));
+    await user.click(screen.getByLabelText(/^Whitespace-sensitive/));
+    await user.type(screen.getByLabelText(/^Absolute float tolerance/), "1e-6");
+    await user.type(screen.getByLabelText(/^Relative float tolerance/), " 0.0001 ");
+    await user.click(screen.getByRole("button", { name: "Add problem" }));
+
+    await waitFor(() => expect(calls.find((call) => call.method === "POST")).toBeTruthy());
+    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+      outputChecking: { caseSensitive: true, spaceChangeSensitive: true, floatAbsoluteTolerance: 1e-6, floatRelativeTolerance: 0.0001 },
+    });
+  });
+
+  it.each(["-1", "abc", "Infinity"])("rejects the tolerance %s before sending", async (tolerance) => {
+    const calls = server("Draft");
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/new/internal");
+
+    await user.type(await screen.findByLabelText("Label"), "A");
+    await user.type(screen.getByLabelText("Title"), "Area");
+    await user.type(screen.getByLabelText(/^Legend/), "Print the area.");
+    await user.type(screen.getByLabelText(/^Relative float tolerance/), tolerance);
+    await user.click(screen.getByRole("button", { name: "Add problem" }));
+
+    expect(await screen.findByText("Use zero or a positive number, for example 1e-6.")).toBeTruthy();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("shows the server's tolerance error next to the field", async () => {
+    server("Draft", {
+      "POST /api/organizer/contests/c-1/problems/internal": () =>
+        json(400, { title: "Invalid", errors: { "OutputChecking.FloatAbsoluteTolerance": ["Use zero or a positive number."] } }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/new/internal");
+
+    await user.type(await screen.findByLabelText("Label"), "A");
+    await user.type(screen.getByLabelText("Title"), "Area");
+    await user.type(screen.getByLabelText(/^Legend/), "Print the area.");
+    await user.type(screen.getByLabelText(/^Absolute float tolerance/), "0.5");
+    await user.click(screen.getByRole("button", { name: "Add problem" }));
+
+    expect(await screen.findByText("Use zero or a positive number.")).toBeTruthy();
   });
 
   it("builds the statement from its sections and previews it live", async () => {
@@ -175,7 +232,7 @@ describe("problem forms", () => {
     expect(links[1]!.getAttribute("href")).toBe("/organizer/contests/c-1");
     expect(within(breadcrumb).queryByText("Practice problems")).toBeNull();
 
-    expect(screen.getAllByText("Optional").map((tag) => tag.closest("label")?.textContent)).toEqual(["ConstraintsOptional", "NoteOptional"]);
+    expect(screen.getAllByText("Optional").map((tag) => tag.closest("label")?.textContent)).toEqual(["ConstraintsOptional", "NoteOptional", "Absolute float toleranceOptional", "Relative float toleranceOptional"]);
     expect(screen.getByLabelText(/^Legend/).closest("div")?.textContent).not.toContain("Optional");
 
     expect(screen.getAllByRole("button", { name: save })).toHaveLength(1);
@@ -191,7 +248,7 @@ describe("problem forms", () => {
     renderApp("/organizer/contests/c-1/problems/new/internal");
 
     expect(await screen.findByText(/must start with a hidden test case/)).toBeTruthy();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Add one now/ })).toBeNull();
     await user.type(screen.getByLabelText("Input"), "1 2");
     await user.click(screen.getByRole("button", { name: "Add problem" }));
 
@@ -222,7 +279,9 @@ describe("problem forms", () => {
   });
 
   it("prefills the edit form and saves with PUT", async () => {
+    const checking = { caseSensitive: true, spaceChangeSensitive: false, floatAbsoluteTolerance: null, floatRelativeTolerance: 1e-9 };
     const calls = server("Draft", {
+      "GET /api/organizer/contests/c-1/problems/p-1": () => json(200, { ...internalProblem, outputChecking: checking }),
       "PUT /api/organizer/contests/c-1/problems/p-1/internal": () => json(200, { ...internalProblem, title: "Renamed" }),
     });
     const user = userEvent.setup();
@@ -230,6 +289,8 @@ describe("problem forms", () => {
 
     const title = await screen.findByLabelText("Title");
     expect((screen.getByLabelText("Memory limit (MB)") as HTMLInputElement).value).toBe("256");
+    expect((screen.getByLabelText("Case-sensitive") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText(/^Relative float tolerance/) as HTMLInputElement).value).toBe("1e-9");
     expect(screen.queryByText("First hidden test case")).toBeNull();
     await user.clear(title);
     await user.type(title, "Renamed");
@@ -242,6 +303,7 @@ describe("problem forms", () => {
       statement: internalProblem.statement,
       timeLimitMs: 2000,
       memoryLimitKb: 262144,
+      outputChecking: checking,
     });
   });
 });
@@ -275,6 +337,17 @@ describe("practice details", () => {
 });
 
 describe("problem page", () => {
+  it("shows custom output checking settings", async () => {
+    server("Draft", {
+      "GET /api/organizer/contests/c-1/problems/p-1": () =>
+        json(200, { ...internalProblem, outputChecking: { caseSensitive: true, spaceChangeSensitive: true, floatAbsoluteTolerance: 1e-6, floatRelativeTolerance: 0.0001 } }),
+    });
+
+    renderApp("/organizer/contests/c-1/problems/p-1");
+
+    expect(await screen.findByText("Case-sensitive, exact whitespace, absolute tolerance 0.000001, relative tolerance 0.0001")).toBeTruthy();
+  });
+
   it("shows the statement, limits and separated sample and hidden test cases", async () => {
     server("Draft");
 
@@ -282,6 +355,7 @@ describe("problem page", () => {
 
     expect(await screen.findByRole("heading", { name: /Sum of Two/ })).toBeTruthy();
     expect(screen.getByText("2 s, 256 MB")).toBeTruthy();
+    expect(screen.getByText("Ignores case, any whitespace")).toBeTruthy();
     expect(screen.getByText(/Read two integers\./).textContent).toBe("Read two integers.\nPrint their sum.");
     const samples = screen.getByRole("region", { name: "Samples" });
     const hidden = screen.getByRole("region", { name: "Hidden test cases" });
@@ -606,7 +680,7 @@ describe("practice library problems", () => {
 
     expect(await screen.findByText("Practice problems are judged on hidden test cases, so a new one must start with one.")).toBeTruthy();
     expect(router.state.location.pathname).toBe("/organizer/practice/problems/new/internal");
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Add one now/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/practice");
     const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(breadcrumb).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Practice problems", "/practice"]]);

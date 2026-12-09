@@ -15,7 +15,7 @@ import { StatementFields, StatementPreview } from "./StatementEditor";
 import { TestDataField } from "./TestDataField";
 import { composeStatement, emptySections, parseStatement, type StatementSections } from "./statementSections";
 import { fieldLimits, hiddenTestTextErrors, problemLimits } from "../fieldLimits";
-import { problemsApi, type ProblemDetail, type ProblemType } from "../problems/problemsApi";
+import { problemsApi, type OutputChecking, type ProblemDetail, type ProblemType } from "../problems/problemsApi";
 
 export function ProblemFormPage() {
   const { contestId = practiceLibraryId, problemId, type } = useParams();
@@ -84,6 +84,7 @@ function InternalProblemForm({ contest, existing }: FormProps) {
     hiddenInput: "",
     hiddenOutput: "",
   });
+  const [checking, setChecking] = useState<CheckingValues>(() => checkingValues(existing?.outputChecking));
   const [sections, setSections] = useState<StatementSections>(() => (existing?.statement ? parseStatement(existing.statement) : emptySections));
   const needsHiddenCase = !existing && requiresHiddenTestCase(contest);
   const [addHiddenCase, setAddHiddenCase] = useState(needsHiddenCase);
@@ -98,8 +99,15 @@ function InternalProblemForm({ contest, existing }: FormProps) {
     event.preventDefault();
     const inputSize = addHiddenCase ? hiddenTestTextErrors(values.hiddenInput) : undefined;
     const outputSize = addHiddenCase ? hiddenTestTextErrors(values.hiddenOutput) : undefined;
-    setSizeErrors({ ...(inputSize ? { input: inputSize } : {}), ...(outputSize ? { output: outputSize } : {}) });
-    if (inputSize || outputSize) {
+    const absoluteTolerance = parseTolerance(checking.floatAbsoluteTolerance);
+    const relativeTolerance = parseTolerance(checking.floatRelativeTolerance);
+    setSizeErrors({
+      ...(inputSize ? { input: inputSize } : {}),
+      ...(outputSize ? { output: outputSize } : {}),
+      ...(absoluteTolerance === undefined ? { absoluteTolerance: [toleranceError] } : {}),
+      ...(relativeTolerance === undefined ? { relativeTolerance: [toleranceError] } : {}),
+    });
+    if (inputSize || outputSize || absoluteTolerance === undefined || relativeTolerance === undefined) {
       return;
     }
 
@@ -109,6 +117,12 @@ function InternalProblemForm({ contest, existing }: FormProps) {
       statement: composeStatement(sections),
       timeLimitMs: Number.parseInt(values.timeLimitMs, 10) || 0,
       memoryLimitKb: Math.round((Number.parseFloat(values.memoryMb) || 0) * 1024),
+      outputChecking: {
+        caseSensitive: checking.caseSensitive,
+        spaceChangeSensitive: checking.spaceChangeSensitive,
+        floatAbsoluteTolerance: absoluteTolerance,
+        floatRelativeTolerance: relativeTolerance,
+      },
     };
     void submit(
       () =>
@@ -157,6 +171,55 @@ function InternalProblemForm({ contest, existing }: FormProps) {
                 errors={fieldErrors.memoryLimitKb}
               />
             </div>
+            <fieldset>
+              <legend className="text-xl font-bold">Output checking</legend>
+              <p className="mt-1 text-sm text-muted">
+                Output is compared token by token. By default, letter case and the amount of whitespace are ignored.
+              </p>
+              <div className="mt-3 space-y-2">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={checking.caseSensitive}
+                    onChange={(event) => setChecking((current) => ({ ...current, caseSensitive: event.target.checked }))}
+                    className="size-4 accent-action"
+                  />
+                  Case-sensitive
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={checking.spaceChangeSensitive}
+                    onChange={(event) => setChecking((current) => ({ ...current, spaceChangeSensitive: event.target.checked }))}
+                    className="size-4 accent-action"
+                  />
+                  Whitespace-sensitive (spaces and line breaks must match exactly)
+                </label>
+              </div>
+              <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                <TextField
+                  label="Absolute float tolerance"
+                  hint="For example 1e-6"
+                  optional
+                  inputMode="decimal"
+                  value={checking.floatAbsoluteTolerance}
+                  onChange={(event) => setChecking((current) => ({ ...current, floatAbsoluteTolerance: event.target.value }))}
+                  errors={sizeErrors.absoluteTolerance ?? fieldErrors["outputChecking.FloatAbsoluteTolerance"]}
+                />
+                <TextField
+                  label="Relative float tolerance"
+                  hint="For example 1e-6"
+                  optional
+                  inputMode="decimal"
+                  value={checking.floatRelativeTolerance}
+                  onChange={(event) => setChecking((current) => ({ ...current, floatRelativeTolerance: event.target.value }))}
+                  errors={sizeErrors.relativeTolerance ?? fieldErrors["outputChecking.FloatRelativeTolerance"]}
+                />
+              </div>
+              <p className="mt-2 text-sm text-muted">
+                With a tolerance set, a number is accepted if it is within either tolerance, in any number format (0.0314 matches 3.14e-2).
+              </p>
+            </fieldset>
             {!existing && (
               <fieldset>
                 <legend className="text-xl font-bold">First hidden test case</legend>
@@ -201,6 +264,34 @@ function InternalProblemForm({ contest, existing }: FormProps) {
       </form>
     </ProblemFormLayout>
   );
+}
+
+interface CheckingValues {
+  caseSensitive: boolean;
+  spaceChangeSensitive: boolean;
+  floatAbsoluteTolerance: string;
+  floatRelativeTolerance: string;
+}
+
+const toleranceError = "Use zero or a positive number, for example 1e-6.";
+
+function checkingValues(checking: OutputChecking | null | undefined): CheckingValues {
+  return {
+    caseSensitive: checking?.caseSensitive ?? false,
+    spaceChangeSensitive: checking?.spaceChangeSensitive ?? false,
+    floatAbsoluteTolerance: checking?.floatAbsoluteTolerance?.toString() ?? "",
+    floatRelativeTolerance: checking?.floatRelativeTolerance?.toString() ?? "",
+  };
+}
+
+function parseTolerance(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === "") {
+    return null;
+  }
+
+  const value = Number(trimmed);
+  return Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
 function TophProblemForm({ contest, existing }: FormProps) {

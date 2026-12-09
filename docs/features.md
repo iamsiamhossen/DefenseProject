@@ -95,6 +95,8 @@ Every contest overview lists these rules (updated 2026-12-06), followed by the c
 
 Verdicts: Accepted, Wrong answer, Time limit exceeded, Memory limit exceeded, Runtime error, Compilation error.
 
+Answers are checked token by token with the ICPC/Kattis default rules: by default letter case and the amount of whitespace are ignored. Organizers can make a problem case-sensitive or whitespace-sensitive and set an absolute or relative tolerance for decimal numbers; with a tolerance, any number format is accepted (0.0314 matches 3.14e-2). The problem page shows the settings to organizers.
+
 ### Practice
 
 - Problems from finalized contests and problems organizers add to the practice library.
@@ -115,7 +117,7 @@ Verdicts: Accepted, Wrong answer, Time limit exceeded, Memory limit exceeded, Ru
 | Feature | Details |
 |---|---|
 | Create and edit | Title, description, additional rules, mode, and a schedule in Bangladesh time with a calendar, shortcuts and a visual timeline. A contest can be edited until it starts; times that have passed are locked. |
-| Problems | Internal problems with a structured statement editor (statement, input, output, constraints, notes), time and memory limits, sample and hidden test cases (typed or uploaded as files or ZIP), difficulty and tags. Toph problem references (ID and URL) can also be added. |
+| Problems | Internal problems with a structured statement editor (statement, input, output, constraints, notes), time and memory limits, output checking settings, sample and hidden test cases (typed or uploaded as files or ZIP), difficulty and tags. Toph problem references (ID and URL) can also be added. |
 | Solution test | Run a reference solution on every test case before publishing; nothing is stored |
 | Publish | Needs at least one problem, a hidden test for every internal problem, and a future schedule |
 | Unpublish | Back to draft, only before registration opens |

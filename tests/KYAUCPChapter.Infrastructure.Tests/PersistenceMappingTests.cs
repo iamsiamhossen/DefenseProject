@@ -60,6 +60,22 @@ public sealed class PersistenceMappingTests(DatabaseFixture fixture) : DatabaseT
     }
 
     [Fact]
+    public async Task Output_checking_settings_round_trip_and_default_to_the_spec()
+    {
+        var contest = NewContest();
+        var custom = new OutputChecking(true, true, 1e-6, 1e-9);
+        contest.AddInternalProblem("A", "Sum", "Print a + b.", 1000, 262144, [new("1 2", "3")], Now);
+        contest.AddInternalProblem("B", "Area", "Print the area.", 1000, 262144, [new("1", "0.5")], Now, custom);
+        await SaveAsync(contest);
+
+        await using var db = Fixture.CreateContext();
+        var loaded = await db.Contests.Include(c => c.Problems).SingleAsync(c => c.Id == contest.Id);
+
+        Assert.Equal(OutputChecking.Default, loaded.Problems.Single(p => p.Label == "A").OutputChecking);
+        Assert.Equal(custom, loaded.Problems.Single(p => p.Label == "B").OutputChecking);
+    }
+
+    [Fact]
     public async Task Non_utc_timestamps_are_rejected_on_save()
     {
         var contest = await SaveAsync(NewPublishedContest());

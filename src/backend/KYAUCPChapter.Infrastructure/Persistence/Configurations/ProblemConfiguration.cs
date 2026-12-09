@@ -19,6 +19,9 @@ internal sealed class ProblemConfiguration : IEntityTypeConfiguration<Problem>
         builder.Property(p => p.Statement).HasColumnType("longtext");
         builder.Property(p => p.ExternalProblemId).HasMaxLength(FieldLengths.TophProblemId);
         builder.Property(p => p.ExternalProblemUrl).HasMaxLength(FieldLengths.TophProblemUrl);
+        builder.Property(p => p.CaseSensitive).HasDefaultValue(false);
+        builder.Property(p => p.SpaceChangeSensitive).HasDefaultValue(false);
+        builder.Ignore(p => p.OutputChecking);
         builder.Property(p => p.Difficulty).HasConversion<string>().HasMaxLength(16);
         builder.Property(p => p.Tags)
             .HasConversion(

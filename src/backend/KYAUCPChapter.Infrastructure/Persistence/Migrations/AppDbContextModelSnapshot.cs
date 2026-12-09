@@ -208,6 +208,11 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
 
+                    b.Property<bool>("CaseSensitive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid>("ContestId")
                         .HasColumnType("char(36)");
 
@@ -223,6 +228,12 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
 
+                    b.Property<double?>("FloatAbsoluteTolerance")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("FloatRelativeTolerance")
+                        .HasColumnType("double");
+
                     b.Property<string>("Label")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -231,6 +242,11 @@ namespace KYAUCPChapter.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("MemoryLimitKb")
                         .HasColumnType("int");
+
+                    b.Property<bool>("SpaceChangeSensitive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Statement")
                         .HasColumnType("longtext");

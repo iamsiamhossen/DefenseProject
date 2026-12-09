@@ -10,9 +10,9 @@ interface FieldTextProps {
 
 type TextFieldProps = FieldTextProps & Omit<InputHTMLAttributes<HTMLInputElement>, "id">;
 
-export function TextField({ label, hint, errors = [], className, ...props }: TextFieldProps) {
+export function TextField({ label, hint, optional, errors = [], className, ...props }: TextFieldProps) {
   return (
-    <Field label={label} hint={hint} errors={errors} className={className}>
+    <Field label={label} hint={hint} optional={optional} errors={errors} className={className}>
       {(control) => <input {...control} className={controlClasses(errors.length > 0)} {...props} />}
     </Field>
   );

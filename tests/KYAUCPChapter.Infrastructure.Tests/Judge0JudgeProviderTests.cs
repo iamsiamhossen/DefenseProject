@@ -21,8 +21,8 @@ public sealed class Judge0JudgeProviderTests
     public async Task Runs_every_test_case_in_order_and_reports_the_largest_time_and_memory()
     {
         var problem = NewProblem([new("1 2", "3", IsSample: true), new("5 7", "12")]);
-        _judge0.Results["1 2"] = [FakeJudge0.Status(3, time: "0.012", memory: 2048)];
-        _judge0.Results["5 7"] = [FakeJudge0.Status(3, time: "0.031", memory: 3100.5)];
+        _judge0.Results["1 2"] = [FakeJudge0.Status(3, time: "0.012", memory: 2048, stdout: "3\n")];
+        _judge0.Results["5 7"] = [FakeJudge0.Status(3, time: "0.031", memory: 3100.5, stdout: "12\n")];
 
         var outcome = await Provider().SubmitAsync(Request(problem, "cpp17", "int main() {}"), CancellationToken.None);
 
@@ -30,8 +30,8 @@ public sealed class Judge0JudgeProviderTests
         Assert.Equal(["1 2", "5 7"], _judge0.Created.Select(c => FakeJudge0.Decode(c, "stdin")));
         var body = _judge0.Created[0];
         Assert.Equal(
-            ("int main() {}", "3", 54, "-std=c++17", 2.0, 20.0, 262144),
-            (FakeJudge0.Decode(body, "source_code"), FakeJudge0.Decode(body, "expected_output"), body.GetProperty("language_id").GetInt32(), body.GetProperty("compiler_options").GetString(),
+            ("int main() {}", false, 54, "-std=c++17", 2.0, 20.0, 262144),
+            (FakeJudge0.Decode(body, "source_code"), body.TryGetProperty("expected_output", out _), body.GetProperty("language_id").GetInt32(), body.GetProperty("compiler_options").GetString(),
                 body.GetProperty("cpu_time_limit").GetDouble(), body.GetProperty("wall_time_limit").GetDouble(), body.GetProperty("memory_limit").GetInt32()));
         Assert.All(_judge0.Requests, r => Assert.Contains("base64_encoded=true", r));
     }
@@ -40,8 +40,8 @@ public sealed class Judge0JudgeProviderTests
     public async Task Submissions_are_sent_with_a_content_length_because_Judge0_ignores_chunked_bodies()
     {
         var problem = NewProblem([new("1 2", "3"), new("5 7", "12")]);
-        _judge0.Results["1 2"] = [FakeJudge0.Status(3)];
-        _judge0.Results["5 7"] = [FakeJudge0.Status(3)];
+        _judge0.Results["1 2"] = [FakeJudge0.Status(3, stdout: "3")];
+        _judge0.Results["5 7"] = [FakeJudge0.Status(3, stdout: "12")];
 
         await Provider().SubmitAsync(Request(problem), CancellationToken.None);
 
@@ -53,7 +53,7 @@ public sealed class Judge0JudgeProviderTests
     public async Task Stops_at_the_first_failing_test_case()
     {
         var problem = NewProblem([new("1 2", "3"), new("5 7", "12")]);
-        _judge0.Results["1 2"] = [FakeJudge0.Status(4, time: "0.010", memory: 1024)];
+        _judge0.Results["1 2"] = [FakeJudge0.Status(3, time: "0.010", memory: 1024, stdout: "4\n")];
 
         var outcome = await Provider().SubmitAsync(Request(problem), CancellationToken.None);
 
@@ -65,7 +65,7 @@ public sealed class Judge0JudgeProviderTests
     public async Task Waits_while_the_run_is_queued_or_processing()
     {
         var problem = NewProblem([new("1 2", "3")]);
-        _judge0.Results["1 2"] = [FakeJudge0.Status(1), FakeJudge0.Status(2), FakeJudge0.Status(3, time: "0.005", memory: 900)];
+        _judge0.Results["1 2"] = [FakeJudge0.Status(1), FakeJudge0.Status(2), FakeJudge0.Status(3, time: "0.005", memory: 900, stdout: "3")];
 
         var outcome = await Provider().SubmitAsync(Request(problem), CancellationToken.None);
 
@@ -89,16 +89,62 @@ public sealed class Judge0JudgeProviderTests
         Assert.Equal(expected, Assert.IsType<JudgeOutcome.Judged>(outcome).Verdict);
     }
 
-    [Fact]
-    public async Task Empty_expected_output_accepts_a_program_that_prints_nothing()
+    [Theory]
+    [InlineData(null, Verdict.Accepted)]
+    [InlineData("\n", Verdict.Accepted)]
+    [InlineData("0\n", Verdict.WrongAnswer)]
+    public async Task Empty_expected_output_accepts_only_a_program_that_prints_no_tokens(string? stdout, Verdict expected)
     {
         var problem = NewProblem([new("0", "")]);
-        _judge0.Results["0"] = [FakeJudge0.Status(4, time: "0.001", memory: 512)];
+        _judge0.Results["0"] = [FakeJudge0.Status(3, time: "0.001", memory: 512, stdout: stdout)];
 
         var outcome = await Provider().SubmitAsync(Request(problem), CancellationToken.None);
 
-        Assert.Equal(Verdict.Accepted, Assert.IsType<JudgeOutcome.Judged>(outcome).Verdict);
-        Assert.Contains(_judge0.Requests, r => r.Contains("fields=status,time,memory,stdout", StringComparison.Ordinal));
+        Assert.Equal(expected, Assert.IsType<JudgeOutcome.Judged>(outcome).Verdict);
+    }
+
+    [Theory]
+    [InlineData("YES\n", "yes", Verdict.Accepted)]
+    [InlineData("1 2 3\n", "1\n2   3", Verdict.Accepted)]
+    [InlineData("1 2 3\n", "1 2", Verdict.WrongAnswer)]
+    [InlineData("0.5\n", "5e-1", Verdict.WrongAnswer)]
+    public async Task By_default_the_judge_applies_the_spec_defaults(string expectedOutput, string stdout, Verdict expected)
+    {
+        _judge0.Results["1"] = [FakeJudge0.Status(3, stdout: stdout)];
+
+        var outcome = await Provider().SubmitAsync(Request(NewProblem([new("1", expectedOutput)])), CancellationToken.None);
+
+        Assert.Equal(expected, Assert.IsType<JudgeOutcome.Judged>(outcome).Verdict);
+        Assert.All(_judge0.Requests.Where(r => r.StartsWith("GET", StringComparison.Ordinal)), r => Assert.Contains("fields=status,time,memory,stdout,", r, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("YES\n", "yes\n", Verdict.WrongAnswer)]
+    [InlineData("YES\n", "YES \n", Verdict.WrongAnswer)]
+    [InlineData("YES\n", "YES\n", Verdict.Accepted)]
+    [InlineData("0.333333333 2\n", "3.333334e-1 2\n", Verdict.Accepted)]
+    [InlineData("0.333333333 2\n", "0.3334 2\n", Verdict.WrongAnswer)]
+    public async Task The_judge_applies_the_problems_checking_settings(string expectedOutput, string stdout, Verdict expected)
+    {
+        _judge0.Results["1"] = [FakeJudge0.Status(3, stdout: stdout)];
+        var problem = NewProblem([new("1", expectedOutput)], new OutputChecking(true, true, 1e-6, null));
+
+        var outcome = await Provider().SubmitAsync(Request(problem), CancellationToken.None);
+
+        Assert.Equal(expected, Assert.IsType<JudgeOutcome.Judged>(outcome).Verdict);
+    }
+
+    [Fact]
+    public async Task A_wrong_answer_on_a_later_test_stops_judging_there()
+    {
+        var problem = NewProblem([new("1", "1"), new("2", "4"), new("3", "9")]);
+        _judge0.Results["1"] = [FakeJudge0.Status(3, time: "0.004", memory: 800, stdout: "1")];
+        _judge0.Results["2"] = [FakeJudge0.Status(3, time: "0.006", memory: 900, stdout: "5")];
+
+        var outcome = await Provider().SubmitAsync(Request(problem), CancellationToken.None);
+
+        Assert.Equal(new JudgeOutcome.Judged(Verdict.WrongAnswer, 6, 900), outcome);
+        Assert.Equal(2, _judge0.Created.Count);
     }
 
     [Theory]
@@ -118,7 +164,7 @@ public sealed class Judge0JudgeProviderTests
     public async Task A_compilation_timeout_is_a_provider_failure_not_a_verdict()
     {
         var problem = NewProblem([new("1 2", "3"), new("5 7", "12")]);
-        _judge0.Results["1 2"] = [FakeJudge0.Status(3)];
+        _judge0.Results["1 2"] = [FakeJudge0.Status(3, stdout: "3")];
         _judge0.Results["5 7"] = [FakeJudge0.Status(6, description: "Compilation Error", compileOutput: "Compilation time limit exceeded.")];
 
         var outcome = await Provider().SubmitAsync(Request(problem), CancellationToken.None);
@@ -194,7 +240,7 @@ public sealed class Judge0JudgeProviderTests
             ["Judge0:Languages:python3:Id"] = "71"
         });
         services.AddHttpClient<Judge0Client>().ConfigurePrimaryHttpMessageHandler(() => _judge0);
-        _judge0.Results["1 2"] = [FakeJudge0.Status(3)];
+        _judge0.Results["1 2"] = [FakeJudge0.Status(3, stdout: "3")];
         await using var provider = services.BuildServiceProvider();
 
         var judge = Assert.Single(provider.GetServices<IJudgeProvider>());
@@ -233,10 +279,10 @@ public sealed class Judge0JudgeProviderTests
         return new(new Judge0Client(new HttpClient(_judge0) { BaseAddress = new Uri("http://judge0.test/") }, options, TimeProvider.System), options);
     }
 
-    private static Problem NewProblem(TestCaseContent[] testCases)
+    private static Problem NewProblem(TestCaseContent[] testCases, OutputChecking? outputChecking = null)
     {
         var contest = Contest.Create("Judge0 Contest", null, ContestMode.Individual, new ContestSchedule(Now.AddDays(1), Now.AddDays(2), Now.AddDays(3), 300, null), Now);
-        return contest.AddInternalProblem("A", "Sum", "Print a + b.", 2000, 262144, testCases, Now);
+        return contest.AddInternalProblem("A", "Sum", "Print a + b.", 2000, 262144, testCases, Now, outputChecking);
     }
 
     private static JudgeRequest Request(Problem problem, string language = "cpp17", string source = "int main() {}") =>

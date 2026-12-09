@@ -94,7 +94,7 @@ public sealed class CodeRunService(
             return null;
         }
 
-        var result = await RunOnJudge0Async(problem, new Judge0RunRequest(Judge0LanguageFor(language), sourceCode, input, null, problem.TimeLimitMs!.Value, problem.MemoryLimitKb!.Value), "custom input", cancellationToken);
+        var result = await RunOnJudge0Async(problem, new Judge0RunRequest(Judge0LanguageFor(language), sourceCode, input, problem.TimeLimitMs!.Value, problem.MemoryLimitKb!.Value), "custom input", cancellationToken);
         if (result.StatusId == Judge0Client.CompilationError)
         {
             return new CustomRunResult(true, Limit(result.CompileOutput).Text, null, string.Empty, string.Empty, null, null, false);
@@ -174,7 +174,7 @@ public sealed class CodeRunService(
         {
             var result = await RunOnJudge0Async(
                 problem,
-                new Judge0RunRequest(judge0Language, sourceCode, test.Input, test.ExpectedOutput, problem.TimeLimitMs!.Value, problem.MemoryLimitKb!.Value),
+                new Judge0RunRequest(judge0Language, sourceCode, test.Input, problem.TimeLimitMs!.Value, problem.MemoryLimitKb!.Value),
                 $"test {number}",
                 cancellationToken);
 
@@ -183,12 +183,9 @@ public sealed class CodeRunService(
                 return new CodeRunResult(true, Limit(result.CompileOutput).Text, []);
             }
 
-            var expectsNoOutput = string.IsNullOrWhiteSpace(test.ExpectedOutput);
             TestRunOutcome? outcome = result.StatusId switch
             {
-                Judge0Client.Accepted => TestRunOutcome.Passed,
-                Judge0Client.WrongAnswer when expectsNoOutput && string.IsNullOrEmpty(result.Stdout) => TestRunOutcome.Passed,
-                Judge0Client.WrongAnswer => TestRunOutcome.WrongAnswer,
+                Judge0Client.Accepted => problem.OutputChecking.Accepts(test.ExpectedOutput, result.Stdout ?? string.Empty) ? TestRunOutcome.Passed : TestRunOutcome.WrongAnswer,
                 Judge0Client.TimeLimitExceeded => TestRunOutcome.TimeLimitExceeded,
                 var id when Judge0Client.IsRuntimeError(id) => result.Memory >= problem.MemoryLimitKb ? TestRunOutcome.MemoryLimitExceeded : TestRunOutcome.RuntimeError,
                 _ => null

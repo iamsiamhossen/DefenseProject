@@ -226,6 +226,34 @@ public sealed class ProblemManagementTests(ApiFixture fixture) : ApiTest(fixture
     }
 
     [Fact]
+    public async Task Organizer_sets_output_checking_and_omitting_it_uses_the_spec_defaults()
+    {
+        using var organizer = await SignedInOrganizerAsync();
+        var contestId = await CreateDraftAsync(organizer);
+        var created = await ReadJsonAsync(await PostAsync(organizer, Problems(contestId) + "/internal", Internal()));
+        var problemId = created.GetProperty("id").GetGuid();
+        var tophBody = await ReadJsonAsync(await PostAsync(organizer, Problems(contestId) + "/toph", Toph()));
+
+        var checking = new { caseSensitive = true, spaceChangeSensitive = true, floatAbsoluteTolerance = 1e-6, floatRelativeTolerance = (double?)null };
+        var edited = await SendJsonAsync(organizer, HttpMethod.Put, $"{Problems(contestId)}/{problemId}/internal", new { label = "A", title = "Sum", statement = "S", timeLimitMs = 2000, memoryLimitKb = 262144, outputChecking = checking });
+        var negative = await SendJsonAsync(organizer, HttpMethod.Put, $"{Problems(contestId)}/{problemId}/internal", new { label = "A", title = "Sum", statement = "S", timeLimitMs = 2000, memoryLimitKb = 262144, outputChecking = new { floatAbsoluteTolerance = -1, floatRelativeTolerance = -0.5 } });
+
+        Assert.Equal((false, false, JsonValueKind.Null, JsonValueKind.Null), Checking(created));
+        Assert.Equal((true, true, JsonValueKind.Number, JsonValueKind.Null), Checking(await ReadJsonAsync(edited)));
+        Assert.Equal(1e-6, (await ReadJsonAsync(await organizer.GetAsync($"{Problems(contestId)}/{problemId}"))).GetProperty("outputChecking").GetProperty("floatAbsoluteTolerance").GetDouble());
+        Assert.Equal(JsonValueKind.Null, tophBody.GetProperty("outputChecking").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, negative.StatusCode);
+        Assert.Equal(["OutputChecking.FloatAbsoluteTolerance", "OutputChecking.FloatRelativeTolerance"], (await ErrorKeysAsync(negative)).Order());
+    }
+
+    private static (bool, bool, JsonValueKind, JsonValueKind) Checking(JsonElement problem)
+    {
+        var checking = problem.GetProperty("outputChecking");
+        return (checking.GetProperty("caseSensitive").GetBoolean(), checking.GetProperty("spaceChangeSensitive").GetBoolean(),
+            checking.GetProperty("floatAbsoluteTolerance").ValueKind, checking.GetProperty("floatRelativeTolerance").ValueKind);
+    }
+
+    [Fact]
     public async Task Organizer_reads_updates_and_deletes_test_cases()
     {
         using var organizer = await SignedInOrganizerAsync();

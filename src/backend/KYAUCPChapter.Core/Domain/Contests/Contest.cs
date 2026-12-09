@@ -180,7 +180,8 @@ public sealed class Contest
         int timeLimitMs,
         int memoryLimitKb,
         IReadOnlyCollection<TestCaseContent> testCases,
-        DateTime now)
+        DateTime now,
+        OutputChecking? outputChecking = null)
     {
         EnsureProblemsEditable(now);
         if (RequiresHiddenTestCase && testCases.All(t => t.IsSample))
@@ -190,7 +191,7 @@ public sealed class Contest
                 : "An internal problem added to a published contest needs at least one hidden test case.");
         }
 
-        var problem = Problem.CreateInternal(Id, IsPracticeLibrary ? NextLibraryLabel() : UniqueLabel(label, null), title, statement, timeLimitMs, memoryLimitKb);
+        var problem = Problem.CreateInternal(Id, IsPracticeLibrary ? NextLibraryLabel() : UniqueLabel(label, null), title, statement, timeLimitMs, memoryLimitKb, outputChecking ?? OutputChecking.Default);
         foreach (var testCase in testCases)
         {
             problem.AddTestCase(testCase.Input, testCase.ExpectedOutput, testCase.IsSample);
@@ -213,11 +214,11 @@ public sealed class Contest
         return problem;
     }
 
-    public void UpdateInternalProblem(Guid problemId, string label, string title, string statement, int timeLimitMs, int memoryLimitKb, DateTime now)
+    public void UpdateInternalProblem(Guid problemId, string label, string title, string statement, int timeLimitMs, int memoryLimitKb, DateTime now, OutputChecking? outputChecking = null)
     {
         EnsureProblemsEditable(now);
         var problem = GetProblem(problemId);
-        problem.UpdateInternal(IsPracticeLibrary ? problem.Label : UniqueLabel(label, problemId), title, statement, timeLimitMs, memoryLimitKb);
+        problem.UpdateInternal(IsPracticeLibrary ? problem.Label : UniqueLabel(label, problemId), title, statement, timeLimitMs, memoryLimitKb, outputChecking ?? OutputChecking.Default);
     }
 
     public void UpdateTophProblem(Guid problemId, string label, string title, string externalProblemId, string externalProblemUrl, DateTime now)

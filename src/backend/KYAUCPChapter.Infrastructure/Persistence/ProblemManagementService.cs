@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KYAUCPChapter.Infrastructure.Persistence;
 
-public sealed record InternalProblemInput(string Label, string Title, string Statement, int TimeLimitMs, int MemoryLimitKb);
+public sealed record InternalProblemInput(string Label, string Title, string Statement, int TimeLimitMs, int MemoryLimitKb, OutputChecking OutputChecking);
 
 public sealed record TophProblemInput(string Label, string Title, string ExternalProblemId, string ExternalProblemUrl);
 
@@ -12,7 +12,7 @@ public sealed class ProblemManagementService(AppDbContext db, TimeProvider timeP
 {
     public Task<Problem?> AddInternalAsync(Guid contestId, InternalProblemInput input, IReadOnlyCollection<TestCaseContent> testCases, CancellationToken cancellationToken) =>
         ModifyAsync(contestId, null, (contest, now) =>
-            contest.AddInternalProblem(input.Label, input.Title, input.Statement, input.TimeLimitMs, input.MemoryLimitKb, testCases, now), cancellationToken);
+            contest.AddInternalProblem(input.Label, input.Title, input.Statement, input.TimeLimitMs, input.MemoryLimitKb, testCases, now, input.OutputChecking), cancellationToken);
 
     public Task<Problem?> AddTophAsync(Guid contestId, TophProblemInput input, CancellationToken cancellationToken) =>
         ModifyAsync(contestId, null, (contest, now) =>
@@ -21,7 +21,7 @@ public sealed class ProblemManagementService(AppDbContext db, TimeProvider timeP
     public Task<Problem?> UpdateInternalAsync(Guid contestId, Guid problemId, InternalProblemInput input, CancellationToken cancellationToken) =>
         ModifyAsync(contestId, problemId, (contest, now) =>
         {
-            contest.UpdateInternalProblem(problemId, input.Label, input.Title, input.Statement, input.TimeLimitMs, input.MemoryLimitKb, now);
+            contest.UpdateInternalProblem(problemId, input.Label, input.Title, input.Statement, input.TimeLimitMs, input.MemoryLimitKb, now, input.OutputChecking);
             return Find(contest, problemId);
         }, cancellationToken);
 

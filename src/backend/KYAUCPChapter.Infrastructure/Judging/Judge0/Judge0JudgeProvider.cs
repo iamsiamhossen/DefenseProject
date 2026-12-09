@@ -33,13 +33,12 @@ public sealed class Judge0JudgeProvider(Judge0Client client, IOptions<Judge0Opti
         {
             var testCase = testCases[index];
             var testNumber = index + 1;
-            var expectsNoOutput = string.IsNullOrWhiteSpace(testCase.ExpectedOutput);
             Judge0RunResult result;
             try
             {
                 result = await client.RunAsync(
-                    new Judge0RunRequest(language, request.SourceCode, testCase.Input, testCase.ExpectedOutput, timeLimitMs, memoryLimitKb),
-                    expectsNoOutput ? "status,time,memory,stdout,compile_output" : "status,time,memory,compile_output",
+                    new Judge0RunRequest(language, request.SourceCode, testCase.Input, timeLimitMs, memoryLimitKb),
+                    "status,time,memory,stdout,compile_output",
                     $"test {testNumber}",
                     cancellationToken);
             }
@@ -54,9 +53,14 @@ public sealed class Judge0JudgeProvider(Judge0Client client, IOptions<Judge0Opti
 
             maxTimeMs = Max(maxTimeMs, Judge0Client.ParseTimeMs(result.Time));
             maxMemoryKb = Max(maxMemoryKb, Judge0Client.MemoryKb(result.Memory));
-            if (result.StatusId == Judge0Client.Accepted || (result.StatusId == Judge0Client.WrongAnswer && expectsNoOutput && result.Stdout is null))
+            if (result.StatusId == Judge0Client.Accepted)
             {
-                continue;
+                if (request.Problem.OutputChecking.Accepts(testCase.ExpectedOutput, result.Stdout ?? string.Empty))
+                {
+                    continue;
+                }
+
+                return new JudgeOutcome.Judged(Verdict.WrongAnswer, maxTimeMs, maxMemoryKb);
             }
 
             if (result.StatusId == Judge0Client.CompilationError && result.CompileOutput?.Trim() == Judge0Client.CompilationTimedOutMessage)

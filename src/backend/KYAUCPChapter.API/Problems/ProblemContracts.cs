@@ -26,7 +26,24 @@ public class InternalProblemRequest
     [Range(Problem.MinimumMemoryLimitKb, Problem.MaximumMemoryLimitKb, ErrorMessage = "Use 16,384 to 524,288 KB (16 to 512 MB).")]
     public int MemoryLimitKb { get; init; }
 
-    public InternalProblemInput ToInput() => new(Label, Title, Statement, TimeLimitMs, MemoryLimitKb);
+    public OutputCheckingRequest OutputChecking { get; init; } = new();
+
+    public InternalProblemInput ToInput() => new(Label, Title, Statement, TimeLimitMs, MemoryLimitKb, OutputChecking.ToOutputChecking());
+}
+
+public sealed class OutputCheckingRequest
+{
+    public bool CaseSensitive { get; init; }
+
+    public bool SpaceChangeSensitive { get; init; }
+
+    [Range(0, double.MaxValue, ErrorMessage = "Use zero or a positive number.")]
+    public double? FloatAbsoluteTolerance { get; init; }
+
+    [Range(0, double.MaxValue, ErrorMessage = "Use zero or a positive number.")]
+    public double? FloatRelativeTolerance { get; init; }
+
+    public OutputChecking ToOutputChecking() => new(CaseSensitive, SpaceChangeSensitive, FloatAbsoluteTolerance, FloatRelativeTolerance);
 }
 
 public sealed class CreateInternalProblemRequest : InternalProblemRequest

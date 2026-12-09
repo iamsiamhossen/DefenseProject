@@ -219,7 +219,7 @@ Paths start with `/api/organizer/contests/{contestId}/problems`.
 |---|---|---|---|
 | GET | `/` | | Problems with type, limits and test counts |
 | GET | `/{problemId}` | | Full problem with all test cases |
-| POST | `/internal` | `label`, `title`, `statement`, `timeLimitMs` (1,000–15,000), `memoryLimitKb` (16,384–524,288), `testCases[]` | Adds a Judge0 problem |
+| POST | `/internal` | `label`, `title`, `statement`, `timeLimitMs` (1,000–15,000), `memoryLimitKb` (16,384–524,288), `outputChecking`, `testCases[]` | Adds a Judge0 problem |
 | PUT | `/{problemId}/internal` | Same without `testCases` | Edits it |
 | POST | `/toph` | `label`, `title`, `externalProblemId`, `externalProblemUrl` | Adds a Toph problem reference |
 | PUT | `/{problemId}/toph` | Same | Edits it |
@@ -230,6 +230,8 @@ Paths start with `/api/organizer/contests/{contestId}/problems`.
 | GET | `/{problemId}/test-cases/{position}` | | One full test case |
 | PUT | `/{problemId}/test-cases/{position}` | `input`, `expectedOutput` | Edits a test case |
 | DELETE | `/{problemId}/test-cases/{position}` | | Deletes a test case |
+
+`outputChecking` is optional: `{ caseSensitive, spaceChangeSensitive, floatAbsoluteTolerance, floatRelativeTolerance }`. Both flags default to false and both tolerances to null (the CLICS defaults). A tolerance must be zero or positive; otherwise `400` with the error on `OutputChecking.FloatAbsoluteTolerance` or `OutputChecking.FloatRelativeTolerance`. Problem details return the same object for internal problems and `null` for Toph problems.
 
 Problems in a contest can only change before it starts. Practice-library problems can change at any time.
 

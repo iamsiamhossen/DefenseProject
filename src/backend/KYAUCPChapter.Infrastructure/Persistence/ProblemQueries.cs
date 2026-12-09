@@ -28,6 +28,7 @@ public sealed record ProblemDetail(
     string? ExternalProblemUrl,
     ProblemDifficulty? Difficulty,
     IReadOnlyList<ProblemTag> Tags,
+    OutputChecking? OutputChecking,
     IReadOnlyList<TestCasePreview> TestCases);
 
 public sealed class ProblemQueries(AppDbContext db)
@@ -55,7 +56,7 @@ public sealed class ProblemQueries(AppDbContext db)
         var problem = await db.Set<Problem>()
             .AsNoTracking()
             .Where(p => p.Id == problemId && p.ContestId == contestId)
-            .Select(p => new { p.Id, p.ContestId, p.Label, p.Title, p.Type, p.Statement, p.TimeLimitMs, p.MemoryLimitKb, p.ExternalProblemId, p.ExternalProblemUrl, p.Difficulty, p.Tags })
+            .Select(p => new { p.Id, p.ContestId, p.Label, p.Title, p.Type, p.Statement, p.TimeLimitMs, p.MemoryLimitKb, p.ExternalProblemId, p.ExternalProblemUrl, p.Difficulty, p.Tags, p.CaseSensitive, p.SpaceChangeSensitive, p.FloatAbsoluteTolerance, p.FloatRelativeTolerance })
             .SingleOrDefaultAsync(cancellationToken);
         if (problem is null)
         {
@@ -88,6 +89,7 @@ public sealed class ProblemQueries(AppDbContext db)
             problem.ExternalProblemUrl,
             problem.Difficulty,
             problem.Tags,
+            problem.Type == ProblemType.Internal ? new OutputChecking(problem.CaseSensitive, problem.SpaceChangeSensitive, problem.FloatAbsoluteTolerance, problem.FloatRelativeTolerance) : null,
             testCases);
     }
 

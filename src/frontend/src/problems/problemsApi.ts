@@ -37,7 +37,15 @@ export interface ProblemDetail {
   externalProblemUrl: string | null;
   difficulty: ProblemDifficulty | null;
   tags: ProblemTag[];
+  outputChecking: OutputChecking | null;
   testCases: TestCasePreview[];
+}
+
+export interface OutputChecking {
+  caseSensitive: boolean;
+  spaceChangeSensitive: boolean;
+  floatAbsoluteTolerance: number | null;
+  floatRelativeTolerance: number | null;
 }
 
 export interface TestCase {
@@ -53,6 +61,7 @@ export interface InternalProblemInput {
   statement: string;
   timeLimitMs: number;
   memoryLimitKb: number;
+  outputChecking: OutputChecking;
 }
 
 export interface TophProblemInput {
@@ -103,6 +112,20 @@ export function formatLimits(problem: Pick<ProblemSummary, "timeLimitMs" | "memo
   }
 
   return `${formatTimeLimit(problem.timeLimitMs)}, ${formatMemoryLimit(problem.memoryLimitKb)}`;
+}
+
+export function formatOutputChecking(checking: OutputChecking): string {
+  const parts = [
+    checking.caseSensitive ? "Case-sensitive" : "Ignores case",
+    checking.spaceChangeSensitive ? "exact whitespace" : "any whitespace",
+  ];
+  if (checking.floatAbsoluteTolerance !== null) {
+    parts.push(`absolute tolerance ${checking.floatAbsoluteTolerance}`);
+  }
+  if (checking.floatRelativeTolerance !== null) {
+    parts.push(`relative tolerance ${checking.floatRelativeTolerance}`);
+  }
+  return parts.join(", ");
 }
 
 export function formatTimeLimit(timeLimitMs: number): string {
