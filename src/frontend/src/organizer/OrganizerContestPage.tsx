@@ -8,6 +8,7 @@ import { ConfirmAction } from "../components/ConfirmAction";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { ContestDetailsView } from "../contests/ContestDetailsView";
+import { formatDateTime } from "../contests/contestFormat";
 import { organizerContestsApi, type OrganizerContest } from "../contests/contestsApi";
 import { ProblemsSection } from "./ProblemsSection";
 import { ParticipantsSection } from "./ParticipantsSection";
@@ -83,9 +84,12 @@ export function OrganizerContestPage() {
         </section>
       )}
       {contest.phase === "Draft" && <PublishPanel contestId={contest.id} onPublished={replace} />}
-      {contest.phase === "Published" && Date.now() < Date.parse(contest.registrationOpensAt) && (
-        <UnpublishPanel contestId={contest.id} onUnpublished={replace} />
-      )}
+      {contest.phase === "Published" &&
+        (Date.now() < Date.parse(contest.registrationOpensAt) ? (
+          <UnpublishPanel contestId={contest.id} onUnpublished={replace} />
+        ) : (
+          <UnpublishClosedNote registrationOpensAt={contest.registrationOpensAt} />
+        ))}
       {contest.phase === "Draft" && <DeletePanel contestId={contest.id} title={contest.title} />}
     </section>
   );
@@ -180,6 +184,20 @@ function UnpublishPanel({ contestId, onUnpublished }: { contestId: string; onUnp
           onConfirm={unpublish}
         />
       </div>
+    </section>
+  );
+}
+
+function UnpublishClosedNote({ registrationOpensAt }: { registrationOpensAt: string }) {
+  return (
+    <section aria-labelledby="unpublish-heading" className="mt-10 max-w-2xl border-t border-rule pt-6">
+      <h2 id="unpublish-heading" className="text-xl font-bold">
+        Unpublish
+      </h2>
+      <p className="mt-2 text-muted">
+        Registration opened {formatDateTime(registrationOpensAt)}, so this contest can no longer go back to a draft. Students may
+        already have registered.
+      </p>
     </section>
   );
 }

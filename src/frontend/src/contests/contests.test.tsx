@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { installFakeServer, json, organizer, renderApp, student, unauthorized } from "../test/fakeServer";
+import { formatDateTime } from "./contestFormat";
 import type { ContestDetails, ContestListItem } from "./contestsApi";
 
 const base: ContestDetails = {
@@ -367,14 +368,15 @@ describe("organizer contests", () => {
     expect(router.state.location.pathname).toBe("/organizer/contests");
   });
 
-  it("offers no unpublishing once registration has opened", async () => {
+  it("explains why unpublishing is no longer offered once registration has opened", async () => {
     installFakeServer({
       "GET /api/auth/me": () => json(200, organizer),
       "GET /api/organizer/contests/c-1": () => json(200, { contest: contest({ phase: "Published", registrationOpensAt: "2020-01-01T00:00:00Z" }), problemCount: 1 }),
     });
     renderApp("/organizer/contests/c-1");
 
-    await screen.findByRole("heading", { level: 1 });
+    const section = (await screen.findByRole("heading", { name: "Unpublish" })).closest("section")!;
+    expect(section.textContent).toContain(`Registration opened ${formatDateTime("2020-01-01T00:00:00Z")}, so this contest can no longer go back to a draft.`);
     expect(screen.queryByRole("button", { name: "Unpublish…" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete…" })).toBeNull();
   });
