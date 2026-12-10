@@ -56,8 +56,33 @@ describe("contest clock", () => {
     expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Starts in 0 hours, 30 minutes, 0 seconds");
   });
 
+  it("asks for a refresh when an upcoming contest reaches its start, until it is running", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-06T02:59:58Z"));
+    const onElapsed = vi.fn();
+    const upcoming = { phase: "Published" as const, startsAt: "2030-01-06T03:00:00Z", endsAt: "2030-01-06T08:00:00Z", freezeAt: null };
+    const { rerender } = render(<ContestClock contest={upcoming} variant="bar" onElapsed={onElapsed} />);
+    expect(onElapsed).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+    expect(onElapsed).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(onElapsed).toHaveBeenCalledTimes(2);
+
+    rerender(<ContestClock contest={{ ...upcoming, phase: "Running" }} variant="bar" onElapsed={onElapsed} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(onElapsed).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
-    ["2029-12-31T21:00:00Z", "Registration opens in 6 hours, 0 minutes, 0 seconds"],
+    ["2029-12-31T21:00:00Z","Registration opens in 6 hours, 0 minutes, 0 seconds"],
     ["2030-01-04T03:00:00Z", "Registration closes in 1 day, 0 hours, 0 minutes, 0 seconds"],
   ])("counts registration separately from the contest at %s", (now, label) => {
     vi.useFakeTimers();

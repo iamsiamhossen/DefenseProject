@@ -37,11 +37,12 @@ export function ContestClock({ contest, variant, onElapsed }: { contest: ClockCo
   const lastElapsedCall = useRef(0);
 
   useEffect(() => {
-    if (state && state.remaining <= 0 && now - lastElapsedCall.current >= elapsedRetryMs) {
+    const due = state !== null && (state.remaining <= 0 || (contest.phase === "Published" && now >= Date.parse(contest.startsAt)));
+    if (due && now - lastElapsedCall.current >= elapsedRetryMs) {
       lastElapsedCall.current = now;
       onElapsed?.();
     }
-  }, [state, now, onElapsed]);
+  }, [state, now, contest.phase, contest.startsAt, onElapsed]);
 
   if (!state) {
     return null;
