@@ -103,6 +103,20 @@ public sealed class CodeRunTests(ApiFixture fixture) : WorkspaceTest(fixture)
     }
 
     [Fact]
+    public async Task A_custom_input_run_right_after_a_sample_run_is_refused()
+    {
+        var student = await StudentAsync("221-15-001");
+        var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
+
+        var first = await PostAsync(student.Client, Runs(seeded.ContestId, seeded.InternalId), new { language = "python3", sourceCode = Source });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, first.StatusCode);
+
+        var limited = await PostAsync(student.Client, CustomRuns(seeded.ContestId, seeded.InternalId), new { language = "python3", sourceCode = Source, input = "1 2" });
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.InRange(int.Parse(limited.Headers.GetValues("Retry-After").Single()), 1, 5);
+    }
+
+    [Fact]
     public async Task Custom_input_runs_are_validated_and_only_for_registered_participants()
     {
         var outsider = await StudentAsync("221-15-001");

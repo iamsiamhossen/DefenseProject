@@ -62,16 +62,9 @@ public static class SubmissionRateLimit
     }
 
     private static RateLimitPartition<string> PerUser(HttpContext context, TimeSpan period) =>
-        RateLimitPartition.GetTokenBucketLimiter(
+        RateLimitPartition.Get(
             context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty,
-            _ => new TokenBucketRateLimiterOptions
-            {
-                TokenLimit = 1,
-                TokensPerPeriod = 1,
-                ReplenishmentPeriod = period,
-                QueueLimit = 0,
-                AutoReplenishment = true
-            });
+            _ => new MinimumIntervalRateLimiter(period, context.RequestServices.GetRequiredService<TimeProvider>()));
 
     private static RateLimitPartition<string> PerNetworkAddress(HttpContext context, int permitLimit) =>
         RateLimitPartition.GetFixedWindowLimiter(
