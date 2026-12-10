@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
-import { dateTimeFormatError, DateTimeField } from "./DateTimeField";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { dateTimeFormatError, DateTimeField, placePopover } from "./DateTimeField";
 
 function Harness({ initial = "", clearable = false }: { initial?: string; clearable?: boolean }) {
   const [value, setValue] = useState(initial);
@@ -104,4 +104,87 @@ describe("date-time field", () => {
     expect(field().value).toBe("");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("suggests today and the next five-minute time for an empty field, saved only on Done", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2030-01-06T03:02:30Z"));
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await openPicker(user);
+    expect(screen.getByRole("gridcell", { selected: true }).textContent).toBe("6");
+    expect((screen.getByRole("spinbutton", { name: "Hour" }) as HTMLInputElement).value).toBe("09");
+    expect((screen.getByRole("spinbutton", { name: "Minute" }) as HTMLInputElement).value).toBe("05");
+    expect(screen.getByRole("button", { name: "AM" }).getAttribute("aria-pressed")).toBe("true");
+
+    await user.keyboard("{Escape}");
+    expect(field().value).toBe("");
+
+    await openPicker(user);
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(field().value).toBe("2030-01-06 09:05 AM");
+  });
+
+  it("rolls the suggestion into the next day just before midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2030-01-06T17:57:10Z"));
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await openPicker(user);
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(field().value).toBe("2030-01-07 12:00 AM");
+  });
+
+  it("keeps showing an existing value instead of the current time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2030-01-06T03:02:30Z"));
+    const user = userEvent.setup();
+    render(<Harness initial="2030-03-15 06:30 PM" />);
+
+    await openPicker(user);
+    expect(screen.getByRole("gridcell", { selected: true }).textContent).toBe("15");
+    expect((screen.getByRole("spinbutton", { name: "Hour" }) as HTMLInputElement).value).toBe("06");
+    expect((screen.getByRole("spinbutton", { name: "Minute" }) as HTMLInputElement).value).toBe("30");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(field().value).toBe("2030-03-15 06:30 PM");
+  });
+
+  it("opens as a bottom sheet on phones and closes when the backdrop is tapped", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    const user = userEvent.setup();
+    render(<Harness initial="2030-01-06 09:00" />);
+
+    await openPicker(user);
+    expect(screen.getByRole("dialog").className).toContain("bottom-0");
+    await user.click(screen.getByTestId("picker-backdrop"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("picker placement", () => {
+  const viewport = { width: 1280, height: 800 };
+  const size = { width: 304, height: 420 };
+
+  it("opens below the field when it fits", () => {
+    expect(placePopover({ top: 100, bottom: 140, left: 40 }, size, viewport, 64)).toEqual({ top: 146, left: 40, maxHeight: 646 });
+  });
+
+  it("flips above the field near the bottom of the screen", () => {
+    expect(placePopover({ top: 700, bottom: 740, left: 40 }, size, viewport, 64)).toEqual({ top: 274, left: 40, maxHeight: 622 });
+  });
+
+  it("keeps the picker inside the right edge", () => {
+    expect(placePopover({ top: 100, bottom: 140, left: 1100 }, size, viewport, 64).left).toBe(968);
+  });
+
+  it("takes the roomier side and scrolls when neither side fits", () => {
+    expect(placePopover({ top: 300, bottom: 340, left: 40 }, size, { width: 1280, height: 600 }, 64)).toEqual({ top: 346, left: 40, maxHeight: 246 });
+    expect(placePopover({ top: 380, bottom: 420, left: 40 }, size, { width: 1280, height: 600 }, 64)).toEqual({ top: 72, left: 40, maxHeight: 302 });
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });

@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { controlClasses, Field } from "../components/Field";
 import { daysInMonth, formatDhakaDateTime, formatWallTime, from12Hour, fromDhakaInput, parseWallTime, to12Hour, toDhakaWallTime, type WallTime } from "./contestFormat";
 
@@ -20,6 +20,7 @@ export function DateTimeField({ label, hint, value, onChange, errors = [], requi
   const [open, setOpen] = useState(false);
   const [showFormatError, setShowFormatError] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const previewId = useId();
   const hintId = useId();
@@ -77,7 +78,7 @@ export function DateTimeField({ label, hint, value, onChange, errors = [], requi
             }
           }}
         >
-          <div className="relative">
+          <div ref={fieldRef} className="relative">
             <input
               {...control}
               aria-describedby={[control["aria-describedby"], iso ? previewId : null, hint ? hintId : null].filter(Boolean).join(" ") || undefined}
@@ -132,6 +133,7 @@ export function DateTimeField({ label, hint, value, onChange, errors = [], requi
           {shortcuts && !disabled && <div className="mt-2 flex flex-wrap gap-1.5">{shortcuts}</div>}
           {open && (
             <CalendarPopover
+              anchor={fieldRef}
               label={label}
               value={parsed}
               clearable={clearable && value !== ""}
@@ -185,7 +187,63 @@ function addMonths({ year, month, day }: Day, count: number): Day {
   return { ...target, day: Math.min(day, daysInMonth(target.year, target.month)) };
 }
 
+interface Rect {
+  top: number;
+  bottom: number;
+  left: number;
+}
+
+export interface PopoverPlacement {
+  top: number;
+  left: number;
+  maxHeight: number;
+}
+
+const edge = 8;
+const gap = 6;
+
+export function placePopover(anchor: Rect, size: { width: number; height: number }, viewport: { width: number; height: number }, topInset: number): PopoverPlacement {
+  const ceiling = Math.max(edge, topInset + edge);
+  const below = viewport.height - edge - (anchor.bottom + gap);
+  const above = anchor.top - gap - ceiling;
+  const left = Math.max(edge, Math.min(anchor.left, viewport.width - edge - size.width));
+
+  if (size.height <= below) {
+    return { top: anchor.bottom + gap, left, maxHeight: below };
+  }
+
+  if (size.height <= above) {
+    return { top: anchor.top - gap - size.height, left, maxHeight: above };
+  }
+
+  if (below >= above) {
+    return { top: anchor.bottom + gap, left, maxHeight: Math.max(below, 0) };
+  }
+
+  return { top: ceiling, left, maxHeight: Math.max(above, 0) };
+}
+
+const sheetQuery = "(max-width: 639px)";
+
+function useSheetLayout(): boolean {
+  const [sheet, setSheet] = useState(() => window.matchMedia?.(sheetQuery).matches ?? false);
+
+  useEffect(() => {
+    const media = window.matchMedia?.(sheetQuery);
+    if (!media) {
+      return;
+    }
+
+    const update = () => setSheet(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  return sheet;
+}
+
 interface CalendarPopoverProps {
+  anchor: RefObject<HTMLElement | null>;
   label: string;
   value: WallTime | null;
   clearable: boolean;
@@ -194,33 +252,62 @@ interface CalendarPopoverProps {
   onDone: () => void;
 }
 
-function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }: CalendarPopoverProps) {
-  const today = toDhakaWallTime(new Date().toISOString());
-  const [focused, setFocused] = useState<Day>(value ?? today);
-  const [time, setTime] = useState({ hour: value?.hour ?? 9, minute: value?.minute ?? 0 });
-  const [placement, setPlacement] = useState({ above: false, alignRight: false });
+function CalendarPopover({ anchor, label, value, clearable, onSelect, onClear, onDone }: CalendarPopoverProps) {
+  const [{ today, suggested }] = useState(() => {
+    const now = Date.now();
+    return {
+      today: toDhakaWallTime(new Date(now).toISOString()),
+      suggested: toDhakaWallTime(new Date(Math.ceil(now / fiveMinutes) * fiveMinutes).toISOString()),
+    };
+  });
+  const initial = value ?? suggested;
+  const [focused, setFocused] = useState<Day>(initial);
+  const [time, setTime] = useState({ hour: initial.hour, minute: initial.minute });
+  const sheet = useSheetLayout();
+  const [placement, setPlacement] = useState<PopoverPlacement | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLTableElement>(null);
   const moveFocus = useRef(true);
   const titleId = useId();
 
   useLayoutEffect(() => {
-    const popover = popoverRef.current;
-    const anchor = popover?.parentElement;
-    if (!popover || !anchor) {
+    if (sheet) {
+      setPlacement(null);
       return;
     }
 
-    const box = popover.getBoundingClientRect();
-    const field = anchor.getBoundingClientRect();
-    const headerHeight = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
-    const above = box.bottom > window.innerHeight && field.top - box.height - 8 > headerHeight;
-    const alignRight = box.right > document.documentElement.clientWidth - 8;
-    setPlacement({ above, alignRight });
-    if (!above && box.bottom > window.innerHeight) {
-      popover.scrollIntoView({ block: "nearest" });
-    }
-  }, []);
+    let frame = 0;
+    const place = () => {
+      const popover = popoverRef.current;
+      const field = anchor.current;
+      if (!popover || !field) {
+        return;
+      }
+
+      const header = document.querySelector("header[data-site-chrome]")?.getBoundingClientRect().bottom ?? 0;
+      setPlacement(
+        placePopover(
+          field.getBoundingClientRect(),
+          { width: popover.offsetWidth, height: popover.scrollHeight },
+          { width: document.documentElement.clientWidth, height: window.innerHeight },
+          Math.max(0, header),
+        ),
+      );
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    };
+
+    place();
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
+    };
+  }, [sheet, anchor]);
 
   useEffect(() => {
     if (moveFocus.current) {
@@ -229,7 +316,7 @@ function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }:
     }
   }, [focused]);
 
-  const selected: Day | null = value;
+  const selected: Day = value ?? suggested;
   const offset = new Date(Date.UTC(focused.year, focused.month - 1, 1)).getUTCDay();
   const total = daysInMonth(focused.year, focused.month);
   const cells: (Day | null)[] = [
@@ -271,23 +358,27 @@ function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }:
 
   function changeTime(next: { hour: number; minute: number }) {
     setTime(next);
-    if (selected) {
-      pick(selected, next);
-    }
+    pick(selected, next);
   }
 
   const clock = to12Hour(time.hour);
   const isCurrentMonth = focused.year === today.year && focused.month === today.month;
 
   return (
-    <div
-      ref={popoverRef}
-      role="dialog"
-      aria-label={`${label}: choose date and time`}
-      className={`absolute z-30 w-[20.5rem] max-w-[calc(100vw-2rem)] card p-4 shadow-xl shadow-ink/10 ${
-        placement.above ? "bottom-full mb-2" : "top-full mt-2"
-      } ${placement.alignRight ? "right-0" : "left-0"}`}
-    >
+    <>
+      {sheet && <div aria-hidden="true" data-testid="picker-backdrop" onPointerDown={onDone} className="fixed inset-0 z-[60] bg-ink/40" />}
+      <div
+        ref={popoverRef}
+        role="dialog"
+        aria-label={`${label}: choose date and time`}
+        style={sheet ? undefined : { top: placement?.top ?? 0, left: placement?.left ?? 0, maxHeight: placement?.maxHeight, visibility: placement ? undefined : "hidden" }}
+        className={
+          sheet
+            ? "fixed inset-x-0 bottom-0 z-[60] max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-rule bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl shadow-ink/20"
+            : "fixed z-40 w-[19rem] overflow-y-auto card p-3 shadow-xl shadow-ink/10"
+        }
+      >
+      {sheet && <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-rule-strong" />}
       <div className="flex items-center gap-1">
         <p id={titleId} aria-live="polite" className="mr-auto pl-1 text-base font-semibold tracking-tight">
           {monthTitle.format(utc({ ...focused, day: 1 }))}
@@ -303,11 +394,11 @@ function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }:
         <MonthButton label="Previous month" direction="previous" onClick={() => go(addMonths(focused, -1), false)} />
         <MonthButton label="Next month" direction="next" onClick={() => go(addMonths(focused, 1), false)} />
       </div>
-      <table ref={gridRef} role="grid" aria-labelledby={titleId} className="mt-3 w-full table-fixed border-collapse text-center">
+      <table ref={gridRef} role="grid" aria-labelledby={titleId} className="mt-2 w-full table-fixed border-collapse text-center">
         <thead>
           <tr>
             {weekdays.map(([short, long]) => (
-              <th key={long} scope="col" abbr={long} className="pb-2 text-[11px] font-semibold text-muted">
+              <th key={long} scope="col" abbr={long} className="pb-1 text-[11px] font-semibold text-muted">
                 {short}
               </th>
             ))}
@@ -318,7 +409,7 @@ function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }:
             <tr key={index}>
               {week.map((day, column) =>
                 day ? (
-                  <td key={day.day} role="gridcell" aria-selected={sameDay(day, selected)} className="p-[3px]">
+                  <td key={day.day} role="gridcell" aria-selected={sameDay(day, selected)} className="p-px">
                     <button
                       type="button"
                       data-day={dayKey(day)}
@@ -330,7 +421,7 @@ function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }:
                         pick(day);
                       }}
                       onKeyDown={(event) => handleDayKey(event, day)}
-                      className={`inline-flex aspect-square w-full items-center justify-center rounded-lg text-sm tabular-nums transition-colors ${
+                      className={`inline-flex h-10 w-full items-center justify-center rounded-lg sm:h-8 text-sm tabular-nums transition-colors ${
                         sameDay(day, selected)
                           ? "bg-action font-semibold text-on-action shadow-sm"
                           : `hover:bg-surface-3 ${sameDay(day, today) ? "font-semibold text-action ring-1 ring-action/60 ring-inset" : "text-ink"}`
@@ -340,8 +431,8 @@ function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }:
                     </button>
                   </td>
                 ) : (
-                  <td key={`blank-${column}`} className="p-[3px]">
-                    <span className="block aspect-square w-full" />
+                  <td key={`blank-${column}`} className="p-px">
+                    <span className="block h-10 w-full sm:h-8" />
                   </td>
                 ),
               )}
@@ -349,10 +440,10 @@ function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }:
           ))}
         </tbody>
       </table>
-      <div className="mt-3 border-t border-rule pt-3">
+      <div className="mt-2 border-t border-rule pt-2">
         <fieldset>
           <legend className="text-xs font-semibold text-muted">Time</legend>
-          <div className="mt-2 flex items-center gap-1.5">
+          <div className="mt-1.5 flex items-center gap-1.5">
             <TimeSpin label="Hour" value={clock.hour} min={1} max={12} step={1} onChange={(hour) => changeTime({ ...time, hour: from12Hour(hour, clock.period) })} />
             <span aria-hidden="true" className="font-semibold text-muted">
               :
@@ -373,7 +464,7 @@ function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }:
             </div>
           </div>
         </fieldset>
-        <div role="group" aria-label="Common times" className="mt-3 grid grid-cols-4 gap-1.5">
+        <div role="group" aria-label="Common times" className="mt-2 grid grid-cols-4 gap-1.5">
           {commonTimes.map((common) => {
             const active = time.hour === common.hour && time.minute === common.minute;
             const shown = to12Hour(common.hour);
@@ -393,17 +484,26 @@ function CalendarPopover({ label, value, clearable, onSelect, onClear, onDone }:
           })}
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-end gap-1">
+      <div className="mt-3 flex items-center justify-end gap-1">
         {clearable && (
           <button type="button" onClick={onClear} className="min-h-9 rounded-md px-3 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink">
             Clear
           </button>
         )}
-        <button type="button" onClick={onDone} className="min-h-9 rounded-md bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-strong">
+        <button
+          type="button"
+          onClick={() => {
+            if (!value) {
+              pick(selected);
+            }
+            onDone();
+          }}
+          className="min-h-9 rounded-md bg-action px-4 text-sm font-semibold text-on-action hover:bg-action-strong">
           Done
         </button>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -416,6 +516,8 @@ function MonthButton({ label, direction, onClick }: { label: string; direction: 
     </button>
   );
 }
+
+const fiveMinutes = 5 * 60_000;
 
 const commonTimes = [
   { hour: 9, minute: 0 },
