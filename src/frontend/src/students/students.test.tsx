@@ -189,6 +189,7 @@ describe("organizer students", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Bashir Ahmed" })).toBeTruthy();
     expect(screen.getByText("Pending approval")).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Change password" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Approve" }));
 
     expect(await screen.findByText("Approved", { selector: "span" })).toBeTruthy();
@@ -344,6 +345,34 @@ describe("student profile and approval", () => {
     renderApp("/account");
 
     expect((await screen.findByRole("alert")).textContent).toContain("Student ID belongs to someone else.");
+  });
+
+  it("lets a student change their password with the current one on their account page", async () => {
+    let attempt = 0;
+    const calls = installFakeServer({
+      "GET /api/auth/me": () => json(200, student),
+      "GET /api/me/profile": () => json(200, profile()),
+      "POST /api/auth/change-password": () =>
+        ++attempt === 1
+          ? json(400, { title: "One or more validation errors occurred.", errors: { CurrentPassword: ["The current password is incorrect."] } })
+          : json(204),
+    });
+    const user = userEvent.setup();
+    renderApp("/account");
+
+    const section = within(await screen.findByRole("region", { name: "Password" }));
+    const form = within(section.getByRole("form", { name: "Change password" }));
+    await user.type(form.getByLabelText("Current password"), "Wrong2026x");
+    await user.type(form.getByLabelText("New password"), "NewPass2026");
+    await user.type(form.getByLabelText("Confirm new password"), "NewPass2026");
+    await user.click(form.getByRole("button", { name: "Change password" }));
+    expect(await form.findByText("The current password is incorrect.")).toBeTruthy();
+
+    await user.clear(form.getByLabelText("Current password"));
+    await user.type(form.getByLabelText("Current password"), "OldPass2025");
+    await user.click(form.getByRole("button", { name: "Change password" }));
+    expect(await form.findByText("Password changed. Other devices signed in to this account are signed out within a minute.")).toBeTruthy();
+    expect(calls.filter((call) => call.path === "/api/auth/change-password").at(-1)?.body).toEqual({ currentPassword: "OldPass2025", newPassword: "NewPass2026" });
   });
 
   it("replaces contest registration with the approval notice", async () => {

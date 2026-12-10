@@ -6,6 +6,7 @@ import { StudentProfileView } from "../students/StudentProfileView";
 import { studentsApi, type StudentProfile } from "../students/studentsApi";
 import { OrganizerAccountPage } from "../organizer/OrganizerAccountPage";
 import { useAuth } from "./AuthContext";
+import { ChangePasswordForm } from "./ChangePasswordForm";
 
 export function AccountPage() {
   const { state } = useAuth();
@@ -30,6 +31,15 @@ function OwnProfile() {
   return (
     <section>
       <StudentProfileView profile={state.data} notice={<ApprovalNotice profile={state.data} />} />
+      <section aria-labelledby="password-heading" className="mt-10 border-t border-rule pt-6">
+        <h2 id="password-heading" className="text-base font-semibold">
+          Password
+        </h2>
+        <p className="mt-1 text-sm text-muted">Change the password you sign in with. You need your current password.</p>
+        <div className="mt-4">
+          <ChangePasswordForm />
+        </div>
+      </section>
     </section>
   );
 }
