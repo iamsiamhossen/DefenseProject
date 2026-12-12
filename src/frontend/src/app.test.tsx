@@ -152,6 +152,33 @@ describe("protected routes", () => {
     expect(login?.headers["X-XSRF-TOKEN"]).toBe("token-1");
   });
 
+  it("sends anonymous visitors from /organizer to sign in, then organizers to their dashboard", async () => {
+    installFakeServer({
+      "GET /api/auth/me": unauthorized,
+      "POST /api/auth/login": () => json(200, organizer),
+      "GET /api/organizer/overview": () =>
+        json(200, {
+          pendingStudents: 0,
+          openClarifications: [],
+          judge: { serverTime: "2026-11-30T10:00:00Z", judge0Configured: true, pending: 0, processing: 0, awaitingRemoteVerdict: 0, failed: 0, oldestWaitingAt: null, lastJudgedAt: null },
+        }),
+      "GET /api/organizer/contests": () => json(200, []),
+    });
+    const user = userEvent.setup();
+    const router = renderApp("/organizer");
+
+    await screen.findByRole("heading", { name: "Sign in" });
+    expect(router.state.location.pathname).toBe("/sign-in");
+    expect(router.state.location.search).toBe("?returnTo=%2Forganizer");
+
+    await user.type(screen.getByLabelText("Student ID or organizer email"), organizer.email!);
+    await user.type(screen.getByLabelText("Password"), "Str0ng!Passw0rd");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Organizer dashboard" })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/");
+  });
+
   it("goes to the home page instead of a no-access page when the remembered page is for another role", async () => {
     installFakeServer({
       "GET /api/auth/me": unauthorized,

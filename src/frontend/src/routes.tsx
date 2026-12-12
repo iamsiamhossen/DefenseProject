@@ -67,6 +67,7 @@ export const routes: RouteObject[] = [
       { path: "contests/:contestId/clarifications", element: <RequireAuth role="Student"><ClarificationsPage /></RequireAuth> },
       { path: "contests/:contestId/submissions", element: <RequireAuth role="Student"><ContestSubmissionsPage /></RequireAuth> },
       { path: "contests/:contestId/submissions/:submissionId", element: <RequireAuth role="Student"><SubmissionPage /></RequireAuth> },
+      { path: "organizer", element: <RequireAuth role="Organizer"><Navigate to="/" replace /></RequireAuth> },
       { path: "organizer/students", element: <RequireAuth role="Organizer"><StudentAccountsPage /></RequireAuth> },
       { path: "organizer/students/:studentId", element: <RequireAuth role="Organizer"><StudentProfilePage /></RequireAuth> },
       { path: "organizer/judging", element: <RequireAuth role="Organizer"><JudgingMonitorPage /></RequireAuth> },
