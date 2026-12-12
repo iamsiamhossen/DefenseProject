@@ -204,7 +204,8 @@ const gap = 6;
 
 export function placePopover(anchor: Rect, size: { width: number; height: number }, viewport: { width: number; height: number }, topInset: number): PopoverPlacement {
   const ceiling = Math.max(edge, topInset + edge);
-  const below = viewport.height - edge - (anchor.bottom + gap);
+  const floor = viewport.height - edge;
+  const below = floor - (anchor.bottom + gap);
   const above = anchor.top - gap - ceiling;
   const left = Math.max(edge, Math.min(anchor.left, viewport.width - edge - size.width));
 
@@ -216,11 +217,9 @@ export function placePopover(anchor: Rect, size: { width: number; height: number
     return { top: anchor.top - gap - size.height, left, maxHeight: above };
   }
 
-  if (below >= above) {
-    return { top: anchor.bottom + gap, left, maxHeight: Math.max(below, 0) };
-  }
-
-  return { top: ceiling, left, maxHeight: Math.max(above, 0) };
+  const preferred = below >= above ? anchor.bottom + gap : anchor.top - gap - size.height;
+  const top = Math.max(ceiling, Math.min(preferred, floor - size.height));
+  return { top, left, maxHeight: Math.max(floor - top, 0) };
 }
 
 const sheetQuery = "(max-width: 639px)";
@@ -288,7 +287,7 @@ function CalendarPopover({ anchor, label, value, clearable, onSelect, onClear, o
       setPlacement(
         placePopover(
           field.getBoundingClientRect(),
-          { width: popover.offsetWidth, height: popover.scrollHeight },
+          { width: popover.offsetWidth, height: popover.scrollHeight + popover.offsetHeight - popover.clientHeight },
           { width: document.documentElement.clientWidth, height: window.innerHeight },
           Math.max(0, header),
         ),

@@ -178,9 +178,21 @@ describe("picker placement", () => {
     expect(placePopover({ top: 100, bottom: 140, left: 1100 }, size, viewport, 64).left).toBe(968);
   });
 
-  it("takes the roomier side and scrolls when neither side fits", () => {
-    expect(placePopover({ top: 300, bottom: 340, left: 40 }, size, { width: 1280, height: 600 }, 64)).toEqual({ top: 346, left: 40, maxHeight: 246 });
-    expect(placePopover({ top: 380, bottom: 420, left: 40 }, size, { width: 1280, height: 600 }, 64)).toEqual({ top: 72, left: 40, maxHeight: 302 });
+  it("shifts the whole picker onto the screen when neither side of the field has room", () => {
+    expect(placePopover({ top: 300, bottom: 340, left: 40 }, size, { width: 1280, height: 600 }, 64)).toEqual({ top: 172, left: 40, maxHeight: 420 });
+    expect(placePopover({ top: 380, bottom: 420, left: 40 }, size, { width: 1280, height: 600 }, 64)).toEqual({ top: 72, left: 40, maxHeight: 520 });
+  });
+
+  it("shows the Done button of a picker that opens above a field with too little room on either side", () => {
+    const placement = placePopover({ top: 466, bottom: 506, left: 312 }, { width: 304, height: 420 }, { width: 1440, height: 900 }, 57);
+
+    expect(placement.top).toBe(65);
+    expect(placement.maxHeight).toBeGreaterThanOrEqual(420);
+    expect(placement.top + 420).toBeLessThanOrEqual(900 - 8);
+  });
+
+  it("scrolls only when the screen is shorter than the picker", () => {
+    expect(placePopover({ top: 200, bottom: 240, left: 40 }, size, { width: 1280, height: 400 }, 64)).toEqual({ top: 72, left: 40, maxHeight: 320 });
   });
 });
 
