@@ -196,4 +196,62 @@ dotnet run -- provision-organizer --email organizer@example.com --name "Full Nam
 
 ## Deployment
 
-The hosting provider and production topology are deliberately undecided until final deployment planning.
+Production runs on one Azure VM: Ubuntu 22.04, 4 GB RAM with 4 GB swap, time zone Asia/Dhaka, at `https://kyaucp.eastasia.cloudapp.azure.com`. Everything runs on that VM.
+
+```
+Browser ──HTTPS──> nginx :443 ──┬── static SPA from /var/www/kyaucp
+                                └── /api/, /health ──> API on 127.0.0.1:5000 (systemd)
+                                                         ├── MySQL 8.0 on 127.0.0.1:3306
+                                                         └── Judge0 CE on 127.0.0.1:2358 (Docker)
+```
+
+| Part | Where | Notes |
+|---|---|---|
+| Firewall | `ufw` | Allows only 22, 80 and 443. MySQL, the API and Judge0 listen on 127.0.0.1 only |
+| nginx | `/etc/nginx/sites-available/kyaucp` | Serves the built frontend and proxies `/api/` and `/health` to the API. HTTP redirects to HTTPS. Sends HSTS (`max-age=31536000`) and hides the API's own copy so there is one header. `/assets/` is cached for a year, `index.html` is `no-cache`, and other paths fall back to `index.html` |
+| TLS | Let's Encrypt via certbot | Renews automatically |
+| API | systemd unit `kyaucp-api` | Runs `/opt/kyaucp-api/KYAUCPChapter.API.dll` as the `kyaucp-api` user, restarts on failure, starts after MySQL and Docker. Settings come from `/etc/kyaucp/api.env` (root only, mode 600), which holds the connection string and the Judge0 URL and token |
+| MySQL | MySQL Community Server 8.0 | Database `kyau_cp_chapter`, with its own app user |
+| Judge0 | Docker Compose in `/opt/judge0-v1.13.1` | Judge0 CE 1.13.1 with its own PostgreSQL and Redis, all `restart: always`. Needs cgroup v1, set on the kernel command line. Requests need the auth token |
+| Source | `/opt/kyaucp` | A clone of `main`, used only to build releases |
+
+Recovery after a reboot needs no manual step: nginx, MySQL, Docker with the Judge0 containers, the API and the timers all start on their own.
+
+### Deploying a release
+
+```bash
+sudo /opt/kyaucp/deploy.sh
+```
+
+The script takes a lock so only one deploy runs at a time. It stops at the first error and runs these steps:
+
+1. Back up the database.
+2. Fast-forward `/opt/kyaucp` to `origin/main`. It refuses if the working tree has local changes.
+3. Publish the API in Release mode and build an EF Core migration bundle.
+4. Run `npm ci` and `npm run build` for the frontend.
+5. Copy the API to `/opt/kyaucp-api`.
+6. Apply migrations with the settings from `api.env`.
+7. Copy the frontend to `/var/www/kyaucp`.
+8. Restart `kyaucp-api`.
+9. Wait until `/health` reports `Healthy`, both directly and through nginx over HTTPS.
+
+If the health check fails, the script prints the service status and exits with an error.
+
+### Organizer accounts
+
+`sudo kyaucp-organizer <command>` runs the API's account commands as the service user, with `api.env` loaded. The commands are `provision-organizer`, `change-organizer-email`, `remove-organizer`, `restore-organizer` and `reset-organizer-password`. It needs an interactive terminal (`ssh -t`), because passwords are typed at a hidden prompt.
+
+### Backups and monitoring
+
+| Job | Schedule | What it does |
+|---|---|---|
+| `kyaucp-db-backup.timer` | Daily at 03:00, and before every deploy | `mysqldump --single-transaction` into a gzip file in `/var/backups/kyaucp`. Each file is checked with `gzip -t`. The newest 7 are kept |
+| `kyaucp-disk-check.timer` | Daily at 08:00 | Logs each disk's use to syslog under tag `kyaucp-disk`, with a warning above 80% |
+
+To copy the newest backup off the server:
+
+```bash
+ssh <vm> sudo kyaucp-latest-backup > kyau_cp_chapter.sql.gz
+```
+
+Restore with `gunzip -c <file> | mysql <database>`. A restore into a scratch database has been tested against the live data.
