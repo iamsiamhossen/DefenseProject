@@ -11,13 +11,13 @@ public sealed class TemporaryPasswordTests(ApiFixture fixture) : ApiTest(fixture
     public async Task Organizer_sets_a_temporary_password_and_the_student_must_change_it()
     {
         var organizer = await SignedInOrganizerAsync();
-        var (_, studentUserId) = await RegisteredStudentAsync("221-15-001");
+        var (_, studentUserId) = await RegisteredStudentAsync("022115001");
 
         var temporary = await IssueAsync(organizer, studentUserId);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "221-15-001")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "022115001")).StatusCode);
         var student = NewClient();
-        var login = await LoginAsync(student, "221-15-001", temporary);
+        var login = await LoginAsync(student, "022115001", temporary);
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         Assert.True((await ReadJsonAsync(login)).GetProperty("mustChangePassword").GetBoolean());
 
@@ -33,7 +33,7 @@ public sealed class TemporaryPasswordTests(ApiFixture fixture) : ApiTest(fixture
         Assert.Equal(HttpStatusCode.OK, (await student.GetAsync("/api/me/profile")).StatusCode);
 
         var fresh = NewClient();
-        var relogin = await LoginAsync(fresh, "221-15-001", NewPassword);
+        var relogin = await LoginAsync(fresh, "022115001", NewPassword);
         Assert.Equal(HttpStatusCode.OK, relogin.StatusCode);
         Assert.False((await ReadJsonAsync(relogin)).GetProperty("mustChangePassword").GetBoolean());
     }
@@ -42,31 +42,31 @@ public sealed class TemporaryPasswordTests(ApiFixture fixture) : ApiTest(fixture
     public async Task Issuing_a_temporary_password_also_clears_a_lockout()
     {
         var organizer = await SignedInOrganizerAsync();
-        var (_, studentUserId) = await RegisteredStudentAsync("221-15-001");
+        var (_, studentUserId) = await RegisteredStudentAsync("022115001");
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await LoginAsync(NewClient(), "221-15-001", "Wr0ng!Password");
+            await LoginAsync(NewClient(), "022115001", "Wr0ng!Password");
         }
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "221-15-001")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "022115001")).StatusCode);
 
         var temporary = await IssueAsync(organizer, studentUserId);
 
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NewClient(), "221-15-001", temporary)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NewClient(), "022115001", temporary)).StatusCode);
     }
 
     [Fact]
     public async Task Issuing_again_replaces_the_previous_temporary_password()
     {
         var organizer = await SignedInOrganizerAsync();
-        var (_, studentUserId) = await RegisteredStudentAsync("221-15-001");
+        var (_, studentUserId) = await RegisteredStudentAsync("022115001");
 
         var first = await IssueAsync(organizer, studentUserId);
         var second = await IssueAsync(organizer, studentUserId);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "221-15-001", first)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "022115001", first)).StatusCode);
         var student = NewClient();
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(student, "221-15-001", second)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(student, "022115001", second)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await PostAsync(student, "/api/auth/change-password", new { currentPassword = second, newPassword = NewPassword })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await student.GetAsync("/api/me/profile")).StatusCode);
     }
@@ -75,7 +75,7 @@ public sealed class TemporaryPasswordTests(ApiFixture fixture) : ApiTest(fixture
     public async Task Only_organizers_can_issue_and_only_for_student_accounts()
     {
         var organizer = await SignedInOrganizerAsync("organizer@kyau.test");
-        var (student, studentUserId) = await RegisteredStudentAsync("221-15-001");
+        var (student, studentUserId) = await RegisteredStudentAsync("022115001");
         var organizerId = (await ReadJsonAsync(await organizer.GetAsync("/api/auth/me"))).GetProperty("id").GetGuid();
 
         Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(organizer, $"/api/organizer/students/{organizerId}/temporary-password")).StatusCode);

@@ -6,7 +6,7 @@ import { Button } from "../components/Button";
 import { PasswordField } from "../components/PasswordField";
 import { TextField } from "../components/TextField";
 import { authApi, type StudentRegistration } from "./authApi";
-import { fieldLimits, passwordRuleHint } from "../fieldLimits";
+import { fieldLimits, isDigitsOnly, passwordRuleHint } from "../fieldLimits";
 
 const emptyForm: StudentRegistration = { fullName: "", studentId: "", batch: "", department: "", password: "" };
 
@@ -23,9 +23,22 @@ export function RegisterPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitting(true);
     setError(null);
-    setFieldErrors({});
+    const studentId = form.studentId.trim();
+    const batch = form.batch.trim();
+    const local: FieldErrors = {};
+    if (studentId !== "" && !isDigitsOnly(studentId)) {
+      local.studentId = ["Enter your student ID using digits only."];
+    }
+    if (batch !== "" && !isDigitsOnly(batch)) {
+      local.batch = ["Enter your batch using digits only."];
+    }
+    setFieldErrors(local);
+    if (Object.keys(local).length > 0) {
+      return;
+    }
+
+    setSubmitting(true);
     try {
       const account = await authApi.register(form);
       navigate("/sign-in", { state: { registeredStudentId: account.studentId } });
@@ -61,8 +74,9 @@ export function RegisterPage() {
         />
         <TextField
           label="Student ID"
-          hint="Your KYAU student ID, used to sign in. Each ID can have only one account."
+          hint="Your KYAU student ID in digits, used to sign in. Each ID can have only one account."
           autoComplete="username"
+          inputMode="numeric"
           autoCapitalize="none"
           spellCheck={false}
           required
@@ -74,7 +88,8 @@ export function RegisterPage() {
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField
             label="Batch"
-            hint="For example 14th."
+            hint="Digits only, for example 14."
+            inputMode="numeric"
             required
             maxLength={fieldLimits.batch}
             value={form.batch}

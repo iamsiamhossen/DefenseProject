@@ -26,7 +26,7 @@ const contest = (phase: ContestPhase, mode: ContestMode = "Individual"): Contest
 const participant = (overrides: Partial<Participant> = {}): Participant => ({
   registrationId: "r-1",
   name: "Anika Rahman",
-  studentId: "221-15-001",
+  studentId: "022115001",
   teamId: null,
   members: [],
   registeredAt: "2030-01-02T03:00:00Z",
@@ -40,7 +40,7 @@ const participant = (overrides: Partial<Participant> = {}): Participant => ({
   ...overrides,
 });
 
-const bashir = participant({ registrationId: "r-2", name: "Bashir Ahmed", studentId: "221-15-002", submissionCount: 0, solvedCount: 0 });
+const bashir = participant({ registrationId: "r-2", name: "Bashir Ahmed", studentId: "022115002", submissionCount: 0, solvedCount: 0 });
 
 function server(phase: ContestPhase, list: () => Participant[], extra: Parameters<typeof installFakeServer>[0] = {}, mode: ContestMode = "Individual") {
   return installFakeServer({
@@ -57,7 +57,7 @@ describe("participant administration", () => {
     const withdrawn = participant({
       registrationId: "r-3",
       name: "Chen Li",
-      studentId: "221-15-003",
+      studentId: "022115003",
       status: "Withdrawn",
       statusReason: "Duplicate account",
       statusChangedAt: "2030-01-03T03:00:00Z",
@@ -74,9 +74,9 @@ describe("participant administration", () => {
     const table = await screen.findByRole("table", { name: "Registered students" });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getAllByRole("cell").slice(0, 3).map((cell) => cell.textContent))).toEqual([
-      ["221-15-001", "Registered", "3 submissions, 2 solved"],
-      ["221-15-002", "Registered", "No submissions"],
-      ["221-15-003", expect.stringContaining("Withdrawn"), "No submissions"],
+      ["022115001", "Registered", "3 submissions, 2 solved"],
+      ["022115002", "Registered", "No submissions"],
+      ["022115003", expect.stringContaining("Withdrawn"), "No submissions"],
     ]);
     expect(rows[2]!.textContent).toContain("by Club Organizer: Duplicate account");
     expect(within(rows[0]!).getByRole("button", { name: "Withdraw…" })).toBeTruthy();
@@ -123,8 +123,8 @@ describe("participant administration", () => {
       studentId: null,
       teamId: "t-1",
       members: [
-        { fullName: "Leader Student", studentId: "221-15-101", isLeader: true },
-        { fullName: "Member Student", studentId: "221-15-102", isLeader: false },
+        { fullName: "Leader Student", studentId: "022115101", isLeader: true },
+        { fullName: "Member Student", studentId: "022115102", isLeader: false },
       ],
     });
     server("Finalized", () => [team], {}, "Team");
@@ -141,7 +141,7 @@ describe("participant administration", () => {
     server("Running", () => [
       participant({ signals: { fullscreenExits: 3, externalPastes: 2, windowLeaves: 2, windowAwaySeconds: 725, awayNow: true } }),
       { ...bashir, signals: { fullscreenExits: 1, externalPastes: 0, windowLeaves: 0, windowAwaySeconds: 0, awayNow: false } },
-      participant({ registrationId: "r-4", name: "Dipto Roy", studentId: "221-15-004" }),
+      participant({ registrationId: "r-4", name: "Dipto Roy", studentId: "022115004" }),
     ]);
     renderApp("/organizer/contests/c-1");
 
@@ -168,7 +168,7 @@ describe("participant administration", () => {
 
     expect(csv.split("\r\n")).toEqual([
       "Name,Type,Student ID,Members,Status,Reason,Registered at,Submissions,Solved,Window leaves,Time away (seconds),Full screen exits,External pastes",
-      '"Rahman, ""Anika""",Individual,221-15-001,,Active,,2030-01-02T03:00:00Z,3,2,0,0,3,2',
+      '"Rahman, ""Anika""",Individual,022115001,,Active,,2030-01-02T03:00:00Z,3,2,0,0,3,2',
       "'=HYPERLINK(1),Team,,Leader (1) [leader],Active,,2030-01-02T03:00:00Z,3,2,0,0,0,0",
       "",
     ]);

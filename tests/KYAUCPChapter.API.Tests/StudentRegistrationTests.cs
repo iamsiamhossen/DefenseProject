@@ -14,11 +14,11 @@ public sealed class StudentRegistrationTests(ApiFixture fixture) : ApiTest(fixtu
     {
         using var client = NewClient();
 
-        var response = await PostAsync(client, "/api/auth/register", Registration(" 221-15-001 ", batch: " 52 ", department: " CSE "));
+        var response = await PostAsync(client, "/api/auth/register", Registration(" 022115001 ", batch: " 52 ", department: " CSE "));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var body = await ReadJsonAsync(response);
-        Assert.Equal(("221-15-001", "52", "CSE", "Pending"), (
+        Assert.Equal(("022115001", "52", "CSE", "Pending"), (
             body.GetProperty("studentId").GetString(),
             body.GetProperty("batch").GetString(),
             body.GetProperty("department").GetString(),
@@ -28,7 +28,7 @@ public sealed class StudentRegistrationTests(ApiFixture fixture) : ApiTest(fixtu
 
         await using var scope = Fixture.Factory.Services.CreateAsyncScope();
         var user = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.SingleAsync();
-        Assert.Equal(("Anika Rahman", "221-15-001", StudentApprovalStatus.Pending), (user.FullName, user.NormalizedStudentId, user.ApprovalStatus));
+        Assert.Equal(("Anika Rahman", "022115001", StudentApprovalStatus.Pending), (user.FullName, user.NormalizedStudentId, user.ApprovalStatus));
         Assert.Null(user.Email);
         Assert.NotEqual(ValidPassword, user.PasswordHash);
     }
@@ -37,7 +37,7 @@ public sealed class StudentRegistrationTests(ApiFixture fixture) : ApiTest(fixtu
     public async Task Registration_does_not_sign_the_student_in()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "221-15-001");
+        await RegisterAsync(client, "022115001");
 
         var me = await client.GetAsync("/api/auth/me");
 
@@ -52,7 +52,7 @@ public sealed class StudentRegistrationTests(ApiFixture fixture) : ApiTest(fixtu
         var response = await PostAsync(client, "/api/auth/register", new
         {
             fullName = "Anika Rahman",
-            studentId = "221-15-001",
+            studentId = "022115001",
             batch = "52",
             department = "CSE",
             password = ValidPassword,
@@ -68,24 +68,63 @@ public sealed class StudentRegistrationTests(ApiFixture fixture) : ApiTest(fixtu
     }
 
     [Fact]
-    public async Task Student_id_must_be_unique_ignoring_case_and_surrounding_spaces()
+    public async Task Student_id_must_be_unique_ignoring_surrounding_spaces()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "cse-221-001");
+        await RegisterAsync(client, "0221150001");
 
-        var response = await RegisterAsync(client, "  CSE-221-001 ");
+        var response = await RegisterAsync(client, "  0221150001 ");
 
         Assert.Equal(["StudentId"], await ErrorKeysAsync(response));
     }
 
     [Fact]
-    public async Task Student_id_cannot_contain_an_at_sign_so_it_never_looks_like_an_organizer_email()
+    public async Task A_sixteen_digit_student_id_keeps_its_leading_zero()
     {
         using var client = NewClient();
 
-        var response = await RegisterAsync(client, "anika@kyau");
+        var response = await RegisterAsync(client, "0123456789012345");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("0123456789012345", (await ReadJsonAsync(response)).GetProperty("studentId").GetString());
+    }
+
+    [Theory]
+    [InlineData("anika@kyau")]
+    [InlineData("221-15-001")]
+    [InlineData("CSE221001")]
+    [InlineData("221 15 001")]
+    [InlineData("２２１")]
+    public async Task Student_id_accepts_digits_only(string studentId)
+    {
+        using var client = NewClient();
+
+        var response = await RegisterAsync(client, studentId);
 
         Assert.Equal(["StudentId"], await ErrorKeysAsync(response));
+    }
+
+    [Theory]
+    [InlineData("14th")]
+    [InlineData("Spring 52")]
+    [InlineData("-14")]
+    public async Task Batch_accepts_digits_only(string batch)
+    {
+        using var client = NewClient();
+
+        var response = await PostAsync(client, "/api/auth/register", Registration("0221150001", batch: batch));
+
+        Assert.Equal(["Batch"], await ErrorKeysAsync(response));
+    }
+
+    [Fact]
+    public async Task Student_id_and_batch_errors_are_reported_together()
+    {
+        using var client = NewClient();
+
+        var response = await PostAsync(client, "/api/auth/register", Registration("CSE-001", batch: "14th"));
+
+        Assert.Equal(["Batch", "StudentId"], (await ErrorKeysAsync(response)).Order());
     }
 
     [Fact]
@@ -106,7 +145,7 @@ public sealed class StudentRegistrationTests(ApiFixture fixture) : ApiTest(fixtu
         var response = await PostAsync(client, "/api/auth/register", Registration(
             studentId: new string('1', 51),
             fullName: new string('n', 201),
-            batch: new string('b', 51),
+            batch: new string('5', 51),
             department: new string('d', 101)));
 
         Assert.Equal(["Batch", "Department", "FullName", "StudentId"], (await ErrorKeysAsync(response)).Order());
@@ -120,7 +159,7 @@ public sealed class StudentRegistrationTests(ApiFixture fixture) : ApiTest(fixtu
         var response = await PostAsync(client, "/api/auth/register", Registration(
             studentId: new string('1', 50),
             fullName: new string('n', 200),
-            batch: new string('b', 50),
+            batch: new string('5', 50),
             department: new string('d', 100)));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -136,7 +175,7 @@ public sealed class StudentRegistrationTests(ApiFixture fixture) : ApiTest(fixtu
     {
         using var client = NewClient();
 
-        var response = await RegisterAsync(client, "221-15-001", password);
+        var response = await RegisterAsync(client, "022115001", password);
 
         Assert.Equal(["Password"], await ErrorKeysAsync(response));
         var messages = (await ReadJsonAsync(response)).GetProperty("errors").GetProperty("Password").EnumerateArray().Select(m => m.GetString());
@@ -151,17 +190,17 @@ public sealed class StudentRegistrationTests(ApiFixture fixture) : ApiTest(fixtu
     {
         using var client = NewClient();
 
-        var response = await RegisterAsync(client, "221-15-001", password);
+        var response = await RegisterAsync(client, "022115001", password);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, "221-15-001", password)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, "022115001", password)).StatusCode);
     }
 
     [Fact]
     public async Task Failed_registration_leaves_no_account_behind()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "221-15-001", "weak");
+        await RegisterAsync(client, "022115001", "weak");
 
         await using var scope = Fixture.Factory.Services.CreateAsyncScope();
         Assert.False(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.AnyAsync());

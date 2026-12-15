@@ -13,12 +13,12 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Login_issues_a_hardened_session_cookie_and_returns_the_current_user()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "cse-221-001");
+        await RegisterAsync(client, "0221150001");
 
-        var response = await LoginAsync(client, "  CSE-221-001 ");
+        var response = await LoginAsync(client, "  0221150001 ");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("cse-221-001", (await ReadJsonAsync(response)).GetProperty("studentId").GetString());
+        Assert.Equal("0221150001", (await ReadJsonAsync(response)).GetProperty("studentId").GetString());
 
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(SecurityServiceCollectionExtensions.AuthCookieName + "=", StringComparison.Ordinal));
         var attributes = cookie.ToLowerInvariant();
@@ -39,7 +39,7 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJsonAsync(response);
-        Assert.Equal(("Anika Rahman", "221-15-001", "52", "CSE", "Approved"), (
+        Assert.Equal(("Anika Rahman", "022115001", "52", "CSE", "Approved"), (
             body.GetProperty("fullName").GetString(),
             body.GetProperty("studentId").GetString(),
             body.GetProperty("batch").GetString(),
@@ -54,10 +54,10 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Wrong_password_and_unknown_identifier_get_the_same_generic_response()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "221-15-001");
+        await RegisterAsync(client, "022115001");
 
-        var wrongPassword = await LoginAsync(client, "221-15-001", "Wr0ng!Password");
-        var unknownEmail = await LoginAsync(client, "221-15-999");
+        var wrongPassword = await LoginAsync(client, "022115001", "Wr0ng!Password");
+        var unknownEmail = await LoginAsync(client, "022115999");
 
         Assert.Equal(HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, unknownEmail.StatusCode);
@@ -69,14 +69,14 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Repeated_failures_lock_the_account()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "221-15-001");
+        await RegisterAsync(client, "022115001");
 
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await LoginAsync(client, "221-15-001", "Wr0ng!Password");
+            await LoginAsync(client, "022115001", "Wr0ng!Password");
         }
 
-        var correctPassword = await LoginAsync(client, "221-15-001");
+        var correctPassword = await LoginAsync(client, "022115001");
 
         Assert.Equal(HttpStatusCode.Unauthorized, correctPassword.StatusCode);
     }
@@ -84,7 +84,7 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
     [Fact]
     public async Task Five_failures_by_student_id_or_email_lock_the_account_for_fifteen_minutes()
     {
-        var student = await RegisteredStudentAsync("221-15-002");
+        var student = await RegisteredStudentAsync("022115002");
         student.Client.Dispose();
         (await SignedInOrganizerAsync("lockout@kyau.test")).Dispose();
 
@@ -94,7 +94,7 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
             organizerId = (await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByEmailAsync("lockout@kyau.test"))!.Id;
         }
 
-        foreach (var (identifier, userId) in new[] { ("221-15-002", student.Id), ("lockout@kyau.test", organizerId) })
+        foreach (var (identifier, userId) in new[] { ("022115002", student.Id), ("lockout@kyau.test", organizerId) })
         {
             for (var attempt = 0; attempt < 5; attempt++)
             {
@@ -124,8 +124,8 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
                 UserName = email,
                 Email = email,
                 FullName = "Legacy Student",
-                StudentId = "221-15-050",
-                NormalizedStudentId = "221-15-050"
+                StudentId = "022115050",
+                NormalizedStudentId = "022115050"
             };
             user.PasswordHash = users.PasswordHasher.HashPassword(user, legacyPassword);
             Assert.True((await users.CreateAsync(user)).Succeeded);
@@ -133,7 +133,7 @@ public sealed class LoginTests(ApiFixture fixture) : ApiTest(fixture)
         }
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), email, legacyPassword)).StatusCode);
-        var response = await LoginAsync(NewClient(), "221-15-050", legacyPassword);
+        var response = await LoginAsync(NewClient(), "022115050", legacyPassword);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Approved", (await ReadJsonAsync(response)).GetProperty("approvalStatus").GetString());
     }

@@ -343,6 +343,22 @@ describe("registration", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("accepts only digits in the student ID and batch before sending", async () => {
+    const calls = installFakeServer({ "GET /api/auth/me": unauthorized });
+    const user = userEvent.setup();
+    renderApp("/register");
+
+    await user.type(await screen.findByLabelText("Student ID"), "221-15-001");
+    await user.type(screen.getByLabelText("Batch"), "14th");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByText("Enter your student ID using digits only.")).toBeTruthy();
+    expect(screen.getByText("Enter your batch using digits only.")).toBeTruthy();
+    expect(screen.getByLabelText("Student ID").getAttribute("inputmode")).toBe("numeric");
+    expect(screen.getByLabelText("Batch").getAttribute("inputmode")).toBe("numeric");
+    expect(calls.some((call) => call.path === "/api/auth/register")).toBe(false);
+  });
+
   it("keeps the recorded field limits on the inputs", async () => {
     installFakeServer({ "GET /api/auth/me": unauthorized });
 

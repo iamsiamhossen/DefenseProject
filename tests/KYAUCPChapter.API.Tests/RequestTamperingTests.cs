@@ -10,7 +10,7 @@ public sealed class RequestTamperingTests(ApiFixture fixture) : WorkspaceTest(fi
     [Fact]
     public async Task Students_cannot_reach_organizer_records_by_id()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
         var submissionId = await SeedSubmissionAsync(seeded.ContestId, student.Id, Now.AddMinutes(-30));
         var organizerContest = $"/api/organizer/contests/{seeded.ContestId}";
@@ -38,7 +38,7 @@ public sealed class RequestTamperingTests(ApiFixture fixture) : WorkspaceTest(fi
         var response = await PostAsync(client, "/api/auth/register", new
         {
             fullName = "Anika Rahman",
-            studentId = "221-15-001",
+            studentId = "022115001",
             batch = "52",
             department = "CSE",
             password = ValidPassword,
@@ -50,7 +50,7 @@ public sealed class RequestTamperingTests(ApiFixture fixture) : WorkspaceTest(fi
         Assert.True(response.IsSuccessStatusCode);
 
         using var signedIn = NewClient();
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(signedIn, "221-15-001")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(signedIn, "022115001")).StatusCode);
         var me = await ReadJsonAsync(await signedIn.GetAsync("/api/auth/me"));
 
         Assert.Equal(["Student"], me.GetProperty("roles").EnumerateArray().Select(role => role.GetString()));
@@ -61,7 +61,7 @@ public sealed class RequestTamperingTests(ApiFixture fixture) : WorkspaceTest(fi
     [Fact]
     public async Task Submissions_ignore_verdict_score_and_penalty_fields()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
 
         var response = await PostAsync(student.Client, $"{Problems(seeded.ContestId)}/{seeded.InternalId}/submissions", new

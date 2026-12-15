@@ -11,9 +11,9 @@ public sealed class LeaderboardTests(ApiFixture fixture) : WorkspaceTest(fixture
     public async Task Ranks_students_by_solved_then_penalty_across_finalized_contests()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
-        var chaity = await StudentAsync("221-15-003", "Chaity Das");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
+        var chaity = await StudentAsync("022115003", "Chaity Das");
 
         var individual = await SeedContestAsync(Stage.Ended, individuals: [anika.Id, bashir.Id]);
         await SolveAsync(individual.ContestId, anika.Id, minute: 30);

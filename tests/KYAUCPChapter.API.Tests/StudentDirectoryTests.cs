@@ -13,30 +13,30 @@ public sealed class StudentDirectoryTests(ApiFixture fixture) : WorkspaceTest(fi
     public async Task Organizers_list_students_pending_first_with_search_batch_filter_and_counts()
     {
         var organizer = await SignedInOrganizerAsync();
-        await RegisteredStudentAsync("221-15-001", "Anika Rahman", batch: "Spring 52");
-        await RegisteredStudentAsync("221-15-002", "Bashir Ahmed", approved: false, batch: "spring 52");
-        await RegisteredStudentAsync("231-15-003", "Chaity Das", approved: false, batch: "53");
+        await RegisteredStudentAsync("022115001", "Anika Rahman", batch: "52");
+        await RegisteredStudentAsync("022115002", "Bashir Ahmed", approved: false, batch: " 52 ");
+        await RegisteredStudentAsync("023115003", "Chaity Das", approved: false, batch: "53");
 
         var all = await ReadJsonAsync(await organizer.GetAsync(Students));
         Assert.Equal(["Bashir Ahmed", "Chaity Das", "Anika Rahman"], Names(all));
-        Assert.Equal(["53", "Spring 52"], all.GetProperty("batches").EnumerateArray().Select(b => b.GetString()));
+        Assert.Equal(["52", "53"], all.GetProperty("batches").EnumerateArray().Select(b => b.GetString()));
         Assert.Equal((2, 1, 0), (all.GetProperty("pending").GetInt32(), all.GetProperty("approved").GetInt32(), all.GetProperty("rejected").GetInt32()));
         var first = all.GetProperty("students")[0];
-        Assert.Equal(("221-15-002", "spring 52", "CSE", "Pending"), (Text(first, "studentId"), Text(first, "batch"), Text(first, "department"), Text(first, "approvalStatus")));
+        Assert.Equal(("022115002", "52", "CSE", "Pending"), (Text(first, "studentId"), Text(first, "batch"), Text(first, "department"), Text(first, "approvalStatus")));
         Assert.DoesNotContain("email", all.GetRawText(), StringComparison.OrdinalIgnoreCase);
 
-        Assert.Equal(["Bashir Ahmed", "Anika Rahman"], Names(await ReadJsonAsync(await organizer.GetAsync($"{Students}?search=%20221-15-00%20"))));
+        Assert.Equal(["Bashir Ahmed", "Anika Rahman"], Names(await ReadJsonAsync(await organizer.GetAsync($"{Students}?search=%2002211500%20"))));
         Assert.Equal(["Chaity Das"], Names(await ReadJsonAsync(await organizer.GetAsync($"{Students}?search=chaity"))));
-        var spring = await ReadJsonAsync(await organizer.GetAsync($"{Students}?batch=SPRING%2052"));
-        Assert.Equal(["Bashir Ahmed", "Anika Rahman"], Names(spring));
-        Assert.Equal((1, 1), (spring.GetProperty("pending").GetInt32(), spring.GetProperty("approved").GetInt32()));
+        var batch52 = await ReadJsonAsync(await organizer.GetAsync($"{Students}?batch=52"));
+        Assert.Equal(["Bashir Ahmed", "Anika Rahman"], Names(batch52));
+        Assert.Equal((1, 1), (batch52.GetProperty("pending").GetInt32(), batch52.GetProperty("approved").GetInt32()));
         Assert.Equal(["Bashir Ahmed", "Chaity Das"], Names(await ReadJsonAsync(await organizer.GetAsync($"{Students}?status=Pending"))));
     }
 
     [Fact]
     public async Task Student_administration_is_for_organizers_only()
     {
-        var (student, studentUserId) = await RegisteredStudentAsync("221-15-001");
+        var (student, studentUserId) = await RegisteredStudentAsync("022115001");
 
         Assert.Equal(HttpStatusCode.Forbidden, (await student.GetAsync(Students)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await student.GetAsync($"{Students}/{studentUserId}")).StatusCode);
@@ -49,8 +49,8 @@ public sealed class StudentDirectoryTests(ApiFixture fixture) : WorkspaceTest(fi
     public async Task Pending_and_rejected_students_cannot_take_part_until_approved()
     {
         var organizer = await SignedInOrganizerAsync();
-        var (student, studentUserId) = await RegisteredStudentAsync("221-15-001", approved: false);
-        var leader = await StudentAsync("221-15-002", "Leader Student");
+        var (student, studentUserId) = await RegisteredStudentAsync("022115001", approved: false);
+        var leader = await StudentAsync("022115002", "Leader Student");
         var individual = await SeedContestAsync(Stage.BeforeStart);
         var teams = await SeedContestAsync(Stage.BeforeStart, team: (leader.Id, []));
 
@@ -89,8 +89,8 @@ public sealed class StudentDirectoryTests(ApiFixture fixture) : WorkspaceTest(fi
     public async Task Profile_shows_core_statistics_and_recent_contests_to_the_student_and_organizers()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
         var running = await SeedContestAsync(Stage.Running, individuals: [anika.Id]);
         var finished = await SeedContestAsync(Stage.Ended, team: (bashir.Id, [anika.Id]));
         await SeedContestAsync(Stage.BeforeStart, individuals: [anika.Id]);
@@ -111,7 +111,7 @@ public sealed class StudentDirectoryTests(ApiFixture fixture) : WorkspaceTest(fi
         var own = await ReadJsonAsync(await anika.Client.GetAsync("/api/me/profile"));
         var viewed = await ReadJsonAsync(await organizer.GetAsync($"{Students}/{anika.Id}"));
         Assert.Equal(own.GetRawText(), viewed.GetRawText());
-        Assert.Equal(("Anika Rahman", "221-15-001", "52", "CSE", "Approved"), (Text(own, "fullName"), Text(own, "studentId"), Text(own, "batch"), Text(own, "department"), Text(own, "approvalStatus")));
+        Assert.Equal(("Anika Rahman", "022115001", "52", "CSE", "Approved"), (Text(own, "fullName"), Text(own, "studentId"), Text(own, "batch"), Text(own, "department"), Text(own, "approvalStatus")));
         var stats = own.GetProperty("stats");
         Assert.Equal((2, 1, 0, 4, 2, 1), (
             stats.GetProperty("contestsParticipated").GetInt32(),

@@ -42,6 +42,10 @@ export function hiddenTestTextErrors(text: string): string[] | undefined {
   return utf8Length(text) > fieldLimits.hiddenTestTextBytes ? ["Hidden test data can be at most 1 MB."] : undefined;
 }
 
+export function isDigitsOnly(text: string): boolean {
+  return /^[0-9]+$/.test(text);
+}
+
 export const problemLimits = {
   minimumTimeLimitMs: 1_000,
   maximumTimeLimitMs: 15_000,

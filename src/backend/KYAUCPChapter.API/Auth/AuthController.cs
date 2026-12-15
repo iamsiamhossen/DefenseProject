@@ -147,6 +147,7 @@ public sealed class AuthController(
             var key = error.Code switch
             {
                 AccountService.DuplicateStudentIdCode or AccountService.InvalidStudentIdCode => nameof(RegisterStudentRequest.StudentId),
+                AccountService.InvalidBatchCode => nameof(RegisterStudentRequest.Batch),
                 _ when error.Code.StartsWith("Password", StringComparison.Ordinal) => nameof(RegisterStudentRequest.Password),
                 _ => string.Empty
             };

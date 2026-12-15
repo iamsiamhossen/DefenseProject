@@ -10,7 +10,7 @@ public sealed class CodeRunTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Runs_have_their_own_rate_limit_and_report_when_the_judge_is_unavailable()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
         var run = Runs(seeded.ContestId, seeded.InternalId);
 
@@ -32,9 +32,9 @@ public sealed class CodeRunTests(ApiFixture fixture) : WorkspaceTest(fixture)
     {
         var students = new[]
         {
-            await StudentAsync("221-15-001"),
-            await StudentAsync("221-15-002"),
-            await StudentAsync("221-15-003")
+            await StudentAsync("022115001"),
+            await StudentAsync("022115002"),
+            await StudentAsync("022115003")
         };
         var seeded = await SeedContestAsync(Stage.Running, individuals: [.. students.Select(s => s.Id)]);
         var run = Runs(seeded.ContestId, seeded.InternalId);
@@ -46,9 +46,9 @@ public sealed class CodeRunTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Only_registered_participants_can_run_and_only_while_the_contest_runs()
     {
-        var outsider = await StudentAsync("221-15-001");
-        var late = await StudentAsync("221-15-002");
-        var participant = await StudentAsync("221-15-003");
+        var outsider = await StudentAsync("022115001");
+        var late = await StudentAsync("022115002");
+        var participant = await StudentAsync("022115003");
         var running = await SeedContestAsync(Stage.Running, individuals: [participant.Id]);
         var ended = await SeedContestAsync(Stage.Ended, individuals: [late.Id]);
         var body = new { language = "python3", sourceCode = Source };
@@ -63,7 +63,7 @@ public sealed class CodeRunTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Only_organizers_can_test_a_solution_on_every_test_case_in_any_phase()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         using var organizer = await SignedInOrganizerAsync();
         var seeded = await SeedContestAsync(Stage.Ended, individuals: [student.Id]);
         var run = OrganizerRuns(seeded.ContestId, seeded.InternalId);
@@ -91,7 +91,7 @@ public sealed class CodeRunTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Custom_input_runs_share_the_run_rate_limit()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
 
         var unavailable = await PostAsync(student.Client, CustomRuns(seeded.ContestId, seeded.InternalId), new { language = "python3", sourceCode = Source, input = "1 2" });
@@ -105,7 +105,7 @@ public sealed class CodeRunTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task A_custom_input_run_right_after_a_sample_run_is_refused()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
 
         var first = await PostAsync(student.Client, Runs(seeded.ContestId, seeded.InternalId), new { language = "python3", sourceCode = Source });
@@ -119,8 +119,8 @@ public sealed class CodeRunTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Custom_input_runs_are_validated_and_only_for_registered_participants()
     {
-        var outsider = await StudentAsync("221-15-001");
-        var participant = await StudentAsync("221-15-002");
+        var outsider = await StudentAsync("022115001");
+        var participant = await StudentAsync("022115002");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [participant.Id]);
         var run = CustomRuns(seeded.ContestId, seeded.InternalId);
 

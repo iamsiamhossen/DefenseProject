@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using KYAUCPChapter.Core.Common;
 using KYAUCPChapter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,8 @@ public sealed class AccountService(AppDbContext db, UserManager<ApplicationUser>
 
     public const string InvalidStudentIdCode = "InvalidStudentId";
 
+    public const string InvalidBatchCode = "InvalidBatch";
+
     public const string OrganizerNotFoundCode = "OrganizerNotFound";
 
     public const string OrganizerAlreadyRemovedCode = "OrganizerAlreadyRemoved";
@@ -27,9 +30,21 @@ public sealed class AccountService(AppDbContext db, UserManager<ApplicationUser>
     public async Task<(IdentityResult Result, ApplicationUser? User)> RegisterStudentAsync(StudentRegistration registration, CancellationToken cancellationToken)
     {
         var studentId = registration.StudentId.Trim();
-        if (studentId.Length == 0 || studentId.Contains('@'))
+        var batch = registration.Batch.Trim();
+        List<IdentityError> invalid = [];
+        if (!StudentNumbers.AreDigitsOnly(studentId))
         {
-            return (Failed(InvalidStudentIdCode, "Enter your student ID without an @ sign."), null);
+            invalid.Add(new IdentityError { Code = InvalidStudentIdCode, Description = "Enter your student ID using digits only." });
+        }
+
+        if (!StudentNumbers.AreDigitsOnly(batch))
+        {
+            invalid.Add(new IdentityError { Code = InvalidBatchCode, Description = "Enter your batch using digits only." });
+        }
+
+        if (invalid.Count > 0)
+        {
+            return (IdentityResult.Failed([.. invalid]), null);
         }
 
         var normalizedStudentId = NormalizeStudentId(studentId);
@@ -46,7 +61,7 @@ public sealed class AccountService(AppDbContext db, UserManager<ApplicationUser>
             FullName = registration.FullName.Trim(),
             StudentId = studentId,
             NormalizedStudentId = normalizedStudentId,
-            Batch = registration.Batch.Trim(),
+            Batch = batch,
             Department = registration.Department.Trim(),
             ApprovalStatus = StudentApprovalStatus.Pending
         };

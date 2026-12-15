@@ -73,7 +73,7 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
         return (client, id);
     }
 
-    protected async Task<HttpClient> SignedInStudentAsync(string studentId = "221-15-001", bool approved = true) =>
+    protected async Task<HttpClient> SignedInStudentAsync(string studentId = "022115001", bool approved = true) =>
         (await RegisteredStudentAsync(studentId, approved: approved)).Client;
 
     protected async Task<HttpClient> SignedInOrganizerAsync(string email = "organizer@kyau.test")

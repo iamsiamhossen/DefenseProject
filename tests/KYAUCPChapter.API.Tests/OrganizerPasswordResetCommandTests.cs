@@ -29,13 +29,13 @@ public sealed class OrganizerPasswordResetCommandTests(ApiFixture fixture) : Api
     [Fact]
     public async Task Unknown_emails_are_refused_and_change_nothing()
     {
-        await RegisteredStudentAsync("221-15-001");
+        await RegisteredStudentAsync("022115001");
 
         var (unknown, unknownOutput) = await RunAsync(["--email", "nobody@kyau.test"], NewPassword, NewPassword);
 
         Assert.Equal(1, unknown);
         Assert.Contains("No organizer account uses this email.", unknownOutput);
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NewClient(), "221-15-001")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NewClient(), "022115001")).StatusCode);
     }
 
     [Fact]

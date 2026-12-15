@@ -8,8 +8,8 @@ import type { StudentList, StudentProfile } from "./studentsApi";
 
 const list: StudentList = {
   students: [
-    { id: "u-2", fullName: "Bashir Ahmed", studentId: "221-15-002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
-    { id: "u-1", fullName: "Anika Rahman", studentId: "221-15-001", batch: "52", department: "CSE", approvalStatus: "Approved", isDisabled: true, lockedUntil: null },
+    { id: "u-2", fullName: "Bashir Ahmed", studentId: "022115002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
+    { id: "u-1", fullName: "Anika Rahman", studentId: "022115001", batch: "52", department: "CSE", approvalStatus: "Approved", isDisabled: true, lockedUntil: null },
   ],
   batches: ["52", "53"],
   pending: 1,
@@ -20,7 +20,7 @@ const list: StudentList = {
 const profile = (overrides: Partial<StudentProfile> = {}): StudentProfile => ({
   id: "u-2",
   fullName: "Bashir Ahmed",
-  studentId: "221-15-002",
+  studentId: "022115002",
   batch: "53",
   department: "EEE",
   approvalStatus: "Pending",
@@ -64,7 +64,7 @@ describe("organizer students", () => {
       "GET /api/organizer/students": () => json(200, list),
       "GET /api/organizer/students?status=Pending": () => json(200, { ...list, students: [list.students[0]] }),
       "GET /api/organizer/students?batch=53&status=Pending": () => json(200, { ...list, students: [list.students[0]] }),
-      "GET /api/organizer/students?search=221-15-002&batch=53&status=Pending": () => json(200, { ...list, students: [list.students[0]] }),
+      "GET /api/organizer/students?search=022115002&batch=53&status=Pending": () => json(200, { ...list, students: [list.students[0]] }),
     });
     const user = userEvent.setup();
     renderApp("/organizer/students");
@@ -72,8 +72,8 @@ describe("organizer students", () => {
     const table = await screen.findByRole("table", { name: "Student accounts, pending approval first" });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([
-      ["", "Bashir Ahmed", "221-15-002", "53", "EEE", "Pending approval"],
-      ["", "Anika Rahman", "221-15-001", "52", "CSE", "ApprovedDisabled"],
+      ["", "Bashir Ahmed", "022115002", "53", "EEE", "Pending approval"],
+      ["", "Anika Rahman", "022115001", "52", "CSE", "ApprovedDisabled"],
     ]);
     expect(within(rows[0]!).getByRole("checkbox", { name: "Select Bashir Ahmed" })).toBeTruthy();
     expect(within(rows[1]!).queryByRole("checkbox")).toBeNull();
@@ -83,9 +83,9 @@ describe("organizer students", () => {
     await user.click(screen.getByRole("button", { name: "Pending (1)" }));
     await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
     await user.selectOptions(screen.getByLabelText("Batch"), "53");
-    await user.type(screen.getByLabelText("Search by student ID or name"), "221-15-002");
+    await user.type(screen.getByLabelText("Search by student ID or name"), "022115002");
 
-    await waitFor(() => expect(calls.at(-1)?.path).toBe("/api/organizer/students?search=221-15-002&batch=53&status=Pending"));
+    await waitFor(() => expect(calls.at(-1)?.path).toBe("/api/organizer/students?search=022115002&batch=53&status=Pending"));
     expect(screen.queryByText(/@/)).toBeNull();
   });
 
@@ -93,10 +93,10 @@ describe("organizer students", () => {
     const pendingList: StudentList = {
       ...list,
       students: [
-        { id: "u-2", fullName: "Bashir Ahmed", studentId: "221-15-002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
-        { id: "u-3", fullName: "Chandni Das", studentId: "221-15-003", batch: "53", department: "CSE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
-        { id: "u-4", fullName: "Dipto Roy", studentId: "221-15-004", batch: "52", department: "CSE", approvalStatus: "Rejected", isDisabled: false, lockedUntil: null },
-        { id: "u-1", fullName: "Anika Rahman", studentId: "221-15-001", batch: "52", department: "CSE", approvalStatus: "Approved", isDisabled: false, lockedUntil: null },
+        { id: "u-2", fullName: "Bashir Ahmed", studentId: "022115002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
+        { id: "u-3", fullName: "Chandni Das", studentId: "022115003", batch: "53", department: "CSE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
+        { id: "u-4", fullName: "Dipto Roy", studentId: "022115004", batch: "52", department: "CSE", approvalStatus: "Rejected", isDisabled: false, lockedUntil: null },
+        { id: "u-1", fullName: "Anika Rahman", studentId: "022115001", batch: "52", department: "CSE", approvalStatus: "Approved", isDisabled: false, lockedUntil: null },
       ],
       pending: 2,
       rejected: 1,
@@ -168,12 +168,12 @@ describe("organizer students", () => {
 
   it("exports the shown students as CSV that spreadsheets can't run as formulas", () => {
     const csv = studentsCsv([
-      { id: "u-2", fullName: "Bashir Ahmed", studentId: "221-15-002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
+      { id: "u-2", fullName: "Bashir Ahmed", studentId: "022115002", batch: "53", department: "EEE", approvalStatus: "Pending", isDisabled: false, lockedUntil: null },
       { id: "u-5", fullName: "=HYPERLINK(\"x\")", studentId: null, batch: null, department: "CSE, Evening", approvalStatus: "Approved", isDisabled: true, lockedUntil: null },
     ]);
     expect(csv).toBe(
       "Name,Student ID,Batch,Department,Status,Disabled\r\n" +
-        "Bashir Ahmed,221-15-002,53,EEE,Pending,No\r\n" +
+        "Bashir Ahmed,022115002,53,EEE,Pending,No\r\n" +
         '"\'=HYPERLINK(""x"")",,,"CSE, Evening",Approved,Yes\r\n',
     );
   });
@@ -260,26 +260,31 @@ describe("organizer account controls", () => {
       "POST /api/organizer/students/u-2/student-id": () =>
         ++attempt === 1
           ? json(400, { status: 400, title: "The request violates a business rule.", detail: "Another account already uses this student ID." })
-          : json(200, profile({ approvalStatus: "Approved", studentId: "221-15-020" })),
+          : json(200, profile({ approvalStatus: "Approved", studentId: "022115020" })),
     });
     const user = userEvent.setup();
     renderApp("/organizer/students/u-2");
 
     const field = (await screen.findByRole("textbox", { name: "Student ID" })) as HTMLInputElement;
-    expect(field.value).toBe("221-15-002");
+    expect(field.value).toBe("022115002");
     expect((screen.getByRole("button", { name: "Save student ID" }) as HTMLButtonElement).disabled).toBe(true);
 
     await user.clear(field);
     await user.type(field, "221-15-001");
     await user.click(screen.getByRole("button", { name: "Save student ID" }));
+    expect(await screen.findByText("Enter the student ID using digits only.")).toBeTruthy();
+
+    await user.clear(field);
+    await user.type(field, "022115001");
+    await user.click(screen.getByRole("button", { name: "Save student ID" }));
     expect(await screen.findByText("Another account already uses this student ID.")).toBeTruthy();
 
     await user.clear(field);
-    await user.type(field, " 221-15-020 ");
+    await user.type(field, " 022115020 ");
     await user.click(screen.getByRole("button", { name: "Save student ID" }));
 
-    await waitFor(() => expect(screen.getAllByText("221-15-020").length).toBeGreaterThan(0));
-    expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ studentId: "221-15-001" }, { studentId: "221-15-020" }]);
+    await waitFor(() => expect(screen.getAllByText("022115020").length).toBeGreaterThan(0));
+    expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ studentId: "022115001" }, { studentId: "022115020" }]);
   });
 
   it("disables after confirmation and enables again", async () => {

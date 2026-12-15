@@ -8,7 +8,7 @@ public sealed class ContestProblemsTests(ApiFixture fixture) : WorkspaceTest(fix
     [Fact]
     public async Task Registered_student_sees_internal_problems_with_samples_but_never_hidden_tests()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
 
         var list = await student.Client.GetAsync(Problems(seeded.ContestId));
@@ -34,7 +34,7 @@ public sealed class ContestProblemsTests(ApiFixture fixture) : WorkspaceTest(fix
     [Fact]
     public async Task Toph_problems_are_not_shown_to_participants()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
 
         var listText = await (await student.Client.GetAsync(Problems(seeded.ContestId))).Content.ReadAsStringAsync();
@@ -48,8 +48,8 @@ public sealed class ContestProblemsTests(ApiFixture fixture) : WorkspaceTest(fix
     [Fact]
     public async Task Every_team_member_sees_the_problems()
     {
-        var leader = await StudentAsync("221-15-101");
-        var member = await StudentAsync("221-15-102");
+        var leader = await StudentAsync("022115101");
+        var member = await StudentAsync("022115102");
         var seeded = await SeedContestAsync(Stage.Running, team: (leader.Id, [member.Id]));
 
         Assert.Equal(HttpStatusCode.OK, (await leader.Client.GetAsync(Problems(seeded.ContestId))).StatusCode);
@@ -61,8 +61,8 @@ public sealed class ContestProblemsTests(ApiFixture fixture) : WorkspaceTest(fix
     [Fact]
     public async Task Only_registered_students_can_open_problems()
     {
-        var registered = await StudentAsync("221-15-001");
-        var outsider = await StudentAsync("221-15-002");
+        var registered = await StudentAsync("022115001");
+        var outsider = await StudentAsync("022115002");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [registered.Id]);
         var other = await SeedContestAsync(Stage.Running, individuals: [outsider.Id]);
         using var organizer = await SignedInOrganizerAsync();
@@ -80,7 +80,7 @@ public sealed class ContestProblemsTests(ApiFixture fixture) : WorkspaceTest(fix
     [Fact]
     public async Task Problems_open_when_the_contest_starts_and_stay_open_after_it_ends()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var beforeStart = await SeedContestAsync(Stage.BeforeStart, individuals: [student.Id]);
         var ended = await SeedContestAsync(Stage.Ended, individuals: [student.Id]);
 

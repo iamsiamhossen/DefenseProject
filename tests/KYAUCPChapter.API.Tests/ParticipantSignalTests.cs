@@ -18,8 +18,8 @@ public sealed class ParticipantSignalTests(ApiFixture fixture) : WorkspaceTest(f
     public async Task Participants_report_signals_that_organizers_see_per_participant()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var outsider = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var outsider = await StudentAsync("022115002", "Bashir Ahmed");
         var running = await SeedContestAsync(Stage.Running, individuals: [anika.Id]);
 
         foreach (var kind in new[] { "FullscreenExit", "FullscreenExit", "FullscreenExit", "ExternalPaste", "ExternalPaste" })
@@ -39,7 +39,7 @@ public sealed class ParticipantSignalTests(ApiFixture fixture) : WorkspaceTest(f
     public async Task Opening_the_contest_is_recorded_once_per_person_and_is_never_a_fair_play_signal()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
         var running = await SeedContestAsync(Stage.Running, individuals: [anika.Id]);
 
         var first = await RecordAsync(anika.Client, running.ContestId, "ContestOpened");
@@ -59,8 +59,8 @@ public sealed class ParticipantSignalTests(ApiFixture fixture) : WorkspaceTest(f
     public async Task A_window_leave_shows_immediately_and_is_timed_by_the_server_when_it_ends()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
         var running = await SeedContestAsync(Stage.Running, individuals: [anika.Id, bashir.Id]);
         var participants = $"/api/organizer/contests/{running.ContestId}/participants";
         JsonElement SignalsOf(JsonElement list, string name) =>
@@ -85,7 +85,7 @@ public sealed class ParticipantSignalTests(ApiFixture fixture) : WorkspaceTest(f
     public async Task Nothing_is_recorded_outside_a_running_contest_and_only_students_report()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
         var upcoming = await SeedContestAsync(Stage.BeforeStart, individuals: [anika.Id]);
         using var visitor = NewClient();
 

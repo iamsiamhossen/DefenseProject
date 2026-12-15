@@ -54,9 +54,9 @@ public sealed class OrganizerProfileTests(ApiFixture fixture) : WorkspaceTest(fi
     {
         var organizer = await SignedInOrganizerAsync();
         var organizerId = (await ReadJsonAsync(await organizer.GetAsync("/api/auth/me"))).GetProperty("id").GetGuid();
-        var anika = await StudentAsync("221-15-001");
-        var pending = await RegisteredStudentAsync("221-15-002", "Bashir Ahmed", approved: false);
-        await RegisteredStudentAsync("221-15-003", "Chaity Das", approved: false);
+        var anika = await StudentAsync("022115001");
+        var pending = await RegisteredStudentAsync("022115002", "Bashir Ahmed", approved: false);
+        await RegisteredStudentAsync("022115003", "Chaity Das", approved: false);
         var running = await SeedContestAsync(Stage.Running, individuals: [anika.Id]);
         await SeedContestAsync(Stage.BeforeStart);
         await SeedContestAsync(Stage.Draft);

@@ -12,7 +12,7 @@ public sealed class SubmissionTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Registered_student_submits_and_the_submission_waits_for_judging()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
         var before = DateTime.UtcNow;
 
@@ -41,8 +41,8 @@ public sealed class SubmissionTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Team_members_share_one_history_that_records_who_submitted()
     {
-        var leader = await StudentAsync("221-15-101", "Leader Student");
-        var member = await StudentAsync("221-15-102", "Member Student");
+        var leader = await StudentAsync("022115101", "Leader Student");
+        var member = await StudentAsync("022115102", "Member Student");
         var seeded = await SeedContestAsync(Stage.Running, team: (leader.Id, [member.Id]));
 
         Assert.Equal(HttpStatusCode.Created, (await SubmitAsync(leader.Client, seeded.ContestId, seeded.InternalId, "cpp17")).StatusCode);
@@ -65,8 +65,8 @@ public sealed class SubmissionTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task History_can_be_narrowed_to_one_problem_and_never_shows_other_participants_code()
     {
-        var first = await StudentAsync("221-15-001");
-        var second = await StudentAsync("221-15-002");
+        var first = await StudentAsync("022115001");
+        var second = await StudentAsync("022115002");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [first.Id, second.Id]);
         var created = await ReadJsonAsync(await SubmitAsync(first.Client, seeded.ContestId, seeded.InternalId));
         var id = created.GetProperty("id").GetGuid();
@@ -82,8 +82,8 @@ public sealed class SubmissionTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Only_registered_students_can_submit_or_read_submissions()
     {
-        var registered = await StudentAsync("221-15-001");
-        var outsider = await StudentAsync("221-15-002");
+        var registered = await StudentAsync("022115001");
+        var outsider = await StudentAsync("022115002");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [registered.Id]);
         using var organizer = await SignedInOrganizerAsync();
         using var anonymous = NewClient();
@@ -103,8 +103,8 @@ public sealed class SubmissionTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Submissions_are_only_accepted_while_the_contest_is_running()
     {
-        var early = await StudentAsync("221-15-001");
-        var late = await StudentAsync("221-15-002");
+        var early = await StudentAsync("022115001");
+        var late = await StudentAsync("022115002");
         var beforeStart = await SeedContestAsync(Stage.BeforeStart, individuals: [early.Id]);
         var ended = await SeedContestAsync(Stage.Ended, individuals: [late.Id]);
 
@@ -118,8 +118,8 @@ public sealed class SubmissionTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Toph_problems_and_problems_of_other_contests_cannot_be_submitted()
     {
-        var first = await StudentAsync("221-15-001");
-        var second = await StudentAsync("221-15-002");
+        var first = await StudentAsync("022115001");
+        var second = await StudentAsync("022115002");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [first.Id, second.Id]);
         var other = await SeedContestAsync(Stage.Running);
 
@@ -136,7 +136,7 @@ public sealed class SubmissionTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [InlineData("cpp17", "   ", "SourceCode")]
     public async Task Requests_are_validated(string? language, string? sourceCode, string field)
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
 
         Assert.Equal([field], await ErrorKeysAsync(await PostAsync(student.Client, $"{Problems(seeded.ContestId)}/{seeded.InternalId}/submissions", new { language, sourceCode })));
@@ -146,8 +146,8 @@ public sealed class SubmissionTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task Source_code_is_limited_to_64_KB()
     {
-        var atLimit = await StudentAsync("221-15-001");
-        var overLimit = await StudentAsync("221-15-002");
+        var atLimit = await StudentAsync("022115001");
+        var overLimit = await StudentAsync("022115002");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [atLimit.Id, overLimit.Id]);
 
         Assert.Equal(HttpStatusCode.Created, (await SubmitAsync(atLimit.Client, seeded.ContestId, seeded.InternalId, sourceCode: new string('a', Submission.MaxSourceCodeBytes - 2) + "é")).StatusCode);
@@ -160,8 +160,8 @@ public sealed class SubmissionTests(ApiFixture fixture) : WorkspaceTest(fixture)
     [Fact]
     public async Task A_student_can_submit_once_every_10_seconds()
     {
-        var student = await StudentAsync("221-15-001");
-        var teammate = await StudentAsync("221-15-002");
+        var student = await StudentAsync("022115001");
+        var teammate = await StudentAsync("022115002");
         var seeded = await SeedContestAsync(Stage.Running, team: (student.Id, [teammate.Id]));
 
         var first = await SubmitAsync(student.Client, seeded.ContestId, seeded.InternalId);

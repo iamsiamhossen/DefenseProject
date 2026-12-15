@@ -26,7 +26,7 @@ export const student: CurrentUser = {
   id: "0198b6a0-0000-7000-8000-00000000aaaa",
   email: null,
   fullName: "Anika Rahman",
-  studentId: "221-15-001",
+  studentId: "022115001",
   batch: "52",
   department: "CSE",
   approvalStatus: "Approved",

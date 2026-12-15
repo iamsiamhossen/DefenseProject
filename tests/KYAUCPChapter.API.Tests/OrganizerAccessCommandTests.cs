@@ -58,20 +58,20 @@ public sealed class OrganizerAccessCommandTests(ApiFixture fixture) : ApiTest(fi
     {
         await SignedInOrganizerAsync(Email);
         await SignedInOrganizerAsync(Other);
-        await RegisteredStudentAsync("221-15-001");
+        await RegisteredStudentAsync("022115001");
         await RunAsync(["--email", Other], restore: false);
 
         var (again, againOutput) = await RunAsync(["--email", Other], restore: false);
         var (active, activeOutput) = await RunAsync(["--email", Email], restore: true);
         var (unknown, unknownOutput) = await RunAsync(["--email", "nobody@kyau.test"], restore: false);
-        var (student, studentOutput) = await RunAsync(["--email", "221-15-001"], restore: false);
+        var (student, studentOutput) = await RunAsync(["--email", "022115001"], restore: false);
 
         Assert.Equal((1, 1, 1, 1), (again, active, unknown, student));
         Assert.Contains("already removed", againOutput);
         Assert.Contains("is active, not removed", activeOutput);
         Assert.Contains("No organizer account uses this email.", unknownOutput);
         Assert.Contains("No organizer account uses this email.", studentOutput);
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NewClient(), "221-15-001")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(NewClient(), "022115001")).StatusCode);
     }
 
     [Fact]

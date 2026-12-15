@@ -12,8 +12,8 @@ public sealed class JudgingMonitorTests(ApiFixture fixture) : WorkspaceTest(fixt
     public async Task Shows_the_queue_and_the_latest_submissions_across_all_contests()
     {
         using var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
         var individual = await SeedContestAsync(Stage.Running, individuals: [anika.Id]);
         var team = await SeedContestAsync(Stage.Running, team: (bashir.Id, []));
         var judgedAt = Now.AddMinutes(-19);
@@ -48,7 +48,7 @@ public sealed class JudgingMonitorTests(ApiFixture fixture) : WorkspaceTest(fixt
     public async Task Filters_by_status_and_is_only_for_organizers()
     {
         using var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
         var contest = await SeedContestAsync(Stage.Running, individuals: [anika.Id]);
         await SeedSubmissionAsync(contest.ContestId, anika.Id, Now.AddMinutes(-40));
         await SeedSubmissionAsync(contest.ContestId, anika.Id, Now.AddMinutes(-30), s => s.Fail("Timed out."));

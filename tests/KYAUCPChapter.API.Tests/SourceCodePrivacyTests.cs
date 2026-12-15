@@ -9,8 +9,8 @@ public sealed class SourceCodePrivacyTests(ApiFixture fixture) : WorkspaceTest(f
     [Fact]
     public async Task Nobody_in_the_contest_sees_submission_source_code_while_it_runs()
     {
-        var leader = await StudentAsync("221-15-101", "Leader Student");
-        var member = await StudentAsync("221-15-102", "Member Student");
+        var leader = await StudentAsync("022115101", "Leader Student");
+        var member = await StudentAsync("022115102", "Member Student");
         var seeded = await SeedContestAsync(Stage.Running, team: (leader.Id, [member.Id]));
         var submissionId = await SeedSubmissionAsync(seeded.ContestId, leader.Id, Now.AddMinutes(-5), s => s.Complete(Verdict.Accepted, 10, 1024, Now.AddMinutes(-4)));
 
@@ -33,7 +33,7 @@ public sealed class SourceCodePrivacyTests(ApiFixture fixture) : WorkspaceTest(f
     public async Task Organizers_read_submission_source_code_while_the_contest_runs()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001", "Nusrat Jahan");
+        var student = await StudentAsync("022115001", "Nusrat Jahan");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
         var other = await SeedContestAsync(Stage.Running);
         var submissionId = await SeedSubmissionAsync(seeded.ContestId, student.Id, Now.AddMinutes(-5), s => s.Complete(Verdict.WrongAnswer, 12, 2048, Now.AddMinutes(-4)));
@@ -53,7 +53,7 @@ public sealed class SourceCodePrivacyTests(ApiFixture fixture) : WorkspaceTest(f
     [Fact]
     public async Task A_new_submission_does_not_echo_its_source_code_while_the_contest_runs()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
 
         var response = await PostAsync(student.Client, $"{Problems(seeded.ContestId)}/{seeded.InternalId}/submissions", new { language = "cpp17", sourceCode = "int main() { return 0; }" });
@@ -65,8 +65,8 @@ public sealed class SourceCodePrivacyTests(ApiFixture fixture) : WorkspaceTest(f
     [Fact]
     public async Task Source_code_is_available_again_once_the_contest_is_no_longer_running()
     {
-        var student = await StudentAsync("221-15-001");
-        var other = await StudentAsync("221-15-002");
+        var student = await StudentAsync("022115001");
+        var other = await StudentAsync("022115002");
         var seeded = await SeedContestAsync(Stage.Ended, individuals: [student.Id, other.Id]);
         var submissionId = await SeedSubmissionAsync(seeded.ContestId, student.Id, Now.AddDays(-1).AddMinutes(30));
 

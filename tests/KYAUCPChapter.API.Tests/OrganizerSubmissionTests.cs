@@ -11,7 +11,7 @@ public sealed class OrganizerSubmissionTests(ApiFixture fixture) : WorkspaceTest
     public async Task Organizer_sees_every_submission_with_its_participant_and_failure_reason()
     {
         var organizer = await SignedInOrganizerAsync();
-        var leader = await StudentAsync("221-15-101", "Leader Student");
+        var leader = await StudentAsync("022115101", "Leader Student");
         var seeded = await SeedContestAsync(Stage.Running, team: (leader.Id, []));
         var failed = await SeedSubmissionAsync(seeded.ContestId, leader.Id, minutesAgo: 2, s => s.Fail("Judge0 returned HTTP 503 when creating test 1"));
         var pending = await SeedSubmissionAsync(seeded.ContestId, leader.Id, minutesAgo: 1);
@@ -36,7 +36,7 @@ public sealed class OrganizerSubmissionTests(ApiFixture fixture) : WorkspaceTest
     public async Task Organizers_see_the_failed_test_number_but_participants_and_public_boards_do_not()
     {
         var organizer = await SignedInOrganizerAsync();
-        var leader = await StudentAsync("221-15-102", "Leader Student");
+        var leader = await StudentAsync("022115102", "Leader Student");
         var seeded = await SeedContestAsync(Stage.Running, team: (leader.Id, []));
         var submission = await SeedSubmissionAsync(seeded.ContestId, leader.Id, minutesAgo: 1, s => s.Complete(Verdict.WrongAnswer, 10, 1024, DateTime.UtcNow, 3));
 
@@ -63,7 +63,7 @@ public sealed class OrganizerSubmissionTests(ApiFixture fixture) : WorkspaceTest
     public async Task Organizer_retries_a_failed_submission_and_only_failed_ones()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Ended, individuals: [student.Id]);
         var failed = await SeedSubmissionAsync(seeded.ContestId, student.Id, minutesAgo: 2, s => s.Fail("Judging was interrupted."));
         var pending = await SeedSubmissionAsync(seeded.ContestId, student.Id, minutesAgo: 1);
@@ -79,7 +79,7 @@ public sealed class OrganizerSubmissionTests(ApiFixture fixture) : WorkspaceTest
     public async Task Organizer_cancels_an_unresolved_submission_with_a_reason()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Ended, individuals: [student.Id]);
         var failed = await SeedSubmissionAsync(seeded.ContestId, student.Id, minutesAgo: 2, s => s.Fail("Remote judge unavailable."));
         var completed = await SeedSubmissionAsync(seeded.ContestId, student.Id, minutesAgo: 1, s => s.Complete(Verdict.Accepted, 10, 1024, DateTime.UtcNow));
@@ -102,7 +102,7 @@ public sealed class OrganizerSubmissionTests(ApiFixture fixture) : WorkspaceTest
     public async Task Review_endpoints_are_for_organizers_and_scoped_to_the_contest()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Ended, individuals: [student.Id]);
         var other = await SeedContestAsync(Stage.Ended);
         var failed = await SeedSubmissionAsync(seeded.ContestId, student.Id, minutesAgo: 1, s => s.Fail("Judge0 unavailable."));
@@ -119,7 +119,7 @@ public sealed class OrganizerSubmissionTests(ApiFixture fixture) : WorkspaceTest
     public async Task Organizer_rejudges_one_submission_or_every_judged_one_in_a_contest_or_problem()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Ended, individuals: [student.Id]);
         var first = await SeedSubmissionAsync(seeded.ContestId, student.Id, minutesAgo: 3, s => s.Complete(Verdict.WrongAnswer, 10, 1024, DateTime.UtcNow));
         var second = await SeedSubmissionAsync(seeded.ContestId, student.Id, minutesAgo: 2, s => s.Complete(Verdict.Accepted, 10, 1024, DateTime.UtcNow));

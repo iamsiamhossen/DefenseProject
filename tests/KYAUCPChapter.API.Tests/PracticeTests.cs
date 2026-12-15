@@ -14,8 +14,8 @@ public sealed class PracticeTests(ApiFixture fixture) : WorkspaceTest(fixture)
     public async Task Any_approved_student_can_practise_a_finalized_contest_and_sees_only_their_own_practice()
     {
         var organizer = await SignedInOrganizerAsync();
-        var participant = await StudentAsync("221-15-001", "Anika Rahman");
-        var outsider = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var participant = await StudentAsync("022115001", "Anika Rahman");
+        var outsider = await StudentAsync("022115002", "Bashir Ahmed");
         var seeded = await SeedContestAsync(Stage.Ended, individuals: [participant.Id]);
         await FinalizeAsync(organizer, seeded.ContestId);
 
@@ -39,8 +39,8 @@ public sealed class PracticeTests(ApiFixture fixture) : WorkspaceTest(fixture)
     public async Task Practice_stays_closed_until_finalization_and_needs_an_approved_account()
     {
         var organizer = await SignedInOrganizerAsync();
-        var outsider = await StudentAsync("221-15-001", "Anika Rahman");
-        var pending = await RegisteredStudentAsync("221-15-002", "Bashir Ahmed", approved: false);
+        var outsider = await StudentAsync("022115001", "Anika Rahman");
+        var pending = await RegisteredStudentAsync("022115002", "Bashir Ahmed", approved: false);
         var seeded = await SeedContestAsync(Stage.Ended);
 
         Assert.Equal(
@@ -49,7 +49,7 @@ public sealed class PracticeTests(ApiFixture fixture) : WorkspaceTest(fixture)
 
         await FinalizeAsync(organizer, seeded.ContestId);
         Assert.Equal(StudentApprovalGate.PendingMessage, await DetailAsync(await SubmitAsync(pending.Client, seeded.ContestId, seeded.InternalId)));
-        var approved = await StudentAsync("221-15-003", "Chaity Das");
+        var approved = await StudentAsync("022115003", "Chaity Das");
         Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(approved.Client, seeded.ContestId, seeded.TophId)).StatusCode);
     }
 
@@ -57,8 +57,8 @@ public sealed class PracticeTests(ApiFixture fixture) : WorkspaceTest(fixture)
     public async Task An_accepted_practice_submission_changes_no_standings_or_leaderboard()
     {
         var organizer = await SignedInOrganizerAsync();
-        var participant = await StudentAsync("221-15-001", "Anika Rahman");
-        var outsider = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var participant = await StudentAsync("022115001", "Anika Rahman");
+        var outsider = await StudentAsync("022115002", "Bashir Ahmed");
         var seeded = await SeedContestAsync(Stage.Ended, individuals: [participant.Id]);
         await FinalizeAsync(organizer, seeded.ContestId);
         using var visitor = NewClient();

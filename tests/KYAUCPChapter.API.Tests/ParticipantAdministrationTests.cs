@@ -12,45 +12,45 @@ public sealed class ParticipantAdministrationTests(ApiFixture fixture) : Workspa
     public async Task Organizers_search_by_name_or_student_id_and_see_activity()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [anika.Id, bashir.Id]);
         await SeedSubmissionAsync(seeded.ContestId, anika.Id, Now.AddMinutes(-40), s => s.Complete(Verdict.WrongAnswer, 10, 1024, Now));
         await SeedSubmissionAsync(seeded.ContestId, anika.Id, Now.AddMinutes(-30), s => s.Complete(Verdict.Accepted, 10, 1024, Now));
 
         var all = await ListAsync(organizer, seeded.ContestId);
         Assert.Equal(
-            [("Anika Rahman", "221-15-001", "Active", 2, 1), ("Bashir Ahmed", "221-15-002", "Active", 0, 0)],
+            [("Anika Rahman", "022115001", "Active", 2, 1), ("Bashir Ahmed", "022115002", "Active", 0, 0)],
             [.. all.Select(p => (Text(p, "name"), Text(p, "studentId"), Text(p, "status"), p.GetProperty("submissionCount").GetInt32(), p.GetProperty("solvedCount").GetInt32()))]);
         Assert.DoesNotContain("@kyau.test", JsonSerializer.Serialize(all));
 
         Assert.Equal(["Bashir Ahmed"], await NamesAsync(organizer, seeded.ContestId, "bash"));
-        Assert.Equal(["Anika Rahman"], await NamesAsync(organizer, seeded.ContestId, "15-001"));
-        Assert.Equal(["Bashir Ahmed"], await NamesAsync(organizer, seeded.ContestId, " 15-002 "));
-        Assert.Empty(await NamesAsync(organizer, seeded.ContestId, "221-16"));
+        Assert.Equal(["Anika Rahman"], await NamesAsync(organizer, seeded.ContestId, "15001"));
+        Assert.Equal(["Bashir Ahmed"], await NamesAsync(organizer, seeded.ContestId, " 15002 "));
+        Assert.Empty(await NamesAsync(organizer, seeded.ContestId, "02216"));
     }
 
     [Fact]
     public async Task Team_rows_list_the_leader_first_and_match_on_any_member()
     {
         var organizer = await SignedInOrganizerAsync();
-        var leader = await StudentAsync("221-15-101", "Leader Student");
-        var member = await StudentAsync("221-15-102", "Member Student");
+        var leader = await StudentAsync("022115101", "Leader Student");
+        var member = await StudentAsync("022115102", "Member Student");
         var seeded = await SeedContestAsync(Stage.BeforeStart, team: (leader.Id, [member.Id]));
 
         var team = Assert.Single(await ListAsync(organizer, seeded.ContestId));
         Assert.Equal(("Seeded Team", JsonValueKind.Null), (Text(team, "name"), team.GetProperty("studentId").ValueKind));
         Assert.Equal(
-            [("Leader Student", "221-15-101", true), ("Member Student", "221-15-102", false)],
+            [("Leader Student", "022115101", true), ("Member Student", "022115102", false)],
             [.. team.GetProperty("members").EnumerateArray().Select(m => (Text(m, "fullName"), Text(m, "studentId"), m.GetProperty("isLeader").GetBoolean()))]);
-        Assert.Equal(["Seeded Team"], await NamesAsync(organizer, seeded.ContestId, "15-102"));
+        Assert.Equal(["Seeded Team"], await NamesAsync(organizer, seeded.ContestId, "15102"));
     }
 
     [Fact]
     public async Task Withdrawing_before_the_start_needs_a_reason_and_removes_access_until_reinstated()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.BeforeStart, individuals: [student.Id]);
         var registrationId = Assert.Single(await ListAsync(organizer, seeded.ContestId)).GetProperty("registrationId").GetGuid();
         var withdraw = $"{Participants(seeded.ContestId)}/{registrationId}/withdraw";
@@ -76,7 +76,7 @@ public sealed class ParticipantAdministrationTests(ApiFixture fixture) : Workspa
     public async Task A_withdrawn_team_cannot_be_changed_by_its_members()
     {
         var organizer = await SignedInOrganizerAsync();
-        var leader = await StudentAsync("221-15-101", "Leader Student");
+        var leader = await StudentAsync("022115101", "Leader Student");
         var seeded = await SeedContestAsync(Stage.BeforeStart, team: (leader.Id, []));
         var registrationId = Assert.Single(await ListAsync(organizer, seeded.ContestId)).GetProperty("registrationId").GetGuid();
 
@@ -89,8 +89,8 @@ public sealed class ParticipantAdministrationTests(ApiFixture fixture) : Workspa
     public async Task Disqualified_participants_keep_read_access_and_drop_to_the_bottom_unranked()
     {
         var organizer = await SignedInOrganizerAsync();
-        var cheater = await StudentAsync("221-15-001", "Cheater Student");
-        var honest = await StudentAsync("221-15-002", "Honest Student");
+        var cheater = await StudentAsync("022115001", "Cheater Student");
+        var honest = await StudentAsync("022115002", "Honest Student");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [cheater.Id, honest.Id]);
         await SeedSubmissionAsync(seeded.ContestId, cheater.Id, Now.AddMinutes(-50), s => s.Complete(Verdict.Accepted, 10, 1024, Now));
         var registrationId = (await ListAsync(organizer, seeded.ContestId)).Single(p => Text(p, "name") == "Cheater Student").GetProperty("registrationId").GetGuid();
@@ -119,8 +119,8 @@ public sealed class ParticipantAdministrationTests(ApiFixture fixture) : Workspa
     public async Task Final_standings_and_the_leaderboard_leave_disqualified_participants_unranked()
     {
         var organizer = await SignedInOrganizerAsync();
-        var cheater = await StudentAsync("221-15-001", "Cheater Student");
-        var honest = await StudentAsync("221-15-002", "Honest Student");
+        var cheater = await StudentAsync("022115001", "Cheater Student");
+        var honest = await StudentAsync("022115002", "Honest Student");
         var seeded = await SeedContestAsync(Stage.Ended, individuals: [cheater.Id, honest.Id]);
         await SeedSubmissionAsync(seeded.ContestId, cheater.Id, Now.AddDays(-1).AddMinutes(20), s => s.Complete(Verdict.Accepted, 10, 1024, Now));
         var registrationId = (await ListAsync(organizer, seeded.ContestId)).Single(p => Text(p, "name") == "Cheater Student").GetProperty("registrationId").GetGuid();
@@ -143,7 +143,7 @@ public sealed class ParticipantAdministrationTests(ApiFixture fixture) : Workspa
     public async Task Administration_is_for_organizers_and_scoped_to_the_contest()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
         var other = await SeedContestAsync(Stage.Running);
         var registrationId = Assert.Single(await ListAsync(organizer, seeded.ContestId)).GetProperty("registrationId").GetGuid();

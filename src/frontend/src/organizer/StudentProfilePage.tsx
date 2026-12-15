@@ -9,7 +9,7 @@ import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { TextArea, TextField } from "../components/TextField";
 import { formatDateTime } from "../contests/contestFormat";
-import { fieldLimits } from "../fieldLimits";
+import { fieldLimits, isDigitsOnly } from "../fieldLimits";
 import { StudentProfileView } from "../students/StudentProfileView";
 import { studentsApi, type StudentProfile } from "../students/studentsApi";
 
@@ -165,7 +165,7 @@ function AccountPanel({ profile, onChanged }: { profile: StudentProfile; onChang
     event.preventDefault();
     setError(null);
     const text = studentId.trim();
-    const local = text === "" ? ["Enter the student ID."] : text.includes("@") ? ["A student ID can't contain @."] : [];
+    const local = text === "" ? ["Enter the student ID."] : !isDigitsOnly(text) ? ["Enter the student ID using digits only."] : [];
     setIdErrors(local);
     if (local.length > 0) {
       return;
@@ -203,6 +203,7 @@ function AccountPanel({ profile, onChanged }: { profile: StudentProfile; onChang
           hint="Correct a mistyped ID. The account keeps its contests, submissions and results; the student signs in with the new ID."
           className="min-w-64 flex-1"
           maxLength={fieldLimits.studentId}
+          inputMode="numeric"
           spellCheck={false}
           value={studentId}
           errors={idErrors}

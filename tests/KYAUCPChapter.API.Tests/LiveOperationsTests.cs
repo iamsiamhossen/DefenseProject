@@ -12,10 +12,10 @@ public sealed class LiveOperationsTests(ApiFixture fixture) : WorkspaceTest(fixt
     public async Task Summarizes_the_queue_participants_problems_and_pace_of_a_running_contest()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
-        var cheater = await StudentAsync("221-15-003", "Cheater Student");
-        var idle = (await StudentAsync("221-15-004", "Idle Student")).Id;
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
+        var cheater = await StudentAsync("022115003", "Cheater Student");
+        var idle = (await StudentAsync("022115004", "Idle Student")).Id;
         var seeded = await SeedContestAsync(Stage.Running, individuals: [anika.Id, bashir.Id, cheater.Id, idle]);
         var startsAt = Now.AddHours(-1);
         await SeedSubmissionAsync(seeded.ContestId, cheater.Id, startsAt.AddMinutes(2), s => s.Complete(Verdict.Accepted, 5, 1024, Now));
@@ -54,9 +54,9 @@ public sealed class LiveOperationsTests(ApiFixture fixture) : WorkspaceTest(fixt
     public async Task Lists_active_participants_who_have_not_opened_the_contest()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
-        var cheater = await StudentAsync("221-15-003", "Cheater Student");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
+        var cheater = await StudentAsync("022115003", "Cheater Student");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [anika.Id, bashir.Id, cheater.Id]);
         var cheaterRegistration = (await ReadJsonAsync(await organizer.GetAsync($"/api/organizer/contests/{seeded.ContestId}/participants?search=cheater")))[0].GetProperty("registrationId").GetGuid();
         await PostAsync(organizer, $"/api/organizer/contests/{seeded.ContestId}/participants/{cheaterRegistration}/disqualify", new { reason = "Copied a solution" });
@@ -73,8 +73,8 @@ public sealed class LiveOperationsTests(ApiFixture fixture) : WorkspaceTest(fixt
     public async Task A_team_arrives_when_any_member_opens_the_contest()
     {
         var organizer = await SignedInOrganizerAsync();
-        var leader = await StudentAsync("221-15-001", "Leader Student");
-        var member = await StudentAsync("221-15-002", "Member Student");
+        var leader = await StudentAsync("022115001", "Leader Student");
+        var member = await StudentAsync("022115002", "Member Student");
         var seeded = await SeedContestAsync(Stage.Running, team: (leader.Id, [member.Id]));
 
         var before = Assert.Single((await ReadJsonAsync(await organizer.GetAsync(Live(seeded.ContestId)))).GetProperty("notArrived").EnumerateArray());
@@ -90,7 +90,7 @@ public sealed class LiveOperationsTests(ApiFixture fixture) : WorkspaceTest(fixt
     public async Task No_one_is_listed_before_the_contest_starts()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
         var seeded = await SeedContestAsync(Stage.BeforeStart, individuals: [anika.Id]);
 
         Assert.Empty(NotArrived(await ReadJsonAsync(await organizer.GetAsync(Live(seeded.ContestId)))));
@@ -102,7 +102,7 @@ public sealed class LiveOperationsTests(ApiFixture fixture) : WorkspaceTest(fixt
     public async Task Is_for_organizers_and_skips_drafts()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var running = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
         var draft = await SeedContestAsync(Stage.Draft);
         var upcoming = await SeedContestAsync(Stage.BeforeStart);

@@ -11,10 +11,10 @@ public sealed class OrganizerOverviewTests(ApiFixture fixture) : WorkspaceTest(f
     public async Task Summarizes_what_needs_an_organizer()
     {
         using var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
-        await RegisteredStudentAsync("221-15-003", "Pending One", approved: false);
-        await RegisteredStudentAsync("221-15-004", "Pending Two", approved: false);
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
+        await RegisteredStudentAsync("022115003", "Pending One", approved: false);
+        await RegisteredStudentAsync("022115004", "Pending Two", approved: false);
         var running = await SeedContestAsync(Stage.Running, individuals: [anika.Id, bashir.Id]);
         await SeedContestAsync(Stage.Ended);
         await SeedContestAsync(Stage.BeforeStart);

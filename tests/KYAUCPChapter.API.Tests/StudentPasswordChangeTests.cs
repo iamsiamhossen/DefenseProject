@@ -18,11 +18,11 @@ public sealed class StudentPasswordChangeTests(ApiFixture fixture) : ApiTest(fix
             services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero)));
         HttpClient Client() => factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
 
-        await RegisteredStudentAsync("221-15-001");
+        await RegisteredStudentAsync("022115001");
         var here = Client();
         var elsewhere = Client();
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(here, "221-15-001")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(elsewhere, "221-15-001")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(here, "022115001")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(elsewhere, "022115001")).StatusCode);
 
         Assert.Equal(["CurrentPassword"], await ErrorKeysAsync(await PostAsync(here, Change, new { currentPassword = "Wrong2026x", newPassword = NewPassword })));
         Assert.Equal(HttpStatusCode.OK, (await elsewhere.GetAsync("/api/me/profile")).StatusCode);
@@ -31,7 +31,7 @@ public sealed class StudentPasswordChangeTests(ApiFixture fixture) : ApiTest(fix
 
         Assert.Equal(HttpStatusCode.OK, (await here.GetAsync("/api/me/profile")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await elsewhere.GetAsync("/api/auth/me")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(Client(), "221-15-001")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(Client(), "221-15-001", NewPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(Client(), "022115001")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(Client(), "022115001", NewPassword)).StatusCode);
     }
 }

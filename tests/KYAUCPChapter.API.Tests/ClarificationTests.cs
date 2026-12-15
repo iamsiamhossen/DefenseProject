@@ -13,8 +13,8 @@ public sealed class ClarificationTests(ApiFixture fixture) : WorkspaceTest(fixtu
     public async Task A_private_answer_reaches_only_the_asker_and_a_public_one_reaches_everyone_without_the_askers_name()
     {
         var organizer = await SignedInOrganizerAsync();
-        var asker = await StudentAsync("221-15-001", "Asker Student");
-        var other = await StudentAsync("221-15-002", "Other Student");
+        var asker = await StudentAsync("022115001", "Asker Student");
+        var other = await StudentAsync("022115002", "Other Student");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [asker.Id, other.Id]);
 
         var asked = await PostAsync(asker.Client, Clarifications(seeded.ContestId), new { problemId = seeded.InternalId, question = "Can n be zero?" });
@@ -44,8 +44,8 @@ public sealed class ClarificationTests(ApiFixture fixture) : WorkspaceTest(fixtu
     [Fact]
     public async Task Team_members_share_their_teams_questions()
     {
-        var leader = await StudentAsync("221-15-101", "Leader Student");
-        var member = await StudentAsync("221-15-102", "Member Student");
+        var leader = await StudentAsync("022115101", "Leader Student");
+        var member = await StudentAsync("022115102", "Member Student");
         var seeded = await SeedContestAsync(Stage.Running, team: (leader.Id, [member.Id]));
 
         Assert.Equal(HttpStatusCode.Created, (await PostAsync(member.Client, Clarifications(seeded.ContestId), new { question = "Is output case-sensitive?" })).StatusCode);
@@ -60,7 +60,7 @@ public sealed class ClarificationTests(ApiFixture fixture) : WorkspaceTest(fixtu
         var students = new List<(HttpClient Client, Guid Id)>();
         for (var i = 1; i <= 5; i++)
         {
-            students.Add(await StudentAsync($"221-15-00{i}"));
+            students.Add(await StudentAsync($"02211500{i}"));
         }
 
         var student = students[0];
@@ -83,7 +83,7 @@ public sealed class ClarificationTests(ApiFixture fixture) : WorkspaceTest(fixtu
     [Fact]
     public async Task Questions_are_limited_to_one_every_30_seconds_per_student()
     {
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
 
         var first = await PostAsync(student.Client, Clarifications(seeded.ContestId), new { question = "First" });
@@ -99,7 +99,7 @@ public sealed class ClarificationTests(ApiFixture fixture) : WorkspaceTest(fixtu
     public async Task Organizers_dismiss_questions_and_post_announcements_that_every_participant_sees()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var upcoming = await SeedContestAsync(Stage.BeforeStart, individuals: [student.Id]);
         var running = await SeedContestAsync(Stage.Running, individuals: [student.Id]);
         var draft = await SeedContestAsync(Stage.Draft);

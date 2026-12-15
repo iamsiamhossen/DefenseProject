@@ -14,8 +14,8 @@ public sealed class PracticeLibraryTests(ApiFixture fixture) : WorkspaceTest(fix
     public async Task Lists_internal_problems_of_finalized_contests_with_the_students_own_progress()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
 
         var finalized = await SeedContestAsync(Stage.Ended, individuals: [anika.Id, bashir.Id]);
         var startsAt = Now.AddDays(-1);
@@ -57,7 +57,7 @@ public sealed class PracticeLibraryTests(ApiFixture fixture) : WorkspaceTest(fix
     {
         await SeedLibraryAsync();
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001", "Anika Rahman");
+        var student = await StudentAsync("022115001", "Anika Rahman");
         var finalized = await SeedContestAsync(Stage.Ended);
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(organizer, $"/api/organizer/contests/{finalized.ContestId}/finalize")).StatusCode);
 
@@ -119,7 +119,7 @@ public sealed class PracticeLibraryTests(ApiFixture fixture) : WorkspaceTest(fix
     public async Task Organizers_classify_any_internal_problem_and_practice_shows_difficulty_tags_and_acceptance()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
         var finalized = await SeedContestAsync(Stage.Ended, individuals: [anika.Id]);
         var startsAt = Now.AddDays(-1);
         await SeedSubmissionAsync(finalized.ContestId, anika.Id, startsAt.AddMinutes(5), s => s.Complete(Verdict.WrongAnswer, 5, 1024, startsAt.AddMinutes(6)));
@@ -183,7 +183,7 @@ public sealed class PracticeLibraryTests(ApiFixture fixture) : WorkspaceTest(fix
     {
         await SeedLibraryAsync();
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001", "Anika Rahman");
+        var student = await StudentAsync("022115001", "Anika Rahman");
         var finalized = await SeedContestAsync(Stage.Ended);
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(organizer, $"/api/organizer/contests/{finalized.ContestId}/finalize")).StatusCode);
 

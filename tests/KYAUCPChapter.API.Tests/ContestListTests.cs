@@ -6,8 +6,8 @@ public sealed class ContestListTests(ApiFixture fixture) : WorkspaceTest(fixture
     public async Task Contest_lists_count_problems_and_participants()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001");
-        var bashir = await StudentAsync("221-15-002");
+        var anika = await StudentAsync("022115001");
+        var bashir = await StudentAsync("022115002");
         var running = await SeedContestAsync(Stage.Running, individuals: [anika.Id, bashir.Id]);
         var empty = await SeedContestAsync(Stage.BeforeStart);
 

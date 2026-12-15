@@ -12,8 +12,8 @@ public sealed class ScoreboardTests(ApiFixture fixture) : WorkspaceTest(fixture)
     public async Task Public_board_hides_submissions_received_after_the_freeze_while_organizers_see_everything()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
         var seeded = await SeedContestAsync(Stage.Running, individuals: [anika.Id, bashir.Id], freezeAfterMinutes: 30);
         var startsAt = await StartsAtAsync(seeded.ContestId);
         await SeedSubmissionAsync(seeded.ContestId, anika.Id, startsAt.AddMinutes(10), Judge(Verdict.WrongAnswer));
@@ -41,7 +41,7 @@ public sealed class ScoreboardTests(ApiFixture fixture) : WorkspaceTest(fixture)
     public async Task Scoreboard_is_empty_before_the_start_and_hidden_for_drafts()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
+        var student = await StudentAsync("022115001");
         var published = await SeedContestAsync(Stage.BeforeStart, individuals: [student.Id]);
         var draft = await SeedContestAsync(Stage.Draft);
 
@@ -58,8 +58,8 @@ public sealed class ScoreboardTests(ApiFixture fixture) : WorkspaceTest(fixture)
     public async Task Finalization_waits_for_every_submission_then_publishes_the_final_standings()
     {
         var organizer = await SignedInOrganizerAsync();
-        var leader = await StudentAsync("221-15-101", "Leader Student");
-        var idle = await StudentAsync("221-15-102", "Idle Student");
+        var leader = await StudentAsync("022115101", "Leader Student");
+        var idle = await StudentAsync("022115102", "Idle Student");
         var seeded = await SeedContestAsync(Stage.Ended, team: (leader.Id, []), freezeAfterMinutes: 240);
         await using (var db = Fixture.Database.CreateContext())
         {

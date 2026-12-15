@@ -13,8 +13,8 @@ public sealed class ContestHistoryTests(ApiFixture fixture) : WorkspaceTest(fixt
     public async Task Student_sees_every_contest_they_joined_with_team_context_and_final_result()
     {
         var organizer = await SignedInOrganizerAsync();
-        var anika = await StudentAsync("221-15-001", "Anika Rahman");
-        var bashir = await StudentAsync("221-15-002", "Bashir Ahmed");
+        var anika = await StudentAsync("022115001", "Anika Rahman");
+        var bashir = await StudentAsync("022115002", "Bashir Ahmed");
         var running = await SeedContestAsync(Stage.Running, individuals: [anika.Id, bashir.Id]);
         var finished = await SeedContestAsync(Stage.Ended, team: (bashir.Id, [anika.Id]));
         await SeedContestAsync(Stage.Ended, individuals: [bashir.Id]);
@@ -42,8 +42,8 @@ public sealed class ContestHistoryTests(ApiFixture fixture) : WorkspaceTest(fixt
     public async Task History_is_personal_and_for_students_only()
     {
         var organizer = await SignedInOrganizerAsync();
-        var student = await StudentAsync("221-15-001");
-        var other = await StudentAsync("221-15-002");
+        var student = await StudentAsync("022115001");
+        var other = await StudentAsync("022115002");
         await SeedContestAsync(Stage.Running, individuals: [other.Id]);
 
         Assert.Empty((await ReadJsonAsync(await student.Client.GetAsync(History))).EnumerateArray());

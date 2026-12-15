@@ -17,7 +17,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
     {
         using var client = NewClient();
 
-        var response = await client.PostAsJsonAsync(url, Registration("221-15-001"));
+        var response = await client.PostAsJsonAsync(url, Registration("022115001"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -40,7 +40,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
         using var client = NewClient();
         await GetAntiforgeryTokenAsync(client);
 
-        var response = await PostAsync(client, "/api/auth/register", Registration("221-15-001"), antiforgeryToken: "forged-token");
+        var response = await PostAsync(client, "/api/auth/register", Registration("022115001"), antiforgeryToken: "forged-token");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -53,7 +53,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
         var attackerToken = await GetAntiforgeryTokenAsync(attacker);
         await GetAntiforgeryTokenAsync(victim);
 
-        var response = await PostAsync(victim, "/api/auth/register", Registration("221-15-001"), attackerToken);
+        var response = await PostAsync(victim, "/api/auth/register", Registration("022115001"), attackerToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -62,9 +62,9 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Anonymous_antiforgery_token_is_not_valid_after_sign_in()
     {
         using var client = NewClient();
-        await RegisterAsync(client, "221-15-001");
+        await RegisterAsync(client, "022115001");
         var anonymousToken = await GetAntiforgeryTokenAsync(client);
-        await LoginAsync(client, "221-15-001", ValidPassword);
+        await LoginAsync(client, "022115001", ValidPassword);
 
         var staleToken = await PostAsync(client, "/api/auth/logout", antiforgeryToken: anonymousToken);
         var freshToken = await PostAsync(client, "/api/auth/logout");
@@ -179,7 +179,7 @@ public sealed class SecurityTests(ApiFixture fixture) : ApiTest(fixture)
         var attempts = new List<HttpStatusCode>();
         for (var i = 0; i < 3; i++)
         {
-            attempts.Add((await LoginAsync(client, "221-15-001", "Wr0ng!Password")).StatusCode);
+            attempts.Add((await LoginAsync(client, "022115001", "Wr0ng!Password")).StatusCode);
         }
 
         Assert.Equal([HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests], attempts);

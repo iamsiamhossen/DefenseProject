@@ -165,9 +165,9 @@ public sealed class StudentDirectory(AppDbContext db, ContestHistoryQueries hist
     public async Task<string?> CorrectStudentIdAsync(Guid userId, string studentId, CancellationToken cancellationToken)
     {
         var corrected = studentId.Trim();
-        if (corrected.Length == 0 || corrected.Contains('@'))
+        if (!StudentNumbers.AreDigitsOnly(corrected))
         {
-            throw new DomainException("Enter the student ID without an @ sign.");
+            throw new DomainException("Enter the student ID using digits only.");
         }
 
         if (corrected.Length > FieldLengths.StudentId)
