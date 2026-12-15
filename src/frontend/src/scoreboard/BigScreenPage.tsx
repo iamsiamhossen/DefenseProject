@@ -5,7 +5,7 @@ import { useApiData } from "../api/useApiData";
 import { formatCountdown } from "../components/Countdown";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
-import { LogoMark } from "../components/Logo";
+import { Wordmark } from "../components/Logo";
 import { useNow } from "../contests/ContestClock";
 import { formatDateTime } from "../contests/contestFormat";
 import { contestsApi, type ContestDetails } from "../contests/contestsApi";
@@ -50,7 +50,7 @@ function Board({ contest }: { contest: ContestDetails }) {
     <>
       <header ref={headerRef} className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-rule bg-surface px-8 py-4">
         <div className="flex min-w-0 items-center gap-4">
-          <LogoMark />
+          <Wordmark className="h-8 w-auto shrink-0" />
           <h1 className="truncate text-2xl font-semibold tracking-tight">{contest.title}</h1>
         </div>
         {state.status === "ready" && <BoardStatus contest={contest} scoreboard={state.data} />}
