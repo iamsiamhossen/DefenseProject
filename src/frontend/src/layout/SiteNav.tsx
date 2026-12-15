@@ -77,7 +77,9 @@ function roleOf(user: CurrentUser | null): Role {
 
 export function MainNav({ vertical = false }: { vertical?: boolean }) {
   const { state } = useAuth();
-  const groups = groupsByRole[roleOf(state.status === "authenticated" ? state.user : null)];
+  const role = roleOf(state.status === "authenticated" ? state.user : null);
+  const groups = groupsByRole[role];
+  const iconClasses = `size-4 shrink-0 ${!vertical && role === "organizer" ? "hidden 2xl:block" : ""}`;
   const { pathname } = useLocation();
 
   const linkClasses = ({ isActive }: { isActive: boolean }) =>
@@ -103,12 +105,12 @@ export function MainNav({ vertical = false }: { vertical?: boolean }) {
             {group.items.map(({ to, label, icon: Icon, end, activeUnder }) =>
               activeUnder && pathname.startsWith(activeUnder) ? (
                 <Link key={to} to={to} aria-current="page" className={linkClasses({ isActive: true })}>
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  <Icon aria-hidden="true" className={iconClasses} />
                   {label}
                 </Link>
               ) : (
                 <NavLink key={to} to={to} end={end} className={linkClasses}>
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  <Icon aria-hidden="true" className={iconClasses} />
                   {label}
                 </NavLink>
               ),
