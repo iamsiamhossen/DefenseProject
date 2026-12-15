@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { Download, Lock, LockOpen, UserCheck } from "lucide-react";
 import { ApiError } from "../api/client";
 import { useApiData } from "../api/useApiData";
@@ -24,6 +24,7 @@ const searchDelayMs = 250;
 
 export function StudentAccountsPage() {
   const [params, setParams] = useSearchParams();
+  const deleted = (useLocation().state as { deleted?: string } | null)?.deleted;
   const status = statuses.find((option) => option.id === params.get("status"))?.id ?? null;
   const batch = params.get("batch") ?? "";
   const [query, setQuery] = useState(params.get("q") ?? "");
@@ -62,6 +63,11 @@ export function StudentAccountsPage() {
       <p className="mt-1 max-w-prose text-sm text-muted">
         Approve new accounts after checking the student ID, and open a student to see their profile or create a password reset link.
       </p>
+      {deleted && (
+        <div className="mt-6">
+          <Alert tone="success">{deleted}</Alert>
+        </div>
+      )}
       <div className="mt-6 flex flex-wrap items-end gap-3">
         <div role="group" aria-label="Filter by approval" className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-rule bg-surface p-1 shadow-sm">
           {statuses.map((option) => {

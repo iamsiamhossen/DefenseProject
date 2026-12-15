@@ -310,6 +310,62 @@ describe("organizer account controls", () => {
       "/api/organizer/students/u-2/enable",
     ]);
   });
+
+  it("permanently deletes a rejected student after confirmation and returns to the list", async () => {
+    const rejected = profile({ approvalStatus: "Rejected", approvalReason: "Not a KYAU student." });
+    const calls = installFakeServer({
+      "GET /api/auth/me": () => json(200, organizer),
+      "GET /api/organizer/students/u-2": () => json(200, rejected),
+      "DELETE /api/organizer/students/u-2": () => new Response(null, { status: 204 }),
+      "GET /api/organizer/students": () => json(200, { ...list, students: [list.students[1]], pending: 0 }),
+    });
+    const user = userEvent.setup();
+    const router = renderApp("/organizer/students/u-2");
+
+    await user.click(await screen.findByRole("button", { name: "Delete account…" }));
+    expect(screen.getByText("Permanently delete Bashir Ahmed's account? This can't be undone.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Keep account" }));
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Delete account…" }));
+    await user.click(screen.getByRole("button", { name: "Delete permanently" }));
+
+    expect(await screen.findByText("Bashir Ahmed's account was deleted.")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/organizer/students");
+    expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual(["/api/organizer/students/u-2"]);
+  });
+
+  it("explains when a rejected student can't be deleted", async () => {
+    installFakeServer({
+      "GET /api/auth/me": () => json(200, organizer),
+      "GET /api/organizer/students/u-2": () => json(200, profile({ approvalStatus: "Rejected", approvalReason: "Not a KYAU student." })),
+      "DELETE /api/organizer/students/u-2": () =>
+        json(400, {
+          status: 400,
+          title: "The request violates a business rule.",
+          detail: "This student has contest registrations or submissions, so the account can't be deleted. Disable it instead.",
+        }),
+    });
+    const user = userEvent.setup();
+    const router = renderApp("/organizer/students/u-2");
+
+    await user.click(await screen.findByRole("button", { name: "Delete account…" }));
+    await user.click(screen.getByRole("button", { name: "Delete permanently" }));
+
+    expect(await screen.findByText("This student has contest registrations or submissions, so the account can't be deleted. Disable it instead.")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/organizer/students/u-2");
+  });
+
+  it("offers deletion only for rejected students", async () => {
+    installFakeServer({
+      "GET /api/auth/me": () => json(200, organizer),
+      "GET /api/organizer/students/u-2": () => json(200, profile({ approvalStatus: "Approved" })),
+    });
+    renderApp("/organizer/students/u-2");
+
+    expect(await screen.findByRole("button", { name: "Disable account" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete account…" })).toBeNull();
+  });
 });
 
 describe("student profile and approval", () => {

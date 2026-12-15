@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using KYAUCPChapter.Infrastructure.Identity;
 
 namespace KYAUCPChapter.API.Tests;
 
@@ -105,6 +106,86 @@ public sealed class StudentAccountAdministrationTests(ApiFixture fixture) : Work
         Assert.Equal(0, (await db.Users.SingleAsync(u => u.Id == anika.Id)).AccessFailedCount);
         anika.Client.Dispose();
         bashir.Client.Dispose();
+    }
+
+    [Fact]
+    public async Task Organizers_permanently_delete_a_rejected_student_without_records()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var (client, id) = await RegisteredStudentAsync("022115001", approved: false);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(organizer, $"{Students}/{id}/reject", new { reason = "Not a KYAU student." })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteAsync(organizer, $"{Students}/{id}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await organizer.GetAsync($"{Students}/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewClient(), "022115001")).StatusCode);
+        await using (var db = Fixture.Database.CreateContext())
+        {
+            Assert.False(await db.Users.AnyAsync(u => u.Id == id));
+            Assert.False(await db.UserRoles.AnyAsync(r => r.UserId == id));
+        }
+
+        Assert.Equal(HttpStatusCode.Created, (await RegisterAsync(NewClient(), "022115001")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await DeleteAsync(organizer, $"{Students}/{id}")).StatusCode);
+        client.Dispose();
+    }
+
+    [Fact]
+    public async Task Only_rejected_students_can_be_deleted()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var pending = await RegisteredStudentAsync("022115001", approved: false);
+        var approved = await StudentAsync("022115002");
+
+        Assert.Equal("Only rejected students can be deleted.", await DetailAsync(await DeleteAsync(organizer, $"{Students}/{pending.Id}")));
+        Assert.Equal("Only rejected students can be deleted.", await DetailAsync(await DeleteAsync(organizer, $"{Students}/{approved.Id}")));
+        Assert.Equal(HttpStatusCode.NotFound, (await DeleteAsync(organizer, $"{Students}/{Guid.NewGuid()}")).StatusCode);
+
+        await using var db = Fixture.Database.CreateContext();
+        Assert.Equal(2, await db.Users.CountAsync(u => u.Id == pending.Id || u.Id == approved.Id));
+    }
+
+    [Fact]
+    public async Task A_rejected_student_with_a_registration_or_team_place_is_kept()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var individual = await StudentAsync("022115001", "Individual Student");
+        var leader = await StudentAsync("022115002", "Leader Student");
+        var member = await StudentAsync("022115003", "Member Student");
+        await SeedContestAsync(Stage.BeforeStart, individuals: [individual.Id]);
+        await SeedContestAsync(Stage.BeforeStart, team: (leader.Id, [member.Id]));
+        await RejectDirectlyAsync(individual.Id, member.Id);
+        const string kept = "This student has contest registrations or submissions, so the account can't be deleted. Disable it instead.";
+
+        Assert.Equal(kept, await DetailAsync(await DeleteAsync(organizer, $"{Students}/{individual.Id}")));
+        Assert.Equal(kept, await DetailAsync(await DeleteAsync(organizer, $"{Students}/{member.Id}")));
+
+        await using var db = Fixture.Database.CreateContext();
+        Assert.Equal(2, await db.Users.CountAsync(u => u.Id == individual.Id || u.Id == member.Id));
+    }
+
+    [Fact]
+    public async Task Students_cannot_delete_accounts()
+    {
+        var organizer = await SignedInOrganizerAsync();
+        var anika = await StudentAsync("022115001");
+        var (_, rejectedId) = await RegisteredStudentAsync("022115002", approved: false);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(organizer, $"{Students}/{rejectedId}/reject", new { reason = "Duplicate account." })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await DeleteAsync(anika.Client, $"{Students}/{rejectedId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await DeleteAsync(NewClient(), $"{Students}/{rejectedId}")).StatusCode);
+    }
+
+    private async Task RejectDirectlyAsync(params Guid[] studentIds)
+    {
+        await using var db = Fixture.Database.CreateContext();
+        foreach (var student in await db.Users.Where(u => studentIds.Contains(u.Id)).ToListAsync())
+        {
+            student.ApprovalStatus = StudentApprovalStatus.Rejected;
+            student.ApprovalReason = "Rejected after registering.";
+        }
+
+        await db.SaveChangesAsync();
     }
 
     [Fact]

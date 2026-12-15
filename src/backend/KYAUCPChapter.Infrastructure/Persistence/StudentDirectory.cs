@@ -38,6 +38,10 @@ public sealed class StudentDirectory(AppDbContext db, ContestHistoryQueries hist
 
     private const int DuplicateEntryErrorNumber = 1062;
 
+    private const int RowIsReferencedErrorNumber = 1451;
+
+    private const string StillReferencedMessage = "This student has contest registrations or submissions, so the account can't be deleted. Disable it instead.";
+
     public async Task<StudentListView> ListAsync(string? search, string? batch, StudentApprovalStatus? status, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
@@ -231,6 +235,37 @@ public sealed class StudentDirectory(AppDbContext db, ContestHistoryQueries hist
         student.LockoutEnd = null;
         student.AccessFailedCount = 0;
         await SaveAsync(student, rotateSecurityStamp: false, cancellationToken);
+    }
+
+    public async Task DeleteRejectedAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var student = await StudentAsync(userId, cancellationToken);
+        if (student.ApprovalStatus != StudentApprovalStatus.Rejected)
+        {
+            throw new DomainException("Only rejected students can be deleted.");
+        }
+
+        var hasRecords = await db.ContestRegistrations.AnyAsync(r => r.StudentUserId == userId, cancellationToken)
+            || await db.TeamMembers.AnyAsync(m => m.UserId == userId, cancellationToken)
+            || await db.Submissions.AnyAsync(s => s.SubmittedByUserId == userId, cancellationToken);
+        if (hasRecords)
+        {
+            throw new DomainException(StillReferencedMessage);
+        }
+
+        db.Users.Remove(student);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new DomainException("Someone else changed this student at the same time. Reload and try again.");
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is MySqlException { Number: RowIsReferencedErrorNumber })
+        {
+            throw new DomainException(StillReferencedMessage);
+        }
     }
 
     private async Task ChangeApprovalAsync(Guid userId, Guid organizerId, StudentApprovalStatus status, string? reason, CancellationToken cancellationToken)

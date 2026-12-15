@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useApiData } from "../api/useApiData";
 import { Alert } from "../components/Alert";
@@ -39,6 +39,52 @@ export function StudentProfilePage() {
       />
       <AccountPanel key={`${profile.studentId}-${profile.disabledAt}`} profile={profile} onChanged={replace} />
       <TemporaryPasswordPanel profile={profile} />
+      {profile.approvalStatus === "Rejected" && <DeletePanel profile={profile} />}
+    </section>
+  );
+}
+
+function DeletePanel({ profile }: { profile: StudentProfile }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    try {
+      await studentsApi.remove(profile.id);
+      navigate("/organizer/students", { state: { deleted: `${profile.fullName}'s account was deleted.` } });
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Deleting failed. Try again.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="delete-heading" className="mt-10 border-t border-rule pt-6">
+      <h2 id="delete-heading" className="text-base font-semibold">
+        Delete account
+      </h2>
+      <p className="mt-1 max-w-2xl text-sm text-muted">
+        Permanently removes this rejected account so the student ID can register again. Only possible when the student has no contest registrations or
+        submissions.
+      </p>
+      {error && (
+        <div className="mt-3">
+          <Alert tone="error">{error}</Alert>
+        </div>
+      )}
+      <div className="mt-4">
+        <ConfirmAction
+          label="Delete account…"
+          question={`Permanently delete ${profile.fullName}'s account? This can't be undone.`}
+          confirmLabel="Delete permanently"
+          cancelLabel="Keep account"
+          busy={busy}
+          onConfirm={remove}
+        />
+      </div>
     </section>
   );
 }

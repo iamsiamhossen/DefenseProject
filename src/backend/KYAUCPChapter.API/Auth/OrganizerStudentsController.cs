@@ -71,6 +71,22 @@ public sealed class OrganizerStudentsController(
     public Task<ActionResult<StudentProfileView>> Unlock(Guid studentId, CancellationToken cancellationToken) =>
         ChangeAsync(studentId, "unlocked", () => directory.UnlockAsync(studentId, cancellationToken), cancellationToken);
 
+    [HttpDelete("{studentId:guid}")]
+    public async Task<IActionResult> Delete(Guid studentId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await directory.DeleteRejectedAsync(studentId, cancellationToken);
+        }
+        catch (StudentNotFoundException)
+        {
+            return NotFound();
+        }
+
+        logger.LogInformation("Organizer {OrganizerId} deleted rejected student {StudentId}", User.GetUserId(), studentId);
+        return NoContent();
+    }
+
     [HttpPost("{studentId:guid}/temporary-password")]
     public async Task<ActionResult<TemporaryPasswordResponse>> SetTemporaryPassword(Guid studentId, CancellationToken cancellationToken)
     {

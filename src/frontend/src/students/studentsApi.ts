@@ -85,6 +85,7 @@ export const studentsApi = {
   disable: (id: string) => apiRequest<StudentProfile>("POST", `${base}/${encodeURIComponent(id)}/disable`),
   enable: (id: string) => apiRequest<StudentProfile>("POST", `${base}/${encodeURIComponent(id)}/enable`),
   unlock: (id: string) => apiRequest<StudentProfile>("POST", `${base}/${encodeURIComponent(id)}/unlock`),
+  remove: (id: string) => apiRequest<void>("DELETE", `${base}/${encodeURIComponent(id)}`),
   setTemporaryPassword: (id: string) => apiRequest<TemporaryPassword>("POST", `${base}/${encodeURIComponent(id)}/temporary-password`),
   myProfile: () => apiRequest<StudentProfile>("GET", "/api/me/profile"),
 };
