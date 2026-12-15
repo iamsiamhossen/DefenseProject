@@ -10,9 +10,9 @@
       try {
         const saved = localStorage.getItem("kyau-theme");
         document.documentElement.dataset.theme =
-          saved === "light" || saved === "dark" ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          saved === "light" ? "light" : "dark";
       } catch {
-        document.documentElement.dataset.theme = "light";
+        document.documentElement.dataset.theme = "dark";
       }
     </script>
   </head>
