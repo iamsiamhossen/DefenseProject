@@ -4,7 +4,7 @@ import { Link, Navigate, Outlet, ScrollRestoration, useLocation } from "react-ro
 import { useAuth } from "../auth/AuthContext";
 import { PasswordChangeRequired } from "../auth/PasswordChangeRequired";
 import { SessionUnavailable } from "../auth/SessionUnavailable";
-import { CpMark, Wordmark } from "../components/Logo";
+import { LogoMark, Wordmark } from "../components/Logo";
 import { practiceRedirect } from "../organizer/problemOwner";
 import { useInternalCopyTracking } from "../signals/useActivitySignals";
 import { BackToTop } from "./BackToTop";
@@ -34,9 +34,11 @@ export function AppLayout() {
       </a>
       <header data-site-chrome className="sticky top-0 z-50 border-b border-rule bg-surface/85 backdrop-blur-md">
         <div className={`${pageContainer} flex h-14 items-center gap-6`}>
-          <Link to="/" aria-label="CP CHAPTER, KYAU" className="flex shrink-0 items-center">
-            <CpMark className="h-6 w-auto sm:hidden" />
-            <Wordmark className="hidden h-7 w-auto sm:block" />
+          <Link to="/" className="flex shrink-0 items-center gap-2 text-sm">
+            <LogoMark className="size-8" />
+            <span className="sr-only sm:not-sr-only">
+              <Wordmark />
+            </span>
           </Link>
           <div className="hidden h-full min-w-0 flex-1 items-center xl:flex">
             <MainNav />
@@ -79,8 +81,9 @@ function SiteFooter() {
     <footer data-site-chrome className="border-t border-rule bg-surface text-sm">
       <div className={`${pageContainer} grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1.5fr]`}>
         <div className="max-w-sm">
-          <p>
-            <Wordmark className="h-6 w-auto" />
+          <p className="flex items-center gap-2.5 text-ink">
+            <LogoMark className="size-7" />
+            <Wordmark />
           </p>
           <p className="mt-3 text-muted">
             Contests, practice and a club leaderboard for KYAU programmers, run by the KYAU Programming Club.
@@ -132,6 +135,7 @@ function SiteFooter() {
       <div className="border-t border-rule bg-surface-2">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 pr-20 pl-4 text-sm sm:pr-24 sm:pl-6 lg:pl-8 2xl:pl-12">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <LogoMark className="size-5" />
             <p className="font-semibold text-ink-soft">© {new Date().getFullYear()} CP Chapter, KYAU</p>
             <span aria-hidden="true" className="hidden h-3.5 w-px bg-rule-strong sm:block" />
             <p className="text-muted">Developed for the KYAU Programming Club.</p>
