@@ -21,9 +21,9 @@ export function LogoMark({ className = "size-8" }: { className?: string }) {
   );
 }
 
-export function Wordmark() {
+export function Wordmark({ className = "text-[18px]" }: { className?: string }) {
   return (
-    <span className="text-[18px] font-extrabold tracking-[0.04em]">
+    <span className={`${className} font-extrabold tracking-[0.04em]`}>
       CP CHAPTER<span className="text-wordmark">, KYAU</span>
     </span>
   );

@@ -2,7 +2,7 @@ import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetails, ContestPhase } from "../contests/contestsApi";
 import { installFakeServer, json, renderApp, student, unauthorized } from "../test/fakeServer";
-import { reducedMotionPageMs, scrollPauseMs, scrollStepMs } from "./BigScreenPage";
+import { reducedMotionPageMs, scrollPauseMs, scrollStepMs, scrollStepPx } from "./BigScreenPage";
 import { scoreboardRefreshMs, type Scoreboard } from "./scoreboardApi";
 
 const contest = (phase: ContestPhase = "Running"): ContestDetails => ({
@@ -70,10 +70,13 @@ afterEach(() => {
 });
 
 async function openScreen(at = "2030-01-06T05:30:00Z") {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.useFakeTimers();
   vi.setSystemTime(new Date(at));
   renderApp("/contests/c-1/scoreboard/screen");
-  await screen.findByRole("table", { name: "Scoreboard" });
+  for (let flush = 0; flush < 50 && !screen.queryByRole("table", { name: "Scoreboard" }); flush++) {
+    await act(() => vi.advanceTimersByTimeAsync(0));
+  }
+  screen.getByRole("table", { name: "Scoreboard" });
 }
 
 describe("big screen scoreboard", () => {
@@ -103,6 +106,66 @@ describe("big screen scoreboard", () => {
     await openScreen("2030-01-06T10:00:00Z");
     expect(screen.getByText("Final standings")).toBeTruthy();
     expect(screen.queryByText("Time left")).toBeNull();
+  });
+
+  it("shows the phase, Dhaka date and time, and the team and problem counts", async () => {
+    server(() => board());
+    await openScreen();
+    expect(screen.getByText("Live")).toBeTruthy();
+    expect(screen.getByText("Sun 6 Jan 2030")).toBeTruthy();
+    expect(screen.getByText("11:30 GMT+6")).toBeTruthy();
+    expect(screen.getByText("2 teams · 1 problem")).toBeTruthy();
+  });
+
+  it("hides the podium until someone solves a problem", async () => {
+    server(() => board({ rows: board().rows.map((row) => ({ ...row, solvedCount: 0, totalPenalty: 0, problems: [] })) }));
+    await openScreen();
+    expect(screen.queryByRole("region", { name: "Top three" })).toBeNull();
+  });
+
+  const podiumRows = (): Scoreboard["rows"] => [
+    { rank: 1, isDisqualified: false, displayName: "Balloon Squad", solvedCount: 3, totalPenalty: 80, isMine: false, problems: [] },
+    { rank: 1, isDisqualified: false, displayName: "Night Owls", solvedCount: 3, totalPenalty: 80, isMine: false, problems: [] },
+    { rank: 3, isDisqualified: false, displayName: "Bit Bandits", solvedCount: 2, totalPenalty: 40, isMine: false, problems: [] },
+    { rank: 4, isDisqualified: false, displayName: "Late Comers", solvedCount: 1, totalPenalty: 9, isMine: false, problems: [] },
+  ];
+
+  const podiumLabels = () =>
+    within(screen.getByRole("region", { name: "Top three" }))
+      .getAllByRole("article")
+      .map((card) => [card.querySelector("p")!.textContent, within(card).getByRole("heading").textContent]);
+
+  it("labels the podium by place only before the final standings, with tied ranks sharing a place", async () => {
+    server(() => board({ phase: "Ended", rows: podiumRows() }), "Ended");
+    await openScreen("2030-01-06T08:30:00Z");
+    expect(screen.getByText("ENDED")).toBeTruthy();
+    expect(podiumLabels()).toEqual([
+      ["01", "Balloon Squad"],
+      ["01", "Night Owls"],
+      ["03", "Bit Bandits"],
+    ]);
+  });
+
+  it("names the champion, runner-up and third once the contest is finalized", async () => {
+    const rows = podiumRows().map((row, index) => ({ ...row, rank: index + 1 }));
+    server(() => board({ phase: "Finalized", finalizedAt: "2030-01-06T09:00:00Z", rows }), "Finalized");
+    await openScreen("2030-01-06T10:00:00Z");
+    expect(screen.getByText("FINAL")).toBeTruthy();
+    expect(podiumLabels()).toEqual([
+      ["01 · Champion", "Balloon Squad"],
+      ["02 · Runner-up", "Night Owls"],
+      ["03 · Third", "Bit Bandits"],
+    ]);
+    const [solved] = within(screen.getByRole("region", { name: "Top three" })).getAllByRole("article") as [HTMLElement];
+    expect(within(solved).getByText("3")).toBeTruthy();
+    expect(within(solved).getByText("80")).toBeTruthy();
+  });
+
+  it("marks first solves in gold", async () => {
+    server(() => board());
+    await openScreen();
+    const star = within(screen.getByRole("table", { name: "Scoreboard" })).getByText("★");
+    expect(star.className).toContain("bg-amber-400");
   });
 
   it("refreshes every 30 seconds while visible", async () => {
@@ -137,8 +200,7 @@ describe("big screen scoreboard", () => {
     await act(() => vi.advanceTimersByTimeAsync(scrollPauseMs - scrollStepMs));
     expect(scrollY).toBe(0);
     await act(() => vi.advanceTimersByTimeAsync(10 * scrollStepMs));
-    expect(scrollY).toBeGreaterThan(0);
-    expect(scrollY).toBeLessThan(100);
+    expect(scrollY).toBe(10 * scrollStepPx);
 
     await act(() => vi.advanceTimersByTimeAsync(60 * scrollStepMs));
     expect(scrollY).toBe(100);

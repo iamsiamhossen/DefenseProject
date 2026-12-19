@@ -7,17 +7,19 @@ function tries(count: number): string {
   return count === 1 ? "1 try" : `${count} tries`;
 }
 
-const tierTop = "flex h-5 items-center justify-center text-xs font-bold leading-none text-white";
+const tierTop = "flex h-5 items-center justify-center text-xs font-bold leading-none";
+const solvedFill = "bg-success-fill text-white";
+const goldFill = "bg-amber-400 text-amber-950";
 const tierBottom = "flex h-5 items-center justify-center bg-code px-1.5 text-2xs font-medium whitespace-nowrap text-code-ink tabular-nums";
 const block = "mx-auto flex w-16 flex-col overflow-hidden rounded-md shadow-sm";
 
-function ResultCell({ result, firstSolve }: { result: ProblemResult | undefined; firstSolve: boolean }) {
+function ResultCell({ result, firstSolve, goldFirstSolve }: { result: ProblemResult | undefined; firstSolve: boolean; goldFirstSolve: boolean }) {
   if (result?.isSolved) {
     const attempts = result.penalizedAttempts + 1;
     return (
       <td className="px-1 py-2 text-center">
         <span aria-hidden="true" className={block}>
-          <span className={`${tierTop} bg-success-fill`}>{firstSolve ? "★" : "✓"}</span>
+          <span className={`${tierTop} ${firstSolve && goldFirstSolve ? goldFill : solvedFill}`}>{firstSolve ? "★" : "✓"}</span>
           <span className={tierBottom}>
             {attempts} ({result.solvedAtMinute})
           </span>
@@ -33,7 +35,7 @@ function ResultCell({ result, firstSolve }: { result: ProblemResult | undefined;
     return (
       <td className="px-1 py-2 text-center">
         <span aria-hidden="true" className={block}>
-          <span className={`${tierTop} bg-danger-fill`}>✕</span>
+          <span className={`${tierTop} bg-danger-fill text-white`}>✕</span>
           <span className={tierBottom}>{result.penalizedAttempts}</span>
         </span>
         <span className="sr-only">{`Not solved, ${tries(result.penalizedAttempts)}`}</span>
@@ -87,7 +89,17 @@ function problemStats(scoreboard: Scoreboard, problemId: string): ProblemStats {
   return { solved, tries: total, teamsTried, firstMinute };
 }
 
-export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { scoreboard: Scoreboard; mode: ContestMode; caption?: string }) {
+export function ScoreboardTable({
+  scoreboard,
+  mode,
+  caption = "Scoreboard",
+  goldFirstSolve = false,
+}: {
+  scoreboard: Scoreboard;
+  mode: ContestMode;
+  caption?: string;
+  goldFirstSolve?: boolean;
+}) {
   if (scoreboard.rows.length === 0) {
     return <p className="mt-4 text-muted">{mode === "Team" ? "No teams registered for this contest." : "No students registered for this contest."}</p>;
   }
@@ -158,6 +170,7 @@ export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { 
                       <ResultCell
                         key={problem.id}
                         result={result}
+                        goldFirstSolve={goldFirstSolve}
                         firstSolve={Boolean(result?.isSolved && !row.isDisqualified && firstMinute !== null && result.solvedAtMinute === firstMinute)}
                       />
                     );
@@ -168,15 +181,15 @@ export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { 
           </tbody>
         </table>
       </div>
-      <Legend />
+      <Legend goldFirstSolve={goldFirstSolve} />
     </>
   );
 }
 
-function Legend() {
+function Legend({ goldFirstSolve }: { goldFirstSolve: boolean }) {
   const swatch = (top: string, mark: string, bottom: string) => (
     <span aria-hidden="true" className="flex w-12 flex-col overflow-hidden rounded shadow-sm">
-      <span className={`flex h-4 items-center justify-center text-2xs font-bold text-white ${top}`}>{mark}</span>
+      <span className={`flex h-4 items-center justify-center text-2xs font-bold ${top}`}>{mark}</span>
       <span className="flex h-4 items-center justify-center bg-code text-2xs text-code-ink">{bottom}</span>
     </span>
   );
@@ -191,15 +204,15 @@ function Legend() {
         Solved, then penalty
       </li>
       <li className="flex items-center gap-2">
-        {swatch("bg-success-fill", "✓", "2 (45)")}
+        {swatch(solvedFill, "✓", "2 (45)")}
         Accepted: tries (minute)
       </li>
       <li className="flex items-center gap-2">
-        {swatch("bg-success-fill", "★", "1 (12)")}
+        {swatch(goldFirstSolve ? goldFill : solvedFill, "★", "1 (12)")}
         First to solve
       </li>
       <li className="flex items-center gap-2">
-        {swatch("bg-danger-fill", "✕", "3")}
+        {swatch("bg-danger-fill text-white", "✕", "3")}
         Tried, not solved
       </li>
     </ul>
