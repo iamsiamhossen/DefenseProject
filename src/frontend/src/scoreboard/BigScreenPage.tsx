@@ -51,7 +51,7 @@ function Board({ contest }: { contest: ContestDetails }) {
       <header ref={headerRef} className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-rule bg-surface px-8 py-4">
         <div className="flex min-w-0 items-center gap-4">
           <LogoMark />
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{contest.title}</h1>
+          <h1 className="truncate text-2xl font-bold tracking-tight">{contest.title}</h1>
         </div>
         {state.status === "ready" && <BoardStatus contest={contest} scoreboard={state.data} />}
       </header>

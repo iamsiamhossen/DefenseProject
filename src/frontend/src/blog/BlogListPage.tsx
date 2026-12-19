@@ -22,7 +22,7 @@ export function BlogListPage() {
     <section>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Blog</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Blog</h1>
           <p className="mt-1 text-sm text-muted">Programming articles, tutorials and stories from the club.</p>
         </div>
         {isOrganizer && <ButtonLink to="/organizer/blog/new">New post</ButtonLink>}
@@ -55,7 +55,7 @@ export function BlogListPage() {
         </div>
       )}
       {state.status === "ready" && state.data.length === 0 && (
-        <p className="mt-6 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">
+        <p className="mt-6 rounded-md empty-state px-4 py-8 text-center text-muted">
           {category ? `No ${categoryLabel(category).toLowerCase()} posts yet.` : "No posts yet."}
         </p>
       )}
@@ -64,7 +64,7 @@ export function BlogListPage() {
           {state.data.map((post) => (
             <li key={post.id} className="px-5 py-5 hover:bg-surface-2">
               <Pill tone="neutral">{categoryLabel(post.category)}</Pill>
-              <h2 className="mt-2 text-base font-semibold">
+              <h2 className="mt-2 text-base font-bold">
                 <Link to={`/blog/${post.id}`} className="hover:text-action">
                   {post.title}
                 </Link>

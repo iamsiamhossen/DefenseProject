@@ -60,7 +60,7 @@ function NoticeForm({ existing }: { existing?: Notice }) {
       <Link to={cancelTo} className="text-sm text-muted hover:text-action">
         {existing ? existing.title : "Notices"}
       </Link>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{existing ? "Edit notice" : "New notice"}</h1>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">{existing ? "Edit notice" : "New notice"}</h1>
       <p className="mt-1 text-sm text-muted">
         {existing ? "Changes appear immediately and the notice is marked as edited." : "Notices are public as soon as they're published."}
       </p>

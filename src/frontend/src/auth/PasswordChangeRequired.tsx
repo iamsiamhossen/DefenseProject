@@ -18,7 +18,7 @@ export function PasswordChangeRequired() {
 
   return (
     <section aria-labelledby="password-change-heading" className="max-w-md py-4">
-      <h1 id="password-change-heading" className="text-2xl font-semibold tracking-tight">
+      <h1 id="password-change-heading" className="text-2xl font-bold tracking-tight">
         Set a new password
       </h1>
       <p className="mt-2 text-muted">

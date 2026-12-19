@@ -68,7 +68,7 @@ export function OrganizerSubmissionsPage() {
       <Link to={`/organizer/contests/${contestId}`} className="text-sm text-muted hover:text-action">
         {title}
       </Link>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Submissions</h1>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">Submissions</h1>
       <p className="mt-2 max-w-2xl text-muted">
         Retry submissions whose judging failed, rejudge judged ones, or cancel a submission with a reason. Every submission must
         be judged or cancelled before the contest can be finalized.
@@ -131,7 +131,7 @@ function RejudgePanel({ contestId, finalized, onDone }: { contestId: string; fin
 
   return (
     <section aria-labelledby="rejudge-heading" className="mt-6 max-w-2xl rounded-xl border border-rule bg-surface px-4 py-4">
-      <h2 id="rejudge-heading" className="font-semibold">
+      <h2 id="rejudge-heading" className="font-bold">
         Rejudge
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -416,7 +416,7 @@ function ReviewRow({ contestId, item, finalized, onChanged }: ReviewRowProps) {
       </tr>
       {notes.length > 0 && (
         <tr>
-          <td colSpan={7} className="px-4 pb-3 text-sm text-muted">
+          <td colSpan={7} className="px-4 pb-3 text-muted">
             <div className="w-0 min-w-full space-y-1 break-words">
               {notes.map((note) => (
                 <p key={note.term}>

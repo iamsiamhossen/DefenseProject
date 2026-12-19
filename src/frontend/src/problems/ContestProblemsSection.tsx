@@ -16,7 +16,7 @@ export function ContestProblemsSection({ contest }: { contest: ContestDetails })
   return (
     <section aria-labelledby="contest-problems-heading" className="mt-8">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="contest-problems-heading" className="text-base font-semibold">
+        <h2 id="contest-problems-heading" className="text-base font-bold">
           Problems
         </h2>
         {contest.phase !== "Published" && (
@@ -31,7 +31,7 @@ export function ContestProblemsSection({ contest }: { contest: ContestDetails })
         </p>
       )}
       {contest.phase === "Published" ? (
-        <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-muted">
+        <p className="mt-3 rounded-lg empty-state px-4 py-6 text-center text-sm text-muted">
           Problems appear here when the contest starts on {formatDateTime(contest.startsAt)}.
         </p>
       ) : (
@@ -59,7 +59,7 @@ function ProblemList({ contestId }: { contestId: string }) {
   }
 
   if (state.data.length === 0) {
-    return <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-muted">No problems are available here yet.</p>;
+    return <p className="mt-3 rounded-lg empty-state px-4 py-6 text-center text-sm text-muted">No problems are available here yet.</p>;
   }
 
   const solved = state.data.filter((problem) => progress.get(problem.id)?.solved).length;
@@ -75,7 +75,7 @@ function ProblemList({ contestId }: { contestId: string }) {
         </div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm tabular-nums" aria-label="Contest problems">
+        <table className="w-full text-left tabular-nums" aria-label="Contest problems">
           <thead>
             <tr className="table-head border-b border-rule">
               <th scope="col" className="px-4 py-2.5 font-medium">Problem</th>

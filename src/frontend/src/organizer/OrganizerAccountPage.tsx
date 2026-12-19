@@ -28,7 +28,7 @@ export function OrganizerAccountPage() {
   return (
     <section>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{profile.fullName}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{profile.fullName}</h1>
         <Pill tone="action">Organizer</Pill>
       </div>
       <p className="mt-1 text-sm text-muted">{[profile.designation, profile.department].filter(Boolean).join(", ") || "Add your club role and department below."}</p>
@@ -54,7 +54,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
   return (
     <section aria-labelledby={`${id}-heading`} className="mt-10 grid gap-4 border-t border-rule pt-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
       <div>
-        <h2 id={`${id}-heading`} className="text-base font-semibold">
+        <h2 id={`${id}-heading`} className="text-base font-bold">
           {title}
         </h2>
         <p className="mt-1 text-sm text-muted">{description}</p>
@@ -254,7 +254,7 @@ function Team({ currentId }: { currentId: string }) {
 
   return (
     <div className="relative overflow-x-auto card">
-      <table className="w-full min-w-[36rem] text-left text-sm">
+      <table className="w-full min-w-[36rem] text-left">
         <caption className="sr-only">Organizers</caption>
         <thead>
           <tr className="table-head border-b border-rule">

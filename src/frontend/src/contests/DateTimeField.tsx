@@ -397,7 +397,7 @@ function CalendarPopover({ anchor, label, value, clearable, onSelect, onClear, o
         <thead>
           <tr>
             {weekdays.map(([short, long]) => (
-              <th key={long} scope="col" abbr={long} className="pb-1 text-[11px] font-semibold text-muted">
+              <th key={long} scope="col" abbr={long} className="pb-1 text-2xs font-semibold text-muted">
                 {short}
               </th>
             ))}

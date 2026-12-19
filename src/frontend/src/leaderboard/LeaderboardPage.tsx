@@ -27,7 +27,7 @@ export function LeaderboardPage() {
 
   return (
     <section>
-      <h1 className="text-2xl font-semibold tracking-tight">Club leaderboard</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Club leaderboard</h1>
       <p className="mt-1 max-w-3xl text-sm text-muted">
         Students ranked by problems solved across every contest with published final standings, then by lower total penalty. A team's result
         counts for each of its members.
@@ -39,7 +39,7 @@ export function LeaderboardPage() {
         </div>
       )}
       {state.status === "ready" && state.data.rows.length === 0 && (
-        <p className="mt-6 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">
+        <p className="mt-6 rounded-md empty-state px-4 py-8 text-center text-muted">
           The leaderboard fills in once a contest's final standings are published.
         </p>
       )}
@@ -69,9 +69,9 @@ function Standings({ leaderboard }: { leaderboard: Leaderboard }) {
         )}
       </p>
       <div className="mt-3 overflow-x-auto rounded-lg border border-rule">
-        <table className="w-full text-left text-sm tabular-nums sm:text-base">
+        <table className="w-full text-left tabular-nums">
           <caption className="sr-only">Club leaderboard</caption>
-          <thead className="border-b border-rule bg-surface-2 text-xs text-muted sm:text-sm">
+          <thead className="border-b border-rule bg-surface-2 text-xs text-muted">
             <tr>
               <th scope="col" className="w-14 px-2 py-2 text-right font-semibold sm:w-24 sm:px-5 sm:py-2.5">
                 Rank

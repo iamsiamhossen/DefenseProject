@@ -24,7 +24,7 @@ export function ContestSubmissionsPage() {
       <Link to={`/contests/${contest.id}`} className="text-sm text-muted hover:text-action">
         {contest.title}
       </Link>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{contest.mode === "Team" ? "Your team's submissions" : "Your submissions"}</h1>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">{contest.mode === "Team" ? "Your team's submissions" : "Your submissions"}</h1>
       <SubmissionHistory contestId={contest.id} team={contest.mode === "Team"} />
     </section>
   );

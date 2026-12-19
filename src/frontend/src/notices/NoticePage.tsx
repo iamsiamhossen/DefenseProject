@@ -38,7 +38,7 @@ export function NoticePage() {
               <PinnedLabel />
             </div>
           )}
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{state.data.title}</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight">{state.data.title}</h1>
           <div className="mt-1">
             <PublishedMeta item={state.data} />
           </div>

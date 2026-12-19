@@ -60,7 +60,7 @@ export function SubmitPanel(props: SubmitPanelProps) {
 
 function PanelHeading({ practice }: { practice: boolean }) {
   return (
-    <h2 id="submit-heading" className="px-4 pt-3 text-sm font-semibold">
+    <h2 id="submit-heading" className="px-4 pt-3 text-sm font-bold">
       {practice ? "Practice" : "Submit a solution"}
     </h2>
   );
@@ -194,7 +194,7 @@ function SubmitForm({ contestId, problemId, practice = false, monitored = false,
   return (
     <form noValidate onSubmit={submit} aria-labelledby="submit-heading">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule px-4 py-2.5">
-        <h2 id="submit-heading" className="text-sm font-semibold">
+        <h2 id="submit-heading" className="text-sm font-bold">
           {practice ? "Practice" : "Submit a solution"}
         </h2>
         <div className="flex items-center gap-2">

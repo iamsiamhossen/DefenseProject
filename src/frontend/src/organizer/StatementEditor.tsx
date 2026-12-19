@@ -23,7 +23,7 @@ export function StatementFields({ sections, onChange, errors }: { sections: Stat
   return (
     <section aria-labelledby="statement-heading" className="space-y-5">
       <div>
-        <h2 id="statement-heading" className="text-lg font-semibold">
+        <h2 id="statement-heading" className="text-lg font-bold">
           Statement
         </h2>
         <p className="mt-1 text-sm text-muted">Written in Markdown with math. Each part becomes its own section on the problem page, in this order.</p>
@@ -66,7 +66,7 @@ export function StatementPreview({ sections }: { sections: StatementSections }) 
   return (
     <div className="lg:sticky lg:top-20 lg:self-start">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold">Preview</h2>
+        <h2 className="text-sm font-bold">Preview</h2>
         <p className={`text-xs tabular-nums ${over ? "font-semibold text-danger" : "text-muted"}`}>
           {statement.length.toLocaleString()} / {fieldLimits.problemStatement.toLocaleString()} characters
         </p>

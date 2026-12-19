@@ -63,7 +63,7 @@ function DeletePanel({ profile }: { profile: StudentProfile }) {
 
   return (
     <section aria-labelledby="delete-heading" className="mt-10 border-t border-rule pt-6">
-      <h2 id="delete-heading" className="text-base font-semibold">
+      <h2 id="delete-heading" className="text-base font-bold">
         Delete account
       </h2>
       <p className="mt-1 max-w-2xl text-sm text-muted">
@@ -113,7 +113,7 @@ function ApprovalPanel({ profile, onChanged }: { profile: StudentProfile; onChan
 
   return (
     <div className="card px-4 py-4">
-      <h2 className="text-base font-semibold">{profile.approvalStatus === "Pending" ? "Review this account" : "Rejected account"}</h2>
+      <h2 className="text-base font-bold">{profile.approvalStatus === "Pending" ? "Review this account" : "Rejected account"}</h2>
       {profile.approvalStatus === "Pending" ? (
         <p className="mt-1 text-sm text-muted">
           Check that the student ID belongs to {profile.fullName}, for example against their ID card. Until approved they can't register, join a team or practise.
@@ -240,7 +240,7 @@ function AccountPanel({ profile, onChanged }: { profile: StudentProfile; onChang
 
   return (
     <section aria-labelledby="account-heading" className="mt-10 border-t border-rule pt-6">
-      <h2 id="account-heading" className="text-base font-semibold">
+      <h2 id="account-heading" className="text-base font-bold">
         Account
       </h2>
       <form noValidate onSubmit={correct} aria-label="Correct the student ID" className="mt-3 flex max-w-2xl flex-wrap items-end gap-3">
@@ -324,7 +324,7 @@ function TemporaryPasswordPanel({ profile }: { profile: StudentProfile }) {
 
   return (
     <section aria-labelledby="reset-heading" className="mt-10 border-t border-rule pt-6">
-      <h2 id="reset-heading" className="text-base font-semibold">
+      <h2 id="reset-heading" className="text-base font-bold">
         Password reset
       </h2>
       <p className="mt-1 max-w-2xl text-sm text-muted">

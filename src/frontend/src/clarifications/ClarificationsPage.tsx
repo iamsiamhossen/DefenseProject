@@ -34,7 +34,7 @@ export function ClarificationsPage() {
       <Link to={`/contests/${data.id}`} className="text-sm text-muted hover:text-action">
         {data.title}
       </Link>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Clarifications</h1>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">Clarifications</h1>
       <p className="mt-1 max-w-prose text-sm text-muted">
         Ask the judges about a problem or the contest. Answers to your questions, public answers and announcements appear here and refresh
         every 30 seconds.
@@ -75,7 +75,7 @@ function ClarificationBoard({ contest }: { contest: ContestDetails }) {
         </p>
       )}
       <div className="mt-8">
-        <h2 className="text-base font-semibold">Questions and announcements</h2>
+        <h2 className="text-base font-bold">Questions and announcements</h2>
         {state.status === "loading" && <LoadingState label="Loading clarifications" />}
         {state.status === "error" && (
           <div className="mt-3">
@@ -83,7 +83,7 @@ function ClarificationBoard({ contest }: { contest: ContestDetails }) {
           </div>
         )}
         {state.status === "ready" && state.data.length === 0 && (
-          <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-8 text-center text-sm text-muted">
+          <p className="mt-3 rounded-lg empty-state px-4 py-8 text-center text-sm text-muted">
             No questions or announcements yet.
           </p>
         )}
@@ -142,7 +142,7 @@ function AskForm({ contestId, onAsked }: { contestId: string; onAsked: (clarific
 
   return (
     <form noValidate onSubmit={submit} aria-labelledby="ask-heading" className="mt-6 max-w-3xl space-y-4 card p-4">
-      <h2 id="ask-heading" className="text-base font-semibold">
+      <h2 id="ask-heading" className="text-base font-bold">
         Ask the judges
       </h2>
       <Field label="Subject" className="max-w-xs">

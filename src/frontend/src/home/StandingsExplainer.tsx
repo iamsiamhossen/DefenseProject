@@ -59,7 +59,7 @@ export function StandingsExplainer() {
             <span aria-hidden="true" className="display text-3xl text-action">
               {index + 1}
             </span>
-            <h3 className="mt-2 font-semibold">{title}</h3>
+            <h3 className="mt-2 font-bold">{title}</h3>
             <p className="mt-1 text-sm text-muted">{text}</p>
           </li>
         ))}
@@ -67,7 +67,7 @@ export function StandingsExplainer() {
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0">
-          <h3 className="font-semibold">A worked example</h3>
+          <h3 className="font-bold">A worked example</h3>
           <p className="mt-1 max-w-prose text-sm text-muted">
             Green cells are solved problems, showing the tries it took and the minute it was accepted (a star marks the first team to
             solve it). Red cells are problems tried but not solved.
@@ -85,7 +85,7 @@ function PenaltyBreakdown() {
 
   return (
     <aside aria-labelledby="breakdown-heading" className="card self-start p-5 lg:mt-[3.25rem]">
-      <h3 id="breakdown-heading" className="font-semibold">
+      <h3 id="breakdown-heading" className="font-bold">
         Null Pointers' penalty, step by step
       </h3>
       <ul className="mt-4 space-y-2.5 text-sm tabular-nums">

@@ -53,7 +53,7 @@ function RunningContest({ contest }: { contest: ContestListItem }) {
     <article aria-labelledby={`live-${contest.id}`} className="overflow-hidden rounded-xl border border-rule bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3">
         <div className="min-w-0">
-          <h3 id={`live-${contest.id}`} className="flex items-center gap-2 font-semibold">
+          <h3 id={`live-${contest.id}`} className="flex items-center gap-2 font-bold">
             <span aria-hidden="true" className="size-2 rounded-full bg-success motion-safe:animate-pulse" />
             <span className="truncate">{contest.title}</span>
           </h3>

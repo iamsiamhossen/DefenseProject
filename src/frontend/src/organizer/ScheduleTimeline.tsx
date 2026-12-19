@@ -60,7 +60,7 @@ export function ScheduleTimeline(times: ScheduleTimes) {
 
   return (
     <section aria-labelledby="schedule-timeline-heading" className="mt-6 rounded-lg border border-rule bg-surface-2 px-4 py-3">
-      <h3 id="schedule-timeline-heading" className="text-sm font-semibold">
+      <h3 id="schedule-timeline-heading" className="text-sm font-bold">
         Timeline
       </h3>
       <ol className="mt-3 grid gap-x-2 gap-y-3 md:grid-cols-4">

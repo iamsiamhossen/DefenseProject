@@ -1,12 +1,14 @@
 @import "tailwindcss";
-@import "@fontsource-variable/urbanist";
+@import "@fontsource-variable/inter";
 
 @theme {
-  --font-sans: "Urbanist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.125rem;
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
   --text-sm: 1rem;
   --text-sm--line-height: 1.5rem;
   --text-base: 1.125rem;
@@ -18,31 +20,32 @@
   --text-2xl: 1.625rem;
   --text-2xl--line-height: 2.125rem;
 
-  --color-ground: #f4f5f3;
+  --color-ground: #f7f8f9;
   --color-surface: #ffffff;
-  --color-surface-2: #f8fafc;
-  --color-surface-3: #eef1f5;
+  --color-surface-2: #f3f5f7;
+  --color-surface-3: #e8ecf0;
   --color-ink: #0b1220;
-  --color-ink-soft: #38414f;
-  --color-muted: #5b6675;
-  --color-rule: #e3e7ec;
-  --color-rule-strong: #cdd4dd;
+  --color-ink-soft: #2b3441;
+  --color-muted: #4a5462;
+  --color-rule: #d8dde3;
+  --color-rule-strong: #b6bfca;
   --color-action: #137b34;
   --color-action-strong: #0e5f28;
   --color-action-soft: #e8f5ec;
   --color-on-action: #ffffff;
-  --color-danger: #b42318;
-  --color-success: #0f7a4d;
+  --color-danger: #a8190f;
+  --color-success: #0b6b43;
   --color-success-fill: #15803d;
   --color-danger-fill: #b42318;
-  --color-verdict-limit: #8a5406;
-  --color-accent: #6d28d9;
+  --color-verdict-limit: #7c4a03;
+  --color-accent: #5b21b6;
   --color-wordmark: #137b34;
   --color-chart-rest: #a3afba;
-  --color-code: #0d1117;
-  --color-code-ink: #c9d1d9;
-  --color-code-rule: #1f2937;
-  --color-code-action: #5cc785;
+  --color-code: #f6f8fa;
+  --color-code-ink: #0f1620;
+  --color-code-strong: #0b1220;
+  --color-code-rule: #d8dde3;
+  --color-code-action: #137b34;
 
   --color-syntax-keyword: #ff7b72;
   --color-syntax-type: #79c0ff;
@@ -87,7 +90,7 @@
 
 @utility table-head {
   background-color: var(--color-surface-2);
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--color-muted);
 }
@@ -116,7 +119,11 @@
     --color-accent: #c4b5fd;
     --color-wordmark: #5cc785;
     --color-chart-rest: #5b6675;
+    --color-code: #0d1117;
+    --color-code-ink: #c9d1d9;
+    --color-code-strong: #ffffff;
     --color-code-rule: #232b37;
+    --color-code-action: #5cc785;
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
   }
 
@@ -127,6 +134,16 @@
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     scroll-padding-top: 4.5rem;
+  }
+
+  :is(h1, h2, h3, h4) {
+    letter-spacing: -0.011em;
+  }
+
+  table {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    font-variant-numeric: tabular-nums;
   }
 
   :focus-visible {
@@ -155,7 +172,18 @@
   }
 
   .pill {
-    background-color: color-mix(in srgb, currentColor 5%, transparent);
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+  }
+
+  .empty-state {
+    border: 1px solid var(--color-rule);
+    background-color: var(--color-surface-2);
+  }
+
+  :root[data-theme="dark"] .empty-state {
+    border-style: dashed;
+    border-color: var(--color-rule-strong);
+    background-color: transparent;
   }
 
   :root[data-theme="dark"] .pill {
@@ -375,6 +403,7 @@
       --color-action: #000000;
       --color-code: #ffffff;
       --color-code-ink: #000000;
+      --color-code-strong: #000000;
       --color-code-rule: #9ca3af;
       --color-syntax-keyword: #a3161b;
       --color-syntax-type: #0a4d8c;

@@ -91,7 +91,7 @@ function SiteFooter() {
         </div>
 
         <nav aria-labelledby="footer-platform">
-          <h2 id="footer-platform" className="font-semibold text-ink">
+          <h2 id="footer-platform" className="font-bold text-ink">
             Platform
           </h2>
           <ul className="mt-3 space-y-2">
@@ -106,7 +106,7 @@ function SiteFooter() {
         </nav>
 
         <section aria-labelledby="footer-institution" className="sm:col-span-2 lg:col-span-1">
-          <h2 id="footer-institution" className="font-semibold text-ink">
+          <h2 id="footer-institution" className="font-bold text-ink">
             Institution
           </h2>
           <ul className="mt-3 space-y-2.5 text-muted">

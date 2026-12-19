@@ -175,7 +175,7 @@ function TestCaseRow({
     <li className="px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-2">
-          <h3 className="font-semibold">{name}</h3>
+          <h3 className="font-bold">{name}</h3>
           {judgedNumber !== null && <span className="text-sm text-muted tabular-nums">Test {judgedNumber}</span>}
         </div>
         {editable && (

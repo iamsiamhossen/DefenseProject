@@ -68,7 +68,7 @@ export function SubmissionPaceChart({ buckets, bucketMinutes }: { buckets: LiveB
         {ticks.map((tick) => (
           <g key={tick}>
             <line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} className="stroke-rule" strokeWidth={1} />
-            <text x={left - 6} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-muted text-[11px] tabular-nums">
+            <text x={left - 6} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-muted text-2xs tabular-nums">
               {tick}
             </text>
           </g>
@@ -99,7 +99,7 @@ export function SubmissionPaceChart({ buckets, bucketMinutes }: { buckets: LiveB
                 ))}
               {bucket.other > 0 && <path d={roundedTop(x, otherY, barWidth, otherHeight)} className="fill-chart-rest" />}
               {index % labelEvery === 0 && (
-                <text x={left + index * slot + slot / 2} y={height - 10} textAnchor="middle" className="fill-muted text-[11px] tabular-nums">
+                <text x={left + index * slot + slot / 2} y={height - 10} textAnchor="middle" className="fill-muted text-2xs tabular-nums">
                   {bucket.startMinute}
                 </text>
               )}
@@ -124,7 +124,7 @@ export function SubmissionPaceChart({ buckets, bucketMinutes }: { buckets: LiveB
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer text-muted hover:text-ink">Show as table</summary>
         <div className="relative mt-2 overflow-x-auto card">
-          <table className="w-full text-left text-sm tabular-nums">
+          <table className="w-full text-left tabular-nums">
             <caption className="sr-only">Submissions per interval</caption>
             <thead>
               <tr className="table-head border-b border-rule">

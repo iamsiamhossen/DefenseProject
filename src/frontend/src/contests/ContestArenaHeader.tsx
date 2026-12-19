@@ -25,7 +25,7 @@ export function ContestArenaHeader({ contest, onElapsed }: { contest: ContestDet
       </Link>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{contest.title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{contest.title}</h1>
           <PhasePill phase={contest.phase} />
         </div>
         {contest.phase === "Running" && (

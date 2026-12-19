@@ -32,7 +32,7 @@ function OwnProfile() {
     <section>
       <StudentProfileView profile={state.data} notice={<ApprovalNotice profile={state.data} />} />
       <section aria-labelledby="password-heading" className="mt-10 border-t border-rule pt-6">
-        <h2 id="password-heading" className="text-base font-semibold">
+        <h2 id="password-heading" className="text-base font-bold">
           Password
         </h2>
         <p className="mt-1 text-sm text-muted">Change the password you sign in with. You need your current password.</p>

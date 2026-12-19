@@ -68,7 +68,7 @@ export function ContestProblemPage() {
 
       <div className="mt-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+          <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight">
             {!contest.isPracticeLibrary && <ProblemBalloon label={problem.label} />}
             {problem.title}
             {progress.get(problem.id)?.solved && <span className="print:hidden"><Pill tone="success">Solved</Pill></span>}
@@ -108,7 +108,7 @@ export function ContestProblemPage() {
 
           {problem.samples.length > 0 && (
             <section aria-labelledby="samples-heading" className="mt-6 border-t border-rule pt-5 print:break-inside-auto">
-              <h2 id="samples-heading" className="text-base font-semibold">
+              <h2 id="samples-heading" className="text-base font-bold">
                 {problem.samples.length === 1 ? "Sample" : "Samples"}
               </h2>
               <div className="mt-3 space-y-3">
@@ -127,7 +127,7 @@ export function ContestProblemPage() {
 
       <section aria-labelledby="problem-submissions-heading" className="mt-10 print:hidden">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="problem-submissions-heading" className="text-base font-semibold">
+          <h2 id="problem-submissions-heading" className="text-base font-bold">
             {contest.mode === "Team" && contest.phase !== "Finalized" ? "Your team's submissions" : "Your submissions"}
           </h2>
           <Link to={`/contests/${contest.id}/submissions`} className="text-sm font-medium text-action hover:text-action-strong">
@@ -167,7 +167,7 @@ function Workspace({
   }
 
   return (
-    <p className="rounded-lg border border-dashed border-rule-strong px-4 py-8 text-center text-muted">
+    <p className="rounded-lg empty-state px-4 py-8 text-center text-muted">
       The contest has ended, so submissions are closed. Practice opens once the final standings are published.
     </p>
   );
@@ -263,7 +263,7 @@ function Sample({ sample, number }: { sample: SampleTestCase; number: number | n
 function SampleBlock({ title, text }: { title: string; text: string }) {
   return (
     <figure className="min-w-0 overflow-hidden rounded-xl border border-code-rule bg-code text-code-ink shadow-[var(--shadow-card)] print:shadow-none">
-      <figcaption className="flex items-center justify-between border-b border-code-rule bg-white/5 py-1 pr-1.5 pl-3 text-xs font-medium text-code-ink/75">
+      <figcaption className="flex items-center justify-between border-b border-code-rule bg-code-strong/5 py-1 pr-1.5 pl-3 text-xs font-medium text-code-ink/75">
         {title}
         <span className="print:hidden">
           <CopyButton text={text} label={`Copy ${title.toLowerCase()}`} />

@@ -56,7 +56,7 @@ export function PracticePage() {
   return (
     <section>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Practice problems</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Practice problems</h1>
         {isOrganizer && (
           <ButtonLink to={`${practiceProblemsPath}/new/internal`}>
             <Plus aria-hidden="true" />
@@ -90,7 +90,7 @@ export function PracticePage() {
         </div>
       )}
       {state.status === "ready" && problems.length === 0 && (
-        <p className="mt-6 max-w-3xl rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">
+        <p className="mt-6 max-w-3xl rounded-md empty-state px-4 py-8 text-center text-muted">
           {isOrganizer ? "Add a practice problem, or publish a contest's final standings to add its problems here." : "No practice problems yet. Check back soon."}
         </p>
       )}
@@ -133,7 +133,7 @@ export function PracticePage() {
                 <select
                   value={difficulty}
                   onChange={(event) => setDifficulty(event.target.value as ProblemDifficulty | "")}
-                  className="block h-10 w-full control py-1.75 pr-8 pl-3 text-sm sm:w-40"
+                  className="block h-10 w-full control py-1.75 pr-8 pl-3 text-sm sm:w-48"
                 >
                   <option value="">All difficulties</option>
                   {difficulties.map((level) => (
@@ -178,10 +178,10 @@ export function PracticePage() {
           </div>
 
           {shown.length === 0 ? (
-            <p className="mt-4 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">No problems match these filters.</p>
+            <p className="mt-4 rounded-md empty-state px-4 py-8 text-center text-muted">No problems match these filters.</p>
           ) : (
             <div className="mt-4 overflow-x-auto card">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-left">
                 <caption className="sr-only">Practice problems</caption>
                 <thead className="table-head border-b border-rule">
                   <tr>

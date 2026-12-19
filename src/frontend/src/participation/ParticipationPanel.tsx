@@ -72,7 +72,7 @@ export function ParticipationPanel({ contest, withProblems = true }: { contest: 
 function PanelShell({ children }: { children: ReactNode }) {
   return (
     <section aria-labelledby="participation-heading" className="mt-8 max-w-3xl">
-      <h2 id="participation-heading" className="text-base font-semibold">
+      <h2 id="participation-heading" className="text-base font-bold">
         Your participation
       </h2>
       <div className="mt-3">{children}</div>

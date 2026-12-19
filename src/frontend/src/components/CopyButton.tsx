@@ -29,7 +29,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       type="button"
       aria-label={label}
       onClick={copy}
-      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-code-ink/75 hover:bg-white/10 hover:text-code-ink"
+      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-code-ink/75 hover:bg-code-strong/10 hover:text-code-ink"
     >
       {copied ? <Check aria-hidden="true" className="size-3.5 text-green-400" /> : <Copy aria-hidden="true" className="size-3.5" />}
       <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>

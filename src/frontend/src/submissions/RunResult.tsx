@@ -36,7 +36,7 @@ export function RunResult({ result, allTests = false, testLabel = (number) => `T
   if (result.compilationError) {
     return (
       <div className="space-y-3 rounded-md border border-rule px-3 py-3">
-        <h3 className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+        <h3 className="flex flex-wrap items-center gap-3 text-sm font-bold">
           Test run
           <Pill tone="accent">Compilation error</Pill>
         </h3>
@@ -49,7 +49,7 @@ export function RunResult({ result, allTests = false, testLabel = (number) => `T
   const all = passed === result.tests.length;
   return (
     <div className="rounded-md border border-rule">
-      <h3 className="flex flex-wrap items-center gap-3 border-b border-rule px-3 py-2.5 text-sm font-semibold">
+      <h3 className="flex flex-wrap items-center gap-3 border-b border-rule px-3 py-2.5 text-sm font-bold">
         Test run
         <Pill tone={all ? "success" : "danger"}>
           {passed} of {result.tests.length} {allTests ? (result.tests.length === 1 ? "test" : "tests") : result.tests.length === 1 ? "sample" : "samples"} passed
@@ -101,7 +101,7 @@ export function CustomRunResultView({ result }: { result: CustomRunResult }) {
   if (result.compilationError || result.outcome === null) {
     return (
       <div className="space-y-3 rounded-md border border-rule px-3 py-3">
-        <h3 className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+        <h3 className="flex flex-wrap items-center gap-3 text-sm font-bold">
           Custom input run
           <Pill tone="accent">Compilation error</Pill>
         </h3>
@@ -114,7 +114,7 @@ export function CustomRunResultView({ result }: { result: CustomRunResult }) {
   const usage = formatUsage(result.timeMs, result.memoryKb);
   return (
     <div className="rounded-md border border-rule">
-      <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule px-3 py-2.5 text-sm font-semibold">
+      <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule px-3 py-2.5 text-sm font-bold">
         Custom input run
         <Pill tone={tone}>{label}</Pill>
         {usage && <span className="font-normal text-muted tabular-nums">{usage}</span>}

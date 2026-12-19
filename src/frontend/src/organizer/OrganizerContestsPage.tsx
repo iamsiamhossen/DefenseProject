@@ -14,7 +14,7 @@ export function OrganizerContestsPage() {
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Manage contests</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Manage contests</h1>
         <ButtonLink to="/organizer/contests/new">Create contest</ButtonLink>
       </div>
       {saved && (

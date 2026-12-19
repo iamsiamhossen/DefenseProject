@@ -28,7 +28,7 @@ export function ContestListPage() {
 
   return (
     <section>
-      <h1 className="text-2xl font-semibold tracking-tight">Contests</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Contests</h1>
       {state.status === "ready" && state.data.length > 0 && (
         <p className="mt-1 text-sm text-muted tabular-nums">{countSummary(state.data)}</p>
       )}
@@ -141,7 +141,7 @@ function ContestBrowser({ contests }: { contests: ContestListItem[] }) {
             showScoreboard
           />
         ) : (
-          <p className="rounded-lg border border-dashed border-rule-strong px-4 py-10 text-center text-muted">{needle ? `No ${active.label.toLowerCase()} contests match “${query.trim()}”.` : active.empty}</p>
+          <p className="rounded-lg empty-state px-4 py-10 text-center text-muted">{needle ? `No ${active.label.toLowerCase()} contests match “${query.trim()}”.` : active.empty}</p>
         )}
       </div>
     </>

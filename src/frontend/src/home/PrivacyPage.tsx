@@ -12,7 +12,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 export function PrivacyPage() {
   return (
     <article className="max-w-prose">
-      <h1 className="text-2xl font-semibold tracking-tight">Privacy</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Privacy</h1>
       <p className="mt-2 text-muted">How CP CHAPTER, KYAU uses the information you give it.</p>
 
       <Part title="What we store">

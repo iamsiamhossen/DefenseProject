@@ -21,7 +21,13 @@ monaco.editor.defineTheme("kyau-light", {
   base: "vs",
   inherit: true,
   rules: [],
-  colors: { "editor.background": "#ffffff", "editor.lineHighlightBackground": "#f8fafc", "editorLineNumber.activeForeground": "#0b1220" },
+  colors: {
+    "editor.background": "#ffffff",
+    "editor.lineHighlightBackground": "#f3f5f7",
+    "editor.lineHighlightBorder": "#e8ecf0",
+    "editorLineNumber.foreground": "#6b7482",
+    "editorLineNumber.activeForeground": "#0b1220",
+  },
 });
 monaco.editor.defineTheme("kyau-dark", {
   base: "vs-dark",

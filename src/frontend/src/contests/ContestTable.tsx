@@ -25,7 +25,7 @@ const headCell = "px-4 py-2.5 font-medium";
 export function ContestTable({ caption, contests, linkTo, showPhase = false, showScoreboard = false }: ContestTableProps) {
   return (
     <div className="relative overflow-x-auto card">
-      <table className="w-full min-w-[52rem] text-left text-sm tabular-nums">
+      <table className="w-full min-w-[52rem] text-left tabular-nums">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="table-head border-b border-rule">

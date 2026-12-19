@@ -8,7 +8,7 @@ function tries(count: number): string {
 }
 
 const tierTop = "flex h-5 items-center justify-center text-xs font-bold leading-none text-white";
-const tierBottom = "flex h-5 items-center justify-center bg-code px-1.5 text-xs font-medium whitespace-nowrap text-code-ink tabular-nums";
+const tierBottom = "flex h-5 items-center justify-center bg-code px-1.5 text-2xs font-medium whitespace-nowrap text-code-ink tabular-nums";
 const block = "mx-auto flex w-16 flex-col overflow-hidden rounded-md shadow-sm";
 
 function ResultCell({ result, firstSolve }: { result: ProblemResult | undefined; firstSolve: boolean }) {
@@ -99,7 +99,7 @@ export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { 
   return (
     <>
       <div className="mt-5 relative overflow-x-auto card">
-        <table className="w-full border-separate border-spacing-0 text-left text-sm tabular-nums">
+        <table className="w-full border-separate border-spacing-0 text-left tabular-nums">
           <caption className="sr-only">{caption}</caption>
           <thead className="text-xs font-semibold text-code-ink">
             <tr>
@@ -117,7 +117,7 @@ export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { 
                 return (
                   <th key={problem.id} scope="col" className="min-w-[4.5rem] bg-code px-1 py-2 text-center normal-case" title={problem.title}>
                     <span className="flex flex-col items-center gap-0.5">
-                      <span className="text-sm font-bold text-white">{problem.label}</span>
+                      <span className="text-sm font-bold text-code-strong">{problem.label}</span>
                       <span aria-hidden="true" title="teams solved / teams tried" className="text-xs font-medium text-code-ink/70">
                         {problemStat.solved} / {problemStat.teamsTried}
                       </span>
@@ -176,8 +176,8 @@ export function ScoreboardTable({ scoreboard, mode, caption = "Scoreboard" }: { 
 function Legend() {
   const swatch = (top: string, mark: string, bottom: string) => (
     <span aria-hidden="true" className="flex w-12 flex-col overflow-hidden rounded shadow-sm">
-      <span className={`flex h-4 items-center justify-center text-[11px] font-bold text-white ${top}`}>{mark}</span>
-      <span className="flex h-4 items-center justify-center bg-code text-[11px] text-code-ink">{bottom}</span>
+      <span className={`flex h-4 items-center justify-center text-2xs font-bold text-white ${top}`}>{mark}</span>
+      <span className="flex h-4 items-center justify-center bg-code text-2xs text-code-ink">{bottom}</span>
     </span>
   );
 

@@ -37,7 +37,7 @@ export function ContestDetailsPage() {
             All contests
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{contest.title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{contest.title}</h1>
             <PhasePill phase={contest.phase} />
           </div>
           <p className="mt-1 text-sm text-muted">
@@ -55,7 +55,7 @@ export function ContestDetailsPage() {
       <div className="mt-10 grid max-w-3xl gap-10 lg:max-w-none lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <ContestRules contest={contest} />
         <section aria-labelledby="contest-details-heading">
-          <h2 id="contest-details-heading" className="text-base font-semibold">
+          <h2 id="contest-details-heading" className="text-base font-bold">
             About this contest
           </h2>
           <ContestDetailsView contest={contest} showRegistrationStatus={contest.phase !== "Published"} />

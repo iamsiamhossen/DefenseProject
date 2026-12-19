@@ -68,7 +68,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-code-ink/80 hover:bg-white/10 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-code-ink/80 hover:bg-code-strong/10 hover:text-code-strong"
         >
           {copied ? <Check aria-hidden="true" className="size-3.5" /> : <Copy aria-hidden="true" className="size-3.5" />}
           {copied ? "Copied" : "Copy code"}

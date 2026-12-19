@@ -151,13 +151,13 @@ export function ParticipantsSection({ contest }: { contest: ContestDetails }) {
         {state.status === "loading" && <LoadingState label="Loading participants" />}
         {state.status === "error" && <LoadFailure error={state.error} onRetry={reload} />}
         {state.status === "ready" && shown.length === 0 && (
-          <p className="rounded-lg border border-dashed border-rule-strong px-4 py-8 text-center text-sm text-muted">
+          <p className="rounded-lg empty-state px-4 py-8 text-center text-sm text-muted">
             {query.trim() ? `No ${noun}s match “${query.trim()}”.` : filter === "All" ? `No ${noun}s have registered yet.` : `No ${statusLabels[filter as RegistrationStatus].toLowerCase()} ${noun}s.`}
           </p>
         )}
         {state.status === "ready" && shown.length > 0 && (
           <div className="relative overflow-x-auto card">
-            <table className="w-full min-w-[52rem] text-left text-sm tabular-nums">
+            <table className="w-full min-w-[52rem] text-left tabular-nums">
               <caption className="sr-only">{contest.mode === "Team" ? "Registered teams" : "Registered students"}</caption>
               <thead>
                 <tr className="table-head border-b border-rule">

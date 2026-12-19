@@ -20,7 +20,7 @@ export function ContestHistoryPage() {
 
   return (
     <section>
-      <h1 className="text-2xl font-semibold tracking-tight">My contests</h1>
+      <h1 className="text-2xl font-bold tracking-tight">My contests</h1>
       <p className="mt-2 max-w-2xl text-muted">Every contest you registered for, on your own or with a team, and your final result once it's published.</p>
       {state.status === "loading" && <LoadingState label="Loading your contests" />}
       {state.status === "error" && (

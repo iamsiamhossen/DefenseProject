@@ -31,7 +31,7 @@ export function StudentProfileView({ profile, context, notice }: { profile: Stud
     <>
       {context}
       <div className="mt-1 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{profile.fullName}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{profile.fullName}</h1>
         <ApprovalPill status={profile.approvalStatus} />
         {profile.disabledAt && <DisabledPill />}
       </div>
@@ -66,11 +66,11 @@ export function StudentProfileView({ profile, context, notice }: { profile: Stud
       </section>
 
       <section aria-labelledby="recent-heading" className="mt-8">
-        <h2 id="recent-heading" className="text-base font-semibold">
+        <h2 id="recent-heading" className="text-base font-bold">
           Recent contests
         </h2>
         {profile.recentContests.length === 0 ? (
-          <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-muted">
+          <p className="mt-3 rounded-lg empty-state px-4 py-6 text-center text-sm text-muted">
             No contests yet. Contests appear here once they start.
           </p>
         ) : (
@@ -96,7 +96,7 @@ const headCell = "px-4 py-2.5 font-medium";
 function RecentContests({ items }: { items: ContestHistoryItem[] }) {
   return (
     <div className="relative mt-3 overflow-x-auto card">
-      <table className="w-full text-left text-sm tabular-nums">
+      <table className="w-full text-left tabular-nums">
         <caption className="sr-only">Recent contests with rank and participation type</caption>
         <thead>
           <tr className="table-head border-b border-rule">

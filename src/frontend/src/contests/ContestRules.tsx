@@ -23,7 +23,7 @@ export function ContestRules({ contest }: { contest: Pick<ContestDetails, "mode"
 
   return (
     <section aria-labelledby="contest-rules-heading">
-      <h2 id="contest-rules-heading" className="text-base font-semibold">
+      <h2 id="contest-rules-heading" className="text-base font-bold">
         Rules
       </h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm marker:text-muted">
@@ -35,7 +35,7 @@ export function ContestRules({ contest }: { contest: Pick<ContestDetails, "mode"
       </ol>
       {extra && (
         <div className="mt-5 border-l-2 border-action pl-4">
-          <h3 className="text-sm font-semibold">For this contest</h3>
+          <h3 className="text-sm font-bold">For this contest</h3>
           <p className="mt-1 max-w-prose whitespace-pre-line text-sm">{extra}</p>
         </div>
       )}

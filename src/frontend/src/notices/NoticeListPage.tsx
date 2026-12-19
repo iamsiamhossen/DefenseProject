@@ -19,7 +19,7 @@ export function NoticeListPage() {
     <section>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Notices</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Notices</h1>
           <p className="mt-1 text-sm text-muted">Official announcements from the club organizers.</p>
         </div>
         {isOrganizer && <ButtonLink to="/organizer/notices/new">New notice</ButtonLink>}
@@ -36,14 +36,14 @@ export function NoticeListPage() {
         </div>
       )}
       {state.status === "ready" && state.data.length === 0 && (
-        <p className="mt-6 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">No notices yet.</p>
+        <p className="mt-6 rounded-md empty-state px-4 py-8 text-center text-muted">No notices yet.</p>
       )}
       {state.status === "ready" && state.data.length > 0 && (
         <ol aria-label="Notices" className="mt-6 divide-y divide-rule card">
           {state.data.map((notice) => (
             <li key={notice.id} className={`px-5 py-4 hover:bg-surface-2 ${notice.isPinned ? "bg-action-soft/50" : ""}`}>
               {notice.isPinned && <PinnedLabel />}
-              <h2 className="text-base font-semibold">
+              <h2 className="text-base font-bold">
                 <Link to={`/notices/${notice.id}`} className="hover:text-action">
                   {notice.title}
                 </Link>

@@ -103,7 +103,7 @@ export function OrganizerDashboard() {
 function ContestsPanel({ state, reload }: { state: ApiData<ContestListItem[]>; reload: () => void }) {
   return (
     <section aria-labelledby="dashboard-contests-heading" className="card px-4 py-3">
-      <h2 id="dashboard-contests-heading" className="text-sm font-semibold">
+      <h2 id="dashboard-contests-heading" className="text-sm font-bold">
         Contests
       </h2>
       {state.status === "loading" && <LoadingState label="Loading contests" />}
@@ -135,7 +135,7 @@ function ContestGroups({ contests }: { contests: ContestListItem[] }) {
     <div className="mt-2 divide-y divide-rule">
       {shown.map(({ group, items }) => (
         <section key={group.phase} aria-labelledby={`dashboard-${group.phase}`} className="py-3 first:pt-1 last:pb-1">
-          <h3 id={`dashboard-${group.phase}`} className="text-xs font-semibold text-muted">
+          <h3 id={`dashboard-${group.phase}`} className="text-xs font-bold text-muted">
             {group.title} <span className="tabular-nums">({items.length})</span>
           </h3>
           <ul className="mt-1.5 space-y-1">

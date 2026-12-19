@@ -38,7 +38,7 @@ export function SignInPage() {
 
   return (
     <section className="card mx-auto max-w-md px-6 py-7 sm:mt-6 sm:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
       <div className="mt-6 space-y-4">
         {registeredStudentId && (
           <Alert tone="success">Your account is created. Sign in with your student ID; an organizer approves new accounts before you can take part in contests.</Alert>

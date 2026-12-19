@@ -53,8 +53,8 @@ function NextContest({ contests }: { contests: ContestListItem[] | null }) {
   const contest = featuredContest(contests, now);
   if (!contest) {
     return (
-      <div className="min-w-0 rounded-xl border border-dashed border-rule-strong px-5 py-6">
-        <h2 className="font-semibold">No contest is scheduled right now</h2>
+      <div className="min-w-0 rounded-xl empty-state px-5 py-6">
+        <h2 className="font-bold">No contest is scheduled right now</h2>
         <p className="mt-1 text-sm text-muted">
           New contests are announced in{" "}
           <Link to="/notices" className="font-medium text-action hover:text-action-strong">
@@ -117,7 +117,7 @@ function ClubBoard({ board }: { board: Leaderboard | null }) {
     <section aria-labelledby="club-board-heading" className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-code-rule bg-code text-code-ink">
       <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
         <div>
-          <h2 id="club-board-heading" className="display text-lg text-white">
+          <h2 id="club-board-heading" className="display text-lg text-code-strong">
             Club standings
           </h2>
           {board !== null && board.rows.length > 0 && (
@@ -155,22 +155,22 @@ function ClubBoard({ board }: { board: Leaderboard | null }) {
               {rows.map((row) => {
                 return (
                   <tr key={`${row.rank}-${row.name}`} className="border-t border-code-rule">
-                    <td className="py-3 pr-4 pl-5 text-right whitespace-nowrap text-white">
+                    <td className="py-3 pr-4 pl-5 text-right whitespace-nowrap text-code-strong">
                       <RankBadge rank={row.rank} medal />
                     </td>
                     <th scope="row" className="max-w-0 py-3 pr-3 font-normal">
-                      <span className="block truncate font-semibold text-white">{row.name}</span>
+                      <span className="block truncate font-semibold text-code-strong">{row.name}</span>
                       <span className="block text-xs text-code-ink/70">
                         {row.contests} {row.contests === 1 ? "contest" : "contests"}
                       </span>
                     </th>
                     <td className="py-3 pr-6">
-                      <span className="display block text-2xl leading-none text-white">{row.solvedCount}</span>
-                      <span aria-hidden="true" className="mt-1.5 block h-1 w-16 overflow-hidden rounded-full bg-white/10">
+                      <span className="display block text-2xl leading-none text-code-strong">{row.solvedCount}</span>
+                      <span aria-hidden="true" className="mt-1.5 block h-1 w-16 overflow-hidden rounded-full bg-code-strong/10">
                         <span className="block h-full rounded-full bg-code-action" style={{ width: `${(row.solvedCount / best) * 100}%` }} />
                       </span>
                     </td>
-                    <td className="py-3 pr-5 text-right text-sm text-code-ink/70 tabular-nums">{row.totalPenalty}</td>
+                    <td className="py-3 pr-5 text-right text-code-ink/70">{row.totalPenalty}</td>
                   </tr>
                 );
               })}

@@ -39,7 +39,7 @@ export function FullscreenGate({ contestId }: { contestId: string }) {
         <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-action-soft text-action">
           <Maximize aria-hidden="true" className="size-6" />
         </span>
-        <h2 id="fullscreen-heading" className="mt-4 text-lg font-semibold">
+        <h2 id="fullscreen-heading" className="mt-4 text-lg font-bold">
           This contest runs in full screen
         </h2>
         <p className="mt-2 text-sm text-muted">

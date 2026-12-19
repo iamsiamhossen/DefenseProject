@@ -48,7 +48,7 @@ export function ScoreboardPage() {
         <Link to={`/contests/${details.id}`} className="text-sm text-muted hover:text-action">
           {details.title}
         </Link>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Standings</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight">Standings</h1>
         <PublicScoreboard contestId={details.id} mode={details.mode} />
       </section>
     );

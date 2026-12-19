@@ -121,7 +121,7 @@ export function HiddenTestUpload({ contestId, problemId, onUploaded }: { contest
   return (
     <section aria-label="Upload hidden test files" className="w-full card px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-semibold">Upload hidden test files</h3>
+        <h3 className="font-bold">Upload hidden test files</h3>
         <div role="group" aria-label="How to pair files" className="inline-flex gap-1 rounded-lg border border-rule bg-surface-2 p-1 text-sm">
           {(
             [
@@ -182,7 +182,7 @@ export function HiddenTestUpload({ contestId, problemId, onUploaded }: { contest
           <p className="font-medium">{selection.pairs.length === 1 ? "1 test case ready" : `${selection.pairs.length} test cases ready`}</p>
           {selection.pairs.length > 0 && (
             <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-rule">
-              <table className="w-full text-left text-sm tabular-nums">
+              <table className="w-full text-left tabular-nums">
                 <caption className="sr-only">Test case files</caption>
                 <thead className="table-head sticky top-0 border-b border-rule">
                   <tr>

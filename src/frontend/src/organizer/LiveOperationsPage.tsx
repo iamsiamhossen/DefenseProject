@@ -60,7 +60,7 @@ export function LiveOperationsPage() {
         {title}
       </Link>
       <div className="mt-1 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Live operations</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Live operations</h1>
         <PhasePill phase={data.phase} />
         <a
           href={`/contests/${contestId}/scoreboard/screen`}
@@ -240,7 +240,7 @@ function ProblemTable({ data }: { data: LiveOperations }) {
 
   return (
     <div className="relative overflow-x-auto">
-      <table className="w-full min-w-[40rem] text-left text-sm tabular-nums">
+      <table className="w-full min-w-[40rem] text-left tabular-nums">
         <caption className="sr-only">Problem statistics</caption>
         <thead>
           <tr className="table-head border-b border-rule">

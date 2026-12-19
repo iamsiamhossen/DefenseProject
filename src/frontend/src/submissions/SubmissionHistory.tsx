@@ -49,12 +49,12 @@ export function SubmissionHistory({ contestId, problemId, refreshKey = 0, team =
   }
 
   if (state.data.length === 0) {
-    return <p className="mt-3 rounded-lg border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-muted">{problemId ? "No submissions for this problem yet." : "No submissions yet."}</p>;
+    return <p className="mt-3 rounded-lg empty-state px-4 py-6 text-center text-sm text-muted">{problemId ? "No submissions for this problem yet." : "No submissions yet."}</p>;
   }
 
   return (
     <div className="mt-3 relative overflow-x-auto card">
-      <table className="w-full text-left text-sm tabular-nums sm:min-w-[30rem]">
+      <table className="w-full text-left tabular-nums sm:min-w-[30rem]">
         <caption className="sr-only">{problemId ? "Submissions for this problem" : "Submissions"}</caption>
         <thead className="table-head border-b border-rule">
           <tr>

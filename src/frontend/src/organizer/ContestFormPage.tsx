@@ -162,7 +162,7 @@ function ContestForm({ existing }: { existing?: ContestDetails }) {
       <Link to={cancelTo} className="text-sm text-muted hover:text-action">
         {existing ? existing.title : "Manage contests"}
       </Link>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{existing ? "Edit contest" : "Create contest"}</h1>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">{existing ? "Edit contest" : "Create contest"}</h1>
       <p className="mt-1 text-sm text-muted">
         {existing?.phase === "Published"
           ? "This contest is published. Times that have already passed can't be changed."
@@ -328,7 +328,7 @@ function FormSection({ id, title, description, children }: { id: string; title: 
   return (
     <section aria-labelledby={`${id}-heading`} className="grid gap-4 border-b border-rule py-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
       <div>
-        <h2 id={`${id}-heading`} className="text-base font-semibold">
+        <h2 id={`${id}-heading`} className="text-base font-bold">
           {title}
         </h2>
         <p className="mt-1 max-w-prose text-sm text-muted">{description}</p>

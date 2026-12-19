@@ -48,7 +48,7 @@ export function SubmissionPage() {
         Submissions for {contest.title}
       </Link>
       <div className="mt-1 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Submission</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Submission</h1>
         <span className="sr-only">Result</span>
         <SubmissionResult submission={submission} />
         {submission.isPractice && <span className="text-sm text-muted">Practice, not counted in the standings</span>}

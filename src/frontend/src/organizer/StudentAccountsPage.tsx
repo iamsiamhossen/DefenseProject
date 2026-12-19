@@ -59,7 +59,7 @@ export function StudentAccountsPage() {
 
   return (
     <section>
-      <h1 className="text-2xl font-semibold tracking-tight">Students</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Students</h1>
       <p className="mt-1 max-w-prose text-sm text-muted">
         Approve new accounts after checking the student ID, and open a student to see their profile or create a password reset link.
       </p>
@@ -216,7 +216,7 @@ function StudentTable({ list, filtered, onChanged }: { list: StudentList; filter
 
   if (list.students.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-rule-strong px-4 py-8 text-center text-sm text-muted">
+      <p className="rounded-lg empty-state px-4 py-8 text-center text-sm text-muted">
         {filtered ? "No students match these filters." : "No student accounts yet. Students appear here when they register."}
       </p>
     );
@@ -289,7 +289,7 @@ function StudentTable({ list, filtered, onChanged }: { list: StudentList; filter
         </div>
       )}
       <div className="relative overflow-x-auto card">
-        <table className="w-full min-w-[40rem] text-left text-sm">
+        <table className="w-full min-w-[40rem] text-left">
           <caption className="sr-only">Student accounts, pending approval first</caption>
           <thead>
             <tr className="table-head border-b border-rule">

@@ -31,7 +31,7 @@ export function OrganizerScoreboardPage() {
       <Link to={`/organizer/contests/${contestId}`} className="text-sm text-muted hover:text-action">
         {contest.state.data.contest.title}
       </Link>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Scoreboard</h1>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">Scoreboard</h1>
       <FullScoreboard contest={contest.state.data.contest} />
     </section>
   );

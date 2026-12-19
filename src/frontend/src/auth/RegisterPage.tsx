@@ -53,7 +53,7 @@ export function RegisterPage() {
 
   return (
     <section className="card mx-auto max-w-md px-6 py-7 sm:mt-6 sm:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Create a student account</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Create a student account</h1>
       <p className="mt-1 text-sm text-muted">
         You sign in with your student ID. An organizer checks and approves new accounts before you can take part in contests. Organizer accounts are set up by the club.
       </p>

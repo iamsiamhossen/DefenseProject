@@ -380,7 +380,7 @@ function ProblemFormLayout({ contest, existing, title, error, children }: FormPr
   return (
     <section>
       <Breadcrumb contest={contest} existing={existing} />
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">{title}</h1>
       {error && (
         <div className="mt-6">
           <Alert tone="error">{error}</Alert>

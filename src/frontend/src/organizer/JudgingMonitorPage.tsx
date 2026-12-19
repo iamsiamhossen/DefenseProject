@@ -32,7 +32,7 @@ export function JudgingMonitorPage() {
 
   return (
     <section>
-      <h1 className="text-2xl font-semibold tracking-tight">Judging</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Judging</h1>
       <p className="mt-1 text-sm text-muted tabular-nums" aria-live="off">
         The judge queue and the latest submissions across every contest and practice.
         {state.status === "ready" && ` Updated ${ago === 0 ? "just now" : `${ago} s ago`}; refreshes every 10 seconds while this tab is open.`}
@@ -127,12 +127,12 @@ function QueuePanel({ queue, serverNow }: { queue: JudgeQueue; serverNow: number
 
 function SubmissionTable({ rows }: { rows: MonitorSubmission[] }) {
   if (rows.length === 0) {
-    return <p className="mt-4 rounded-md border border-dashed border-rule-strong px-4 py-8 text-center text-muted">No submissions to show.</p>;
+    return <p className="mt-4 rounded-md empty-state px-4 py-8 text-center text-muted">No submissions to show.</p>;
   }
 
   return (
     <div className="mt-4 overflow-x-auto">
-      <table className="w-full min-w-[48rem] text-left text-sm tabular-nums">
+      <table className="w-full min-w-[48rem] text-left tabular-nums">
         <caption className="sr-only">Latest submissions</caption>
         <thead className="table-head border-b border-rule">
           <tr>
