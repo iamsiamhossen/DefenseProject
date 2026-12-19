@@ -1,9 +1,10 @@
-import { Maximize2, Minimize2, Minus, Plus, RotateCcw } from "lucide-react";
+import { CircleAlert, LoaderCircle, Maximize2, Minimize2, Minus, Plus, RotateCcw, WandSparkles } from "lucide-react";
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import { useEffect, useRef, useState } from "react";
 import { currentTheme } from "../layout/theme";
 import { rememberCopied, wasCopiedHere } from "../signals/internalClipboard";
+import { canFormat, formatCode } from "./codeFormatter";
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
@@ -87,9 +88,13 @@ export default function CodeEditor({ value, language, label, fileName, described
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const changed = useRef(onChange);
   const pasted = useRef(onExternalPaste);
+  const currentLanguage = useRef(language);
+  const formatDocument = useRef<() => Promise<void>>(async () => undefined);
   const [fontSize, setFontSize] = useState(storedFontSize);
   const [expanded, setExpanded] = useState(false);
   const [position, setPosition] = useState<monaco.IPosition>({ lineNumber: 1, column: 1 });
+  const [formatting, setFormatting] = useState(false);
+  const [formatProblem, setFormatProblem] = useState<string | null>(null);
 
   useEffect(() => {
     changed.current = onChange;
@@ -125,7 +130,53 @@ export default function CodeEditor({ value, language, label, fileName, described
       overviewRulerBorder: false,
       theme: editorTheme(),
     });
-    const subscription = instance.onDidChangeModelContent(() => changed.current(instance.getValue()));
+    const subscription = instance.onDidChangeModelContent(() => {
+      setFormatProblem(null);
+      changed.current(instance.getValue());
+    });
+    let disposed = false;
+    let busy = false;
+    formatDocument.current = async () => {
+      const model = instance.getModel();
+      const formatLanguage = currentLanguage.current;
+      if (!model || busy || !canFormat(formatLanguage)) {
+        return;
+      }
+
+      const source = model.getValue();
+      const version = model.getAlternativeVersionId();
+      busy = true;
+      setFormatting(true);
+      setFormatProblem(null);
+      const result = await formatCode(formatLanguage, source);
+      busy = false;
+      if (disposed) {
+        return;
+      }
+
+      setFormatting(false);
+      if (model.getAlternativeVersionId() !== version) {
+        setFormatProblem("The code changed while formatting. Try again.");
+      } else if (!result.ok) {
+        setFormatProblem(result.message);
+      } else if (result.code !== source) {
+        const cursor = instance.getPosition();
+        instance.pushUndoStop();
+        instance.executeEdits("format", [{ range: model.getFullModelRange(), text: result.code }]);
+        instance.pushUndoStop();
+        if (cursor) {
+          instance.setPosition(model.validatePosition(cursor));
+        }
+      }
+      instance.focus();
+    };
+    const formatAction = instance.addAction({
+      id: "kyau.formatCode",
+      label: "Format code",
+      keybindings: [monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF],
+      contextMenuGroupId: "1_modification",
+      run: () => formatDocument.current(),
+    });
     const pasteWatcher = instance.onDidPaste((event) => {
       const pastedText = instance.getModel()?.getValueInRange(event.range) ?? "";
       if (pasted.current && !wasCopiedHere(pastedText)) {
@@ -156,6 +207,8 @@ export default function CodeEditor({ value, language, label, fileName, described
     themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     editor.current = instance;
     return () => {
+      disposed = true;
+      formatAction.dispose();
       themeWatcher.disconnect();
       subscription.dispose();
       pasteWatcher.dispose();
@@ -169,6 +222,8 @@ export default function CodeEditor({ value, language, label, fileName, described
   }, []);
 
   useEffect(() => {
+    currentLanguage.current = language;
+    setFormatProblem(null);
     const model = editor.current?.getModel();
     if (model) {
       monaco.editor.setModelLanguage(model, language);
@@ -220,6 +275,19 @@ export default function CodeEditor({ value, language, label, fileName, described
         <span className="ml-auto mr-1 hidden font-mono text-xs text-muted tabular-nums sm:inline" aria-hidden="true">
           Ln {position.lineNumber}, Col {position.column}
         </span>
+        {canFormat(language) && (
+          <button
+            type="button"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted transition-colors hover:bg-surface-3 hover:text-ink disabled:cursor-wait disabled:opacity-60 [&_svg]:size-4"
+            title="Format code (Shift+Alt+F)"
+            aria-keyshortcuts="Shift+Alt+F"
+            disabled={formatting}
+            onClick={() => void formatDocument.current()}
+          >
+            {formatting ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : <WandSparkles aria-hidden="true" />}
+            {formatting ? "Formatting…" : "Format"}
+          </button>
+        )}
         <div role="group" aria-label="Font size" className="flex items-center">
           <button type="button" className={toolButton} aria-label="Smaller font" title="Smaller font" disabled={fontSize <= minFontSize} onClick={() => setFontSize((size) => size - 1)}>
             <Minus aria-hidden="true" />
@@ -246,6 +314,14 @@ export default function CodeEditor({ value, language, label, fileName, described
         >
           {expanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
         </button>
+      </div>
+      <div aria-live="polite">
+        {formatProblem && (
+          <p className="flex items-center gap-2 border-b border-rule bg-surface-2 px-3 py-1.5 text-xs text-danger [&_svg]:size-4 [&_svg]:shrink-0">
+            <CircleAlert aria-hidden="true" />
+            {formatProblem}
+          </p>
+        )}
       </div>
       <div ref={container} aria-describedby={describedBy} className={`overflow-hidden ${expanded ? "min-h-0 flex-1" : className}`} />
     </div>

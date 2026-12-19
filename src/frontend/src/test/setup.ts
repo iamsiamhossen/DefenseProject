@@ -5,8 +5,12 @@ import { resetAntiforgeryToken } from "../api/client";
 vi.mock("../submissions/CodeEditor", () => import("./codeEditorStub"));
 
 beforeEach(() => {
-  localStorage.clear();
   resetAntiforgeryToken();
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  localStorage.clear();
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   Element.prototype.scrollIntoView = vi.fn();
 });
