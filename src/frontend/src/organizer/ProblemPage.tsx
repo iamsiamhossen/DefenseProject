@@ -63,7 +63,7 @@ export function ProblemPage() {
 
       {problem.type === "Internal" && (
         <>
-          <PracticeDetailsSection contestId={contest.id} problem={problem} />
+          {contest.isPracticeLibrary && <PracticeDetailsSection contestId={contest.id} problem={problem} />}
           <TestCasesSection contestId={contest.id} problem={problem} editable={editable} onChanged={reload} />
           <SolutionTestSection contestId={contest.id} problem={problem} />
         </>
@@ -140,7 +140,7 @@ function DeleteProblem({ contestId, problemId, home, practice }: { contestId: st
       </h2>
       <p className="mt-2 text-muted">
         Deleting removes the problem and all of its test cases.
-        {practice && " A practice problem can't be deleted once students have submitted to it."}
+        {practice && " A Gym problem can't be deleted once students have submitted to it."}
       </p>
       {error && (
         <div className="mt-4">

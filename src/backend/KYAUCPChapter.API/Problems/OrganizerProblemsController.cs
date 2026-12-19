@@ -43,6 +43,26 @@ public sealed class OrganizerProblemsController(
         return problem is null ? NotFound() : await CreatedAsync(contestId, problem.Id, cancellationToken);
     }
 
+    [HttpPost("from-gym")]
+    public async Task<ActionResult<ProblemDetail>> CopyFromGym(Guid contestId, CopyGymProblemRequest request, CancellationToken cancellationToken)
+    {
+        var problem = await management.CopyFromLibraryAsync(contestId, request.GymProblemId!.Value, request.Label, cancellationToken);
+        return problem is null ? NotFound() : await CreatedAsync(contestId, problem.Id, cancellationToken);
+    }
+
+    [HttpPost("copy-to-gym")]
+    public async Task<ActionResult<IReadOnlyList<GymCopyResponse>>> CopyToGym(Guid contestId, CopyToGymRequest request, CancellationToken cancellationToken)
+    {
+        var copies = await management.CopyToGymAsync(contestId, request.ProblemIds, cancellationToken);
+        if (copies is null)
+        {
+            return NotFound();
+        }
+
+        logger.LogInformation("{Count} problems copied from contest {ContestId} to the Gym", copies.Count, contestId);
+        return copies.Select(p => new GymCopyResponse(p.Id, p.Label, p.Title)).ToList();
+    }
+
     [HttpPost("toph")]
     public async Task<ActionResult<ProblemDetail>> CreateToph(Guid contestId, TophProblemRequest request, CancellationToken cancellationToken)
     {

@@ -7,6 +7,7 @@ import { ProblemBalloon } from "../contests/ProblemBalloon";
 import { formatReceivedAt, formatUsage } from "./submissionFormat";
 import { SubmissionResult } from "./SubmissionResult";
 import { isAwaitingResult, submissionsApi } from "./submissionsApi";
+import { practiceTag } from "../practice/practiceApi";
 
 export const historyRefreshMs = 10_000;
 
@@ -76,7 +77,7 @@ export function SubmissionHistory({ contestId, problemId, refreshKey = 0, team =
               </td>
               <td className="px-4 py-2.5 whitespace-nowrap">
                 <SubmissionResult submission={submission} />
-                {submission.isPractice && <span className="ml-2 text-xs text-muted">Practice</span>}
+                {submission.isPractice && <span className="ml-2 text-xs text-muted">{practiceTag(contestId)}</span>}
               </td>
               {!problemId && (
                 <td className="px-4 py-2.5">

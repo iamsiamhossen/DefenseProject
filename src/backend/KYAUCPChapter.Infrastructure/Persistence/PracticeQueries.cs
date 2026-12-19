@@ -27,8 +27,8 @@ public sealed class PracticeQueries(AppDbContext db)
         var problems = await (
                 from problem in db.Set<Problem>().AsNoTracking()
                 join contest in db.Contests.AsNoTracking() on problem.ContestId equals contest.Id
-                where contest.Status == ContestStatus.Finalized && problem.Type == ProblemType.Internal
-                orderby contest.IsPracticeLibrary descending, contest.FinalizedAt descending, contest.Id, problem.Label
+                where contest.IsPracticeLibrary && problem.Type == ProblemType.Internal
+                orderby problem.Label.Length, problem.Label
                 select new { problem.Id, problem.ContestId, ContestTitle = contest.Title, problem.Label, problem.Title, problem.TimeLimitMs, problem.MemoryLimitKb, contest.FinalizedAt, problem.Difficulty, problem.Tags })
             .ToListAsync(cancellationToken);
 

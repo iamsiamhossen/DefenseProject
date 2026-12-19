@@ -23,6 +23,9 @@ export function ProblemsSection({ contestId, editable }: { contestId: string; ed
             <ButtonLink to={`/organizer/contests/${contestId}/problems/new/toph`} variant="secondary">
               Add Toph problem
             </ButtonLink>
+            <ButtonLink to={`/organizer/contests/${contestId}/problems/new/gym`} variant="secondary">
+              Add from Gym
+            </ButtonLink>
           </div>
         )}
       </div>

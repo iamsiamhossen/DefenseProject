@@ -56,7 +56,7 @@ public sealed class CodeRunTests(ApiFixture fixture) : WorkspaceTest(fixture)
         Assert.Equal(
             "Only registered participants can open this contest's problems.",
             await ForbiddenDetailAsync(await PostAsync(outsider.Client, Runs(running.ContestId, running.InternalId), body)));
-        Assert.Equal("You can run code while the contest is running, or for practice once the final standings are published.", await DetailAsync(await PostAsync(late.Client, Runs(ended.ContestId, ended.InternalId), body)));
+        Assert.Equal("You can run code while the contest is running, or after the final standings are published.", await DetailAsync(await PostAsync(late.Client, Runs(ended.ContestId, ended.InternalId), body)));
         Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(participant.Client, Runs(running.ContestId, running.TophId), body)).StatusCode);
     }
 

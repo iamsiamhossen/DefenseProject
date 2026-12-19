@@ -130,7 +130,7 @@ public sealed class CodeRunService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         if (!contest.AcceptsSubmissions(now) && !contest.IsOpenForPractice(now))
         {
-            throw new DomainException("You can run code while the contest is running, or for practice once the final standings are published.");
+            throw new DomainException("You can run code while the contest is running, or after the final standings are published.");
         }
 
         if (contest.AcceptsSubmissions(now))

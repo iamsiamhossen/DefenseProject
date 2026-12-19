@@ -20,6 +20,14 @@ export interface PracticeProblem {
 
 export const practiceLibraryId = "0199d000-0000-7000-8000-00000000d001";
 
+export function sourceTitle({ contestId, contestTitle }: { contestId: string; contestTitle: string }): string {
+  return contestId === practiceLibraryId ? "Gym" : contestTitle;
+}
+
+export function practiceTag(contestId: string): string {
+  return contestId === practiceLibraryId ? "Gym" : "After the contest";
+}
+
 export const practiceApi = {
   list: () => apiRequest<PracticeProblem[]>("GET", "/api/practice/problems"),
 };

@@ -8,6 +8,7 @@ import { SourceCodePanel } from "./SourceCodePanel";
 import { formatReceivedAt, formatUsage } from "./submissionFormat";
 import { SubmissionResult } from "./SubmissionResult";
 import { submissionsApi } from "./submissionsApi";
+import { practiceTag } from "../practice/practiceApi";
 
 export function SubmissionPage() {
   const { contestId = "", submissionId = "" } = useParams();
@@ -51,7 +52,7 @@ export function SubmissionPage() {
         <h1 className="text-2xl font-bold tracking-tight">Submission</h1>
         <span className="sr-only">Result</span>
         <SubmissionResult submission={submission} />
-        {submission.isPractice && <span className="text-sm text-muted">Practice, not counted in the standings</span>}
+        {submission.isPractice && <span className="text-sm text-muted">{practiceTag(contestId)}, not counted in the standings</span>}
       </div>
       <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 text-sm tabular-nums">
         {details.map((detail) => (

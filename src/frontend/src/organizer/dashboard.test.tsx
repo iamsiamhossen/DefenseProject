@@ -80,7 +80,7 @@ describe("organizer dashboard", () => {
     const actions = within(screen.getByRole("navigation", { name: "Quick actions" })).getAllByRole("link");
     expect(actions.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["New contest", "/organizer/contests/new"],
-      ["Practice problem", "/organizer/practice/problems/new/internal"],
+      ["Gym problem", "/organizer/gym/problems/new/internal"],
       ["Publish notice", "/organizer/notices/new"],
       ["Write blog post", "/organizer/blog/new"],
     ]);

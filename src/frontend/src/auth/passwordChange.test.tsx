@@ -15,10 +15,10 @@ describe("temporary password", () => {
       "GET /api/practice/problems": () => json(200, []),
     });
     const user = userEvent.setup();
-    renderApp("/practice");
+    renderApp("/gym");
 
     expect(await screen.findByRole("heading", { name: "Set a new password" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Practice problems" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Gym" })).toBeNull();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
 
     await user.type(screen.getByLabelText("Current password"), "Tmp7kQ2mXp");
@@ -26,7 +26,7 @@ describe("temporary password", () => {
     await user.type(screen.getByLabelText("Confirm new password"), "NewPass2026");
     await user.click(screen.getByRole("button", { name: "Change password" }));
 
-    expect(await screen.findByRole("heading", { name: "Practice problems" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Gym" })).toBeTruthy();
     expect(calls.find((call) => call.method === "POST" && call.path === "/api/auth/change-password")?.body).toEqual({
       currentPassword: "Tmp7kQ2mXp",
       newPassword: "NewPass2026",

@@ -19,6 +19,7 @@ import { isAwaitingResult, submissionsApi, type CodeRunResult, type CustomRunRes
 
 import { lastDraftLanguage, loadDraft, saveDraft } from "./codeDrafts";
 import { starterCode, sourceFileName, isStarterCode } from "./codeTemplates";
+import { practiceLibraryId } from "../practice/practiceApi";
 
 const CodeEditor = lazy(() => import("./CodeEditor"));
 
@@ -47,7 +48,7 @@ export function SubmitPanel(props: SubmitPanelProps) {
         <SubmitForm {...props} languages={state.data} />
       ) : (
         <>
-          <PanelHeading practice={props.practice ?? false} />
+          <PanelHeading gym={props.contestId === practiceLibraryId} />
           <div className="px-4 pb-4">
             {state.status === "loading" && <LoadingState label="Loading languages" />}
             {state.status === "error" && <LoadFailure error={state.error} onRetry={reload} />}
@@ -58,10 +59,10 @@ export function SubmitPanel(props: SubmitPanelProps) {
   );
 }
 
-function PanelHeading({ practice }: { practice: boolean }) {
+function PanelHeading({ gym }: { gym: boolean }) {
   return (
     <h2 id="submit-heading" className="px-4 pt-3 text-sm font-bold">
-      {practice ? "Practice" : "Submit a solution"}
+      {gym ? "Gym submission" : "Submit a solution"}
     </h2>
   );
 }
@@ -195,7 +196,7 @@ function SubmitForm({ contestId, problemId, practice = false, monitored = false,
     <form noValidate onSubmit={submit} aria-labelledby="submit-heading">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule px-4 py-2.5">
         <h2 id="submit-heading" className="text-sm font-bold">
-          {practice ? "Practice" : "Submit a solution"}
+          {contestId === practiceLibraryId ? "Gym submission" : "Submit a solution"}
         </h2>
         <div className="flex items-center gap-2">
           <label htmlFor={`${id}-language`} className="text-xs text-muted">
@@ -230,7 +231,9 @@ function SubmitForm({ contestId, problemId, practice = false, monitored = false,
       )}
       {practice && (
         <p className="border-b border-rule px-4 py-2 text-xs text-muted">
-          Practice submissions are judged like contest submissions but never change the final standings.
+          {contestId === practiceLibraryId
+            ? "Gym submissions are judged like contest submissions but never change any standings."
+            : "The contest is over, so new submissions are judged but never change the final standings."}
         </p>
       )}
 
@@ -363,7 +366,7 @@ function LatestSubmission({
   const usage = formatUsage(current.executionTimeMs, current.memoryKb);
   return (
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-ground px-3 py-2 text-sm">
-      <span className="font-medium">{practice ? "Practice submission" : "Your submission"}</span>
+      <span className="font-medium">{practice && contestId === practiceLibraryId ? "Gym submission" : "Your submission"}</span>
       <SubmissionResult submission={current} />
       {usage && <span className="text-muted tabular-nums">{usage}</span>}
       {awaiting && <span className="text-xs text-muted">Updates automatically</span>}

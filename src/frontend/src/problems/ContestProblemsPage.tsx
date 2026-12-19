@@ -86,7 +86,7 @@ function StudentProblems({ contest }: { contest: ContestDetails }) {
 
   const participating = state.data.kind !== "None" && state.data.status !== "Withdrawn";
   if (!participating && contest.phase !== "Finalized") {
-    return <Note text="You aren't registered for this contest, so its problems open for practice once the final standings are published." />;
+    return <Note text="You aren't registered for this contest, so its problems open once the final standings are published." />;
   }
 
   return (

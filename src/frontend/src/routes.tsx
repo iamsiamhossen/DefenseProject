@@ -31,6 +31,7 @@ import { StudentProfilePage } from "./organizer/StudentProfilePage";
 import { ProblemFormPage } from "./organizer/ProblemFormPage";
 import { ProblemPage } from "./organizer/ProblemPage";
 import { PracticePage } from "./practice/PracticePage";
+import { CopyGymProblemPage } from "./organizer/CopyGymProblemPage";
 import { ContestProblemPage } from "./problems/ContestProblemPage";
 import { ContestProblemsPage } from "./problems/ContestProblemsPage";
 import { BigScreenPage } from "./scoreboard/BigScreenPage";
@@ -52,7 +53,7 @@ export const routes: RouteObject[] = [
       { path: "blog/:postId", element: <BlogPostPage /> },
       { path: "organizer/blog/new", element: <RequireAuth role="Organizer"><BlogPostFormPage /></RequireAuth> },
       { path: "organizer/blog/:postId/edit", element: <RequireAuth role="Organizer"><BlogPostFormPage /></RequireAuth> },
-      { path: "practice", element: <PracticePage /> },
+      { path: "gym", element: <PracticePage /> },
       { path: "notices", element: <NoticeListPage /> },
       { path: "notices/:noticeId", element: <NoticePage /> },
       { path: "organizer/notices/new", element: <RequireAuth role="Organizer"><NoticeFormPage /></RequireAuth> },
@@ -79,13 +80,14 @@ export const routes: RouteObject[] = [
       { path: "organizer/contests/:contestId/live", element: <RequireAuth role="Organizer"><LiveOperationsPage /></RequireAuth> },
       { path: "organizer/contests/:contestId/clarifications", element: <RequireAuth role="Organizer"><OrganizerClarificationsPage /></RequireAuth> },
       { path: "organizer/contests/:contestId/submissions", element: <RequireAuth role="Organizer"><OrganizerSubmissionsPage /></RequireAuth> },
+      { path: "organizer/contests/:contestId/problems/new/gym", element: <RequireAuth role="Organizer"><CopyGymProblemPage /></RequireAuth> },
       { path: "organizer/contests/:contestId/problems/new/:type", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
       { path: "organizer/contests/:contestId/problems/:problemId", element: <RequireAuth role="Organizer"><ProblemPage /></RequireAuth> },
       { path: "organizer/contests/:contestId/problems/:problemId/edit", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
-      { path: "organizer/practice/problems/new/internal", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
-      { path: "organizer/practice/problems/new/toph", element: <Navigate to="/organizer/practice/problems/new/internal" replace /> },
-      { path: "organizer/practice/problems/:problemId", element: <RequireAuth role="Organizer"><ProblemPage /></RequireAuth> },
-      { path: "organizer/practice/problems/:problemId/edit", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
+      { path: "organizer/gym/problems/new/internal", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
+      { path: "organizer/gym/problems/new/toph", element: <Navigate to="/organizer/gym/problems/new/internal" replace /> },
+      { path: "organizer/gym/problems/:problemId", element: <RequireAuth role="Organizer"><ProblemPage /></RequireAuth> },
+      { path: "organizer/gym/problems/:problemId/edit", element: <RequireAuth role="Organizer"><ProblemFormPage /></RequireAuth> },
       { path: "*", element: <StatusPage title="Page not found" message="The page you're looking for doesn't exist or has moved." /> },
     ],
   },

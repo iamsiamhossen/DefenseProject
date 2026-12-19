@@ -10,6 +10,7 @@ import { LoadingState } from "../components/LoadingState";
 import { ContestDetailsView } from "../contests/ContestDetailsView";
 import { formatDateTime } from "../contests/contestFormat";
 import { organizerContestsApi, type OrganizerContest } from "../contests/contestsApi";
+import { CopyToGymSection } from "./CopyToGymSection";
 import { ProblemsSection } from "./ProblemsSection";
 import { ParticipantsSection } from "./ParticipantsSection";
 
@@ -52,6 +53,7 @@ export function OrganizerContestPage() {
         extraDetails={[{ term: "Problems", value: problemCount === 1 ? "1 problem" : `${problemCount} problems` }]}
       />
       <ProblemsSection contestId={contest.id} editable={editable} />
+      {contest.phase === "Finalized" && <CopyToGymSection contestId={contest.id} />}
       {contest.phase !== "Draft" && <ParticipantsSection contest={contest} />}
       {contest.phase !== "Draft" && (
         <section aria-labelledby="judging-heading" className="mt-10 max-w-2xl border-t border-rule pt-6">

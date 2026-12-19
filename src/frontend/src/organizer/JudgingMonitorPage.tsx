@@ -6,6 +6,7 @@ import { LoadingState } from "../components/LoadingState";
 import { Pill } from "../components/Pill";
 import { formatDateTime } from "../contests/contestFormat";
 import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { practiceTag, sourceTitle } from "../practice/practiceApi";
 import { SubmissionResult } from "../submissions/SubmissionResult";
 import { judgeIssues, judgingApi, judgingRefreshMs, type JudgeQueue, type MonitorSubmission } from "./judgingApi";
 import { Panel, Stat, useNow, useVisibleRefresh, waited } from "./opsPanels";
@@ -34,7 +35,7 @@ export function JudgingMonitorPage() {
     <section>
       <h1 className="text-2xl font-bold tracking-tight">Judging</h1>
       <p className="mt-1 text-sm text-muted tabular-nums" aria-live="off">
-        The judge queue and the latest submissions across every contest and practice.
+        The judge queue and the latest submissions across every contest and the Gym.
         {state.status === "ready" && ` Updated ${ago === 0 ? "just now" : `${ago} s ago`}; refreshes every 10 seconds while this tab is open.`}
       </p>
 
@@ -150,7 +151,7 @@ function SubmissionTable({ rows }: { rows: MonitorSubmission[] }) {
               <td className="py-2 pr-3 whitespace-nowrap">{formatDateTime(submission.receivedAt)}</td>
               <td className="px-3 py-2">
                 <Link to={`/organizer/contests/${contestId}/submissions`} className="hover:text-action">
-                  {contestTitle}
+                  {sourceTitle({ contestId, contestTitle })}
                 </Link>
               </td>
               <td className="px-3 py-2">
@@ -161,7 +162,7 @@ function SubmissionTable({ rows }: { rows: MonitorSubmission[] }) {
               </td>
               <td className="px-3 py-2">
                 {participant}
-                {submission.isPractice && <span className="ml-2 text-xs text-muted">Practice</span>}
+                {submission.isPractice && <span className="ml-2 text-xs text-muted">{practiceTag(contestId)}</span>}
               </td>
               <td className="px-3 py-2 whitespace-nowrap">{submission.languageName}</td>
               <td className="px-3 py-2">

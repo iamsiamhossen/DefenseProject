@@ -76,7 +76,7 @@ describe("judging monitor", () => {
     const rows = within(table).getAllByRole("row").slice(1);
     expect(within(rows[0]!).getByRole("link", { name: "Monthly 12" }).getAttribute("href")).toBe("/organizer/contests/c-1/submissions");
     expect(within(rows[0]!).getByText("Null Pointers")).toBeTruthy();
-    expect(within(rows[1]!).getByText("Practice")).toBeTruthy();
+    expect(within(rows[1]!).getByText("After the contest")).toBeTruthy();
     expect(within(rows[1]!).getByText("Judge0 timed out.")).toBeTruthy();
   });
 

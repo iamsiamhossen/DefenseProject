@@ -103,7 +103,7 @@ public sealed class Submission
 
         if (!contest.IsOpenForPractice(receivedAt))
         {
-            throw new DomainException("Practice opens once the contest's final standings are published.");
+            throw new DomainException("Submissions reopen once the contest's final standings are published.");
         }
 
         var code = ValidSourceCode(sourceCode);

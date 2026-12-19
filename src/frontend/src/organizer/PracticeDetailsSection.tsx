@@ -21,7 +21,7 @@ export function PracticeDetailsSection({ contestId, problem }: { contestId: stri
     setMessage(null);
     try {
       await problemsApi.classify(contestId, problem.id, difficulty, tags);
-      setMessage({ tone: "success", text: "Practice details saved." });
+      setMessage({ tone: "success", text: "Gym details saved." });
     } catch (caught) {
       setMessage({ tone: "error", text: caught instanceof ApiError ? caught.message : "Saving failed. Try again." });
     } finally {
@@ -32,10 +32,10 @@ export function PracticeDetailsSection({ contestId, problem }: { contestId: stri
   return (
     <section aria-labelledby="practice-details-heading" className="mt-10">
       <h2 id="practice-details-heading" className="text-xl font-bold">
-        Practice details
+        Gym details
       </h2>
       <p className="mt-2 max-w-prose text-muted">
-        Shown on the Practice page to help students choose problems. You can change these at any time, even after the contest.
+        Shown in the Gym to help students choose problems. You can change these at any time.
       </p>
       <form onSubmit={save} className="mt-4 max-w-3xl space-y-5 card px-4 py-4">
         <fieldset>
@@ -62,7 +62,7 @@ export function PracticeDetailsSection({ contestId, problem }: { contestId: stri
         </fieldset>
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
         <Button type="submit" busy={saving}>
-          {saving ? "Saving…" : "Save practice details"}
+          {saving ? "Saving…" : "Save Gym details"}
         </Button>
       </form>
     </section>

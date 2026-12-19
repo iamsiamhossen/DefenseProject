@@ -246,7 +246,7 @@ function InternalProblemForm({ contest, existing }: FormProps) {
                 {needsHiddenCase ? (
                   <p className="mt-1 text-sm text-muted">
                     {contest.isPracticeLibrary
-                      ? "Practice problems are judged on hidden test cases, so a new one must start with one."
+                      ? "Gym problems are judged on hidden test cases, so a new one must start with one."
                       : "This contest is published, so a new problem must start with a hidden test case."}
                   </p>
                 ) : (
@@ -420,10 +420,10 @@ function LabelAndTitle<T extends { label: string; title: string }>({
   );
 }
 
-function Breadcrumb({ contest, existing }: FormProps) {
+export function Breadcrumb({ contest, existing }: FormProps) {
   const crumbs = [
     ...(contest.isPracticeLibrary
-      ? [{ to: "/practice", label: "Practice problems" }]
+      ? [{ to: "/gym", label: "Gym" }]
       : [
           { to: "/organizer/contests", label: "Contests" },
           { to: `/organizer/contests/${contest.id}`, label: contest.title },

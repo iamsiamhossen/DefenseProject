@@ -69,7 +69,7 @@ describe("home page", () => {
     renderApp("/");
 
     expect(await screen.findByRole("heading", { name: "No contest is scheduled right now" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Go to practice/ }).getAttribute("href")).toBe("/practice");
+    expect(screen.getByRole("link", { name: /Go to the Gym/ }).getAttribute("href")).toBe("/gym");
     expect(screen.queryByRole("region", { name: "Also coming up" })).toBeNull();
   });
 
@@ -88,7 +88,7 @@ describe("home page", () => {
     installFakeServer({ "GET /api/auth/me": () => json(200, student) });
     renderApp("/");
 
-    expect((await screen.findByRole("link", { name: /Start practising/ })).getAttribute("href")).toBe("/practice");
+    expect((await screen.findByRole("link", { name: /Open the Gym/ })).getAttribute("href")).toBe("/gym");
     expect(screen.getByRole("link", { name: /See your contests/ }).getAttribute("href")).toBe("/my-contests");
   });
 
@@ -96,7 +96,7 @@ describe("home page", () => {
     const calls = installFakeServer({ "GET /api/auth/me": () => json(200, student) });
     renderApp("/");
 
-    await screen.findByRole("link", { name: /Start practising/ });
+    await screen.findByRole("link", { name: /Open the Gym/ });
     expect(screen.queryByRole("heading", { name: "Organizer dashboard" })).toBeNull();
     expect(calls.some((call) => call.path.startsWith("/api/organizer/"))).toBe(false);
   });

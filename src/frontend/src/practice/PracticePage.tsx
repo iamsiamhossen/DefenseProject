@@ -27,19 +27,16 @@ export function PracticePage() {
   const isStudent = roles.includes("Student");
   const isOrganizer = roles.includes("Organizer");
   const [query, setQuery] = useState("");
-  const [contestId, setContestId] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [difficulty, setDifficulty] = useState<ProblemDifficulty | "">("");
   const [tag, setTag] = useState<ProblemTag | "">("");
   const saved = (useLocation().state as { saved?: string } | null)?.saved;
 
   const problems = state.status === "ready" ? state.data : [];
-  const contests = [...new Map(problems.map((p) => [p.contestId, p.contestTitle])).entries()];
   const search = query.trim().toLowerCase();
   const shown = problems.filter(
     (p) =>
-      (!search || p.title.toLowerCase().includes(search) || p.contestTitle.toLowerCase().includes(search)) &&
-      (!contestId || p.contestId === contestId) &&
+      (!search || p.title.toLowerCase().includes(search)) &&
       (!difficulty || p.difficulty === difficulty) &&
       (!tag || p.tags.includes(tag)) &&
       (status === "all" || (status === "solved") === (p.solved ?? false)),
@@ -56,17 +53,17 @@ export function PracticePage() {
   return (
     <section>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">Practice problems</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Gym</h1>
         {isOrganizer && (
           <ButtonLink to={`${practiceProblemsPath}/new/internal`}>
             <Plus aria-hidden="true" />
-            Add practice problem
+            Add Gym problem
           </ButtonLink>
         )}
       </div>
       <p className="mt-1 max-w-2xl text-sm text-muted">
-        Problems added by the club's organizers, plus every problem from contests with published final standings. Practice submissions
-        are judged like contest submissions but never change any standings.
+        Problems chosen by the club's organizers, including problems copied from past contests. Gym submissions are judged like
+        contest submissions but never change any standings.
         {state.status === "ready" && isStudent && problems.length > 0 && <span className="tabular-nums"> You've solved {solvedCount} of {problems.length}.</span>}
       </p>
       {saved && (
@@ -83,7 +80,7 @@ export function PracticePage() {
         </p>
       )}
 
-      {state.status === "loading" && <LoadingState label="Loading practice problems" />}
+      {state.status === "loading" && <LoadingState label="Loading Gym problems" />}
       {state.status === "error" && (
         <div className="mt-6">
           <LoadFailure error={state.error} onRetry={reload} />
@@ -91,7 +88,7 @@ export function PracticePage() {
       )}
       {state.status === "ready" && problems.length === 0 && (
         <p className="mt-6 max-w-3xl rounded-md empty-state px-4 py-8 text-center text-muted">
-          {isOrganizer ? "Add a practice problem, or publish a contest's final standings to add its problems here." : "No practice problems yet. Check back soon."}
+          {isOrganizer ? "Add a Gym problem, or copy problems from a contest whose final standings are published." : "No Gym problems yet. Check back soon."}
         </p>
       )}
       {state.status === "ready" && problems.length > 0 && (
@@ -113,21 +110,6 @@ export function PracticePage() {
               </div>
             )}
             <div className="ml-auto grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
-              <label className="flex-1 sm:flex-none">
-                <span className="sr-only">Source</span>
-                <select
-                  value={contestId}
-                  onChange={(event) => setContestId(event.target.value)}
-                  className="block h-10 w-full control py-1.75 pr-8 pl-3 text-sm sm:w-56"
-                >
-                  <option value="">All sources</option>
-                  {contests.map(([id, title]) => (
-                    <option key={id} value={id}>
-                      {title}
-                    </option>
-                  ))}
-                </select>
-              </label>
               <label className="flex-1 sm:flex-none">
                 <span className="sr-only">Difficulty</span>
                 <select
@@ -167,8 +149,8 @@ export function PracticePage() {
                 </svg>
                 <input
                   type="search"
-                  aria-label="Search by problem or source"
-                  placeholder="Problem or source"
+                  aria-label="Search by problem title"
+                  placeholder="Problem title"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   className="block w-full control py-1.75 pr-3 pl-9 text-sm placeholder:text-muted"
@@ -182,7 +164,7 @@ export function PracticePage() {
           ) : (
             <div className="mt-4 overflow-x-auto card">
               <table className="w-full text-left">
-                <caption className="sr-only">Practice problems</caption>
+                <caption className="sr-only">Gym problems</caption>
                 <thead className="table-head border-b border-rule">
                   <tr>
                     <th scope="col" className="w-full px-4 py-2 font-medium">Problem</th>
@@ -199,7 +181,6 @@ export function PracticePage() {
                         <Link to={problemLink(problem)} className="font-semibold text-ink hover:text-action">
                           {problem.title}
                         </Link>
-                        <span className="block text-xs text-muted">{problem.contestTitle}</span>
                       </th>
                       <td className="px-4 py-2.5 whitespace-nowrap">
                         {problem.difficulty ? (

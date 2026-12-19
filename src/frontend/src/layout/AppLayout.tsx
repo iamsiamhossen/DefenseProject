@@ -16,7 +16,7 @@ const pageContainer = "w-full px-4 sm:px-6 lg:px-8 2xl:px-12";
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   useInternalCopyTracking();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { state } = useAuth();
   const mustChangePassword = state.status === "authenticated" && state.user.mustChangePassword;
   const practicePath = practiceRedirect(pathname);
@@ -68,7 +68,7 @@ export function AppLayout() {
       </header>
       <main id="main" tabIndex={-1} className={`${pageContainer} flex-1 py-8 outline-none`}>
         <SessionUnavailable />
-        {mustChangePassword ? <PasswordChangeRequired /> : practicePath ? <Navigate to={practicePath} replace /> : <Outlet />}
+        {mustChangePassword ? <PasswordChangeRequired /> : practicePath ? <Navigate to={{ pathname: practicePath, search }} replace /> : <Outlet />}
       </main>
       <SiteFooter />
       <BackToTop />
@@ -88,7 +88,7 @@ function SiteFooter() {
             <span className="sr-only">CP CHAPTER, KYAU</span>
           </p>
           <p className="mt-3 text-muted">
-            Contests, practice and a club leaderboard for KYAU programmers, run by the KYAU Programming Club.
+            Contests, a problem Gym and a club leaderboard for KYAU programmers, run by the KYAU Programming Club.
           </p>
         </div>
 

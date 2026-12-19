@@ -14,6 +14,37 @@ public sealed class ProblemManagementService(AppDbContext db, TimeProvider timeP
         ModifyAsync(contestId, null, (contest, now) =>
             contest.AddInternalProblem(input.Label, input.Title, input.Statement, input.TimeLimitMs, input.MemoryLimitKb, testCases, now, input.OutputChecking), cancellationToken);
 
+    public async Task<Problem?> CopyFromLibraryAsync(Guid contestId, Guid libraryProblemId, string label, CancellationToken cancellationToken)
+    {
+        var source = await db.Contests
+            .AsNoTracking()
+            .Where(c => c.Id == Contest.PracticeLibraryId)
+            .SelectMany(c => c.Problems)
+            .Include(p => p.TestCases)
+            .SingleOrDefaultAsync(p => p.Id == libraryProblemId, cancellationToken);
+        if (source is null)
+        {
+            return null;
+        }
+
+        return await ModifyAsync(contestId, null, (contest, now) => contest.CopyLibraryProblem(source, label, now), cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Problem>?> CopyToGymAsync(Guid contestId, IReadOnlyCollection<Guid> problemIds, CancellationToken cancellationToken)
+    {
+        var source = await db.Contests
+            .AsNoTracking()
+            .Include(c => c.Problems)
+            .ThenInclude(p => p.TestCases)
+            .SingleOrDefaultAsync(c => c.Id == contestId, cancellationToken);
+        if (source is null)
+        {
+            return null;
+        }
+
+        return await ModifyAsync(Contest.PracticeLibraryId, null, (library, now) => library.CopyFinalizedContestProblems(source, problemIds, now), cancellationToken);
+    }
+
     public Task<Problem?> AddTophAsync(Guid contestId, TophProblemInput input, CancellationToken cancellationToken) =>
         ModifyAsync(contestId, null, (contest, now) =>
             contest.AddTophProblem(input.Label, input.Title, input.ExternalProblemId, input.ExternalProblemUrl, now), cancellationToken);

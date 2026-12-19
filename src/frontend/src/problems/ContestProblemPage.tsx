@@ -53,8 +53,8 @@ export function ContestProblemPage() {
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Link to={contest.isPracticeLibrary ? "/practice" : `/contests/${contest.id}/problems`} className="text-sm text-muted hover:text-action print:text-ink">
-          {contest.isPracticeLibrary ? "Practice problems" : contest.title}
+        <Link to={contest.isPracticeLibrary ? "/gym" : `/contests/${contest.id}/problems`} className="text-sm text-muted hover:text-action print:text-ink">
+          {contest.isPracticeLibrary ? "Gym" : contest.title}
         </Link>
         {!contest.isPracticeLibrary && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm print:hidden">
@@ -168,7 +168,7 @@ function Workspace({
 
   return (
     <p className="rounded-lg empty-state px-4 py-8 text-center text-muted">
-      The contest has ended, so submissions are closed. Practice opens once the final standings are published.
+      The contest has ended, so submissions are closed. They reopen once the final standings are published.
     </p>
   );
 }

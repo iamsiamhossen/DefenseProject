@@ -51,6 +51,24 @@ public sealed class CreateInternalProblemRequest : InternalProblemRequest
     public List<TestCaseRequest> TestCases { get; init; } = [];
 }
 
+public sealed class CopyGymProblemRequest
+{
+    [Required(ErrorMessage = "Choose a Gym problem.")]
+    public Guid? GymProblemId { get; init; }
+
+    [Required(ErrorMessage = "Enter a label, for example A.")]
+    [MaxLength(FieldLengths.ProblemLabel, ErrorMessage = "Use at most 10 characters.")]
+    public string Label { get; init; } = string.Empty;
+}
+
+public sealed class CopyToGymRequest
+{
+    [MaxLength(100, ErrorMessage = "Choose at most 100 problems.")]
+    public Guid[] ProblemIds { get; init; } = [];
+}
+
+public sealed record GymCopyResponse(Guid Id, string Label, string Title);
+
 public sealed class TophProblemRequest
 {
     [Required(ErrorMessage = "Enter a label, for example A.")]

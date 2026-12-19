@@ -29,7 +29,7 @@ export function HomeHero({ contests, board }: { contests: ContestListItem[] | nu
           From Wrong Answer to Accepted
         </h1>
         <p className="mt-3 max-w-xl text-muted">
-          ICPC-style contests and practice for KYAU programmers, judged automatically with live standings.
+          ICPC-style contests and a problem Gym for KYAU programmers, judged automatically with live standings.
         </p>
         <HeroActions />
         <div className="mt-8">
@@ -60,11 +60,11 @@ function NextContest({ contests }: { contests: ContestListItem[] | null }) {
           <Link to="/notices" className="font-medium text-action hover:text-action-strong">
             Notices
           </Link>
-          . Until then, solve problems from past contests.
+          . Until then, solve problems in the Gym.
         </p>
-        <ButtonLink to="/practice" variant="secondary" className="mt-4">
+        <ButtonLink to="/gym" variant="secondary" className="mt-4">
           <Dumbbell aria-hidden="true" />
-          Go to practice
+          Go to the Gym
         </ButtonLink>
       </div>
     );
@@ -219,9 +219,9 @@ function HeroActions() {
         </ButtonLink>
       ) : (
         <>
-          <ButtonLink to="/practice" variant="secondary">
+          <ButtonLink to="/gym" variant="secondary">
             <Dumbbell aria-hidden="true" />
-            Start practising
+            Open the Gym
           </ButtonLink>
           <ButtonLink to="/my-contests" variant="secondary">
             <History aria-hidden="true" />

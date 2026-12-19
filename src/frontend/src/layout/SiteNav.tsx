@@ -35,22 +35,22 @@ interface NavGroup {
 }
 
 const contests: NavItem = { to: "/contests", label: "Contests", icon: Trophy, end: true };
-const practice: NavItem = { to: "/practice", label: "Practice", icon: Dumbbell, activeUnder: "/organizer/practice/" };
+const gym: NavItem = { to: "/gym", label: "Gym", icon: Dumbbell, activeUnder: "/organizer/gym/" };
 const leaderboard: NavItem = { to: "/leaderboard", label: "Leaderboard", icon: Medal };
 const notices: NavItem = { to: "/notices", label: "Notices", icon: Megaphone };
 const blog: NavItem = { to: "/blog", label: "Blog", icon: BookOpen };
 
-export const publicItems: NavItem[] = [contests, practice, notices, blog, leaderboard];
+export const publicItems: NavItem[] = [contests, gym, notices, blog, leaderboard];
 
 type Role = "visitor" | "student" | "organizer";
 
 const groupsByRole: Record<Role, NavGroup[]> = {
   visitor: [
-    { label: "Compete", items: [contests, practice, leaderboard] },
+    { label: "Compete", items: [contests, gym, leaderboard] },
     { label: "Club", items: [notices, blog] },
   ],
   student: [
-    { label: "Compete", items: [contests, { to: "/my-contests", label: "My contests", icon: History }, practice, leaderboard] },
+    { label: "Compete", items: [contests, { to: "/my-contests", label: "My contests", icon: History }, gym, leaderboard] },
     { label: "Club", items: [notices, blog] },
   ],
   organizer: [
@@ -63,7 +63,7 @@ const groupsByRole: Record<Role, NavGroup[]> = {
         { to: "/organizer/judging", label: "Judging", icon: Gauge },
       ],
     },
-    { label: "Club site", items: [practice, notices, blog, leaderboard] },
+    { label: "Club site", items: [gym, notices, blog, leaderboard] },
   ],
 };
 

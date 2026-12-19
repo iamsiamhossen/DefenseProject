@@ -402,22 +402,23 @@ describe("practice after the final standings", () => {
     const user = userEvent.setup();
     renderApp("/contests/c-1/problems/p-1");
 
-    expect(await screen.findByRole("heading", { level: 2, name: "Practice" })).toBeTruthy();
-    expect(await screen.findByText("Practice submissions are judged like contest submissions but never change the final standings.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "Submit a solution" })).toBeTruthy();
+    expect(await screen.findByText("The contest is over, so new submissions are judged but never change the final standings.")).toBeTruthy();
     expect(screen.queryByText(/are logged for the organizers/)).toBeNull();
     await user.type(await cleared(user, await screen.findByLabelText("Source code")), "print(1)");
     await user.click(screen.getByRole("button", { name: "Submit" }));
 
-    expect(await screen.findByText("Practice submission")).toBeTruthy();
+    expect(await screen.findByText("Your submission")).toBeTruthy();
     const table = await screen.findByRole("table", { name: "Submissions for this problem" });
-    expect(within(table).getByText("Practice")).toBeTruthy();
+    expect(within(table).getByText("After the contest")).toBeTruthy();
+    expect(within(screen.getByRole("main")).queryByText(/Gym/)).toBeNull();
   });
 
   it("explains that practice opens after the final standings", async () => {
     server({}, contest("Ended"));
     renderApp("/contests/c-1/problems/p-1");
 
-    expect(await screen.findByText("The contest has ended, so submissions are closed. Practice opens once the final standings are published.")).toBeTruthy();
+    expect(await screen.findByText("The contest has ended, so submissions are closed. They reopen once the final standings are published.")).toBeTruthy();
   });
 
   it("opens a finalized contest's problems to students who did not take part", async () => {
@@ -430,7 +431,7 @@ describe("practice after the final standings", () => {
     renderApp("/contests/c-1/problems");
 
     expect(await screen.findByRole("link", { name: /Sum of Two/ })).toBeTruthy();
-    expect(screen.getByText(/these problems are open for practice/)).toBeTruthy();
+    expect(screen.getByText(/so you can still solve these problems/)).toBeTruthy();
   });
 });
 

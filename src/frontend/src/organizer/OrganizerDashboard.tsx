@@ -74,7 +74,7 @@ export function OrganizerDashboard() {
           </ButtonLink>
           <ButtonLink to={`${practiceProblemsPath}/new/internal`} variant="secondary">
             <Plus aria-hidden="true" />
-            Practice problem
+            Gym problem
           </ButtonLink>
           <ButtonLink to="/organizer/notices/new" variant="secondary">
             <Megaphone aria-hidden="true" />

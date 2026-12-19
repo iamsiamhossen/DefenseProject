@@ -187,7 +187,7 @@ public sealed class Contest
         if (RequiresHiddenTestCase && testCases.All(t => t.IsSample))
         {
             throw new DomainException(IsPracticeLibrary
-                ? "A practice problem needs at least one hidden test case."
+                ? "A Gym problem needs at least one hidden test case."
                 : "An internal problem added to a published contest needs at least one hidden test case.");
         }
 
@@ -201,12 +201,67 @@ public sealed class Contest
         return problem;
     }
 
+    public Problem CopyLibraryProblem(Problem source, string label, DateTime now)
+    {
+        if (IsPracticeLibrary)
+        {
+            throw new DomainException("This problem is already in the Gym.");
+        }
+
+        if (source.ContestId != PracticeLibraryId || source.Type != ProblemType.Internal)
+        {
+            throw new DomainException("Only Gym problems can be copied into a contest.");
+        }
+
+        return AddCopy(source, label, now);
+    }
+
+    public IReadOnlyList<Problem> CopyFinalizedContestProblems(Contest source, IReadOnlyCollection<Guid> problemIds, DateTime now)
+    {
+        if (!IsPracticeLibrary)
+        {
+            throw new DomainException("Contest problems can only be copied into the Gym.");
+        }
+
+        if (source.IsPracticeLibrary || source.Status != ContestStatus.Finalized)
+        {
+            throw new DomainException("A contest's problems can be copied into the Gym once its final standings are published.");
+        }
+
+        if (problemIds.Count == 0)
+        {
+            throw new DomainException("Choose at least one problem to copy.");
+        }
+
+        var chosen = problemIds.Distinct().Select(source.GetProblem).OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase).ToList();
+        if (chosen.Any(p => p.Type != ProblemType.Internal))
+        {
+            throw new DomainException("Toph problems can't be copied into the Gym.");
+        }
+
+        return [.. chosen.Select(problem =>
+        {
+            var copy = AddCopy(problem, string.Empty, now);
+            copy.Classify(problem.Difficulty, problem.Tags);
+            return copy;
+        })];
+    }
+
+    private Problem AddCopy(Problem source, string label, DateTime now)
+    {
+        var testCases = source.TestCases
+            .OrderBy(t => t.Position)
+            .Select(t => new TestCaseContent(t.Input, t.ExpectedOutput, t.IsSample))
+            .ToList();
+        return AddInternalProblem(label, source.Title, source.Statement!, source.TimeLimitMs!.Value, source.MemoryLimitKb!.Value, testCases, now, source.OutputChecking);
+    }
+
     public Problem AddTophProblem(string label, string title, string externalProblemId, string externalProblemUrl, DateTime now)
     {
         EnsureProblemsEditable(now);
         if (IsPracticeLibrary)
         {
-            throw new DomainException("The practice library holds internal problems only.");
+            throw new DomainException("The Gym holds internal problems only.");
         }
 
         var problem = Problem.CreateToph(Id, UniqueLabel(label, null), title, externalProblemId, externalProblemUrl);

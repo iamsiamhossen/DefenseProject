@@ -55,14 +55,14 @@ describe("navigation by role", () => {
 
   it("shows visitors the competition pages first, then the club pages", async () => {
     expect(await groupsFor(unauthorized)).toEqual([
-      ["Compete", ["Contests /contests", "Practice /practice", "Leaderboard /leaderboard"]],
+      ["Compete", ["Contests /contests", "Gym /gym", "Leaderboard /leaderboard"]],
       ["Club", ["Notices /notices", "Blog /blog"]],
     ]);
   });
 
   it("puts a student's own contests next to the contest list", async () => {
     expect(await groupsFor(() => json(200, student))).toEqual([
-      ["Compete", ["Contests /contests", "My contests /my-contests", "Practice /practice", "Leaderboard /leaderboard"]],
+      ["Compete", ["Contests /contests", "My contests /my-contests", "Gym /gym", "Leaderboard /leaderboard"]],
       ["Club", ["Notices /notices", "Blog /blog"]],
     ]);
   });
@@ -70,7 +70,7 @@ describe("navigation by role", () => {
   it("leads organizers with their tools and keeps the club site pages second", async () => {
     expect(await groupsFor(() => json(200, organizer))).toEqual([
       ["Organize", ["Dashboard /", "Contests /organizer/contests", "Students /organizer/students", "Judging /organizer/judging"]],
-      ["Club site", ["Practice /practice", "Notices /notices", "Blog /blog", "Leaderboard /leaderboard"]],
+      ["Club site", ["Gym /gym", "Notices /notices", "Blog /blog", "Leaderboard /leaderboard"]],
     ]);
   });
 });

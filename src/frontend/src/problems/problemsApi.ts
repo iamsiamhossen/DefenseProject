@@ -15,6 +15,12 @@ export interface ProblemSummary {
   hiddenCount: number;
 }
 
+export interface GymCopy {
+  id: string;
+  label: string;
+  title: string;
+}
+
 export interface TestCasePreview {
   position: number;
   isSample: boolean;
@@ -86,6 +92,9 @@ export const problemsApi = {
   get: (contestId: string, problemId: string) => apiRequest<ProblemDetail>("GET", problem(contestId, problemId)),
   createInternal: (contestId: string, input: InternalProblemInput, testCases: TestCaseInput[]) =>
     apiRequest<ProblemDetail>("POST", `${problems(contestId)}/internal`, { ...input, testCases }),
+  copyFromGym: (contestId: string, gymProblemId: string, label: string) =>
+    apiRequest<ProblemDetail>("POST", `${problems(contestId)}/from-gym`, { gymProblemId, label }),
+  copyToGym: (contestId: string, problemIds: string[]) => apiRequest<GymCopy[]>("POST", `${problems(contestId)}/copy-to-gym`, { problemIds }),
   createToph: (contestId: string, input: TophProblemInput) => apiRequest<ProblemDetail>("POST", `${problems(contestId)}/toph`, input),
   updateInternal: (contestId: string, problemId: string, input: InternalProblemInput) =>
     apiRequest<ProblemDetail>("PUT", `${problem(contestId, problemId)}/internal`, input),

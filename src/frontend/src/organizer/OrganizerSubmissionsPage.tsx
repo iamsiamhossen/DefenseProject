@@ -136,7 +136,7 @@ function RejudgePanel({ contestId, finalized, onDone }: { contestId: string; fin
       </h2>
       <p className="mt-1 text-sm text-muted">
         {finalized
-          ? "The final standings are published, so only practice submissions can be rejudged."
+          ? "The final standings are published, so only submissions made after the contest can be rejudged."
           : "Runs judged submissions through the judge again, for example after a judging problem. Verdicts are cleared until the judge finishes, and the scoreboard updates with the new results."}
       </p>
       {error && (
@@ -370,7 +370,7 @@ function ReviewRow({ contestId, item, finalized, onChanged }: ReviewRowProps) {
         <td className="px-4 py-3">
           <span className="font-semibold">{item.participant}</span>
           {item.participant !== submission.submittedBy && <span className="block text-sm text-muted">by {submission.submittedBy}</span>}
-          {submission.isPractice && <span className="block text-sm text-muted">Practice</span>}
+          {submission.isPractice && <span className="block text-sm text-muted">After the contest</span>}
         </td>
         <td className="px-4 py-3 whitespace-nowrap">{submission.languageName}</td>
         <td className="px-4 py-3 whitespace-nowrap text-muted">{formatUsage(submission.executionTimeMs, submission.memoryKb)}</td>

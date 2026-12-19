@@ -6,8 +6,9 @@ import type { ProblemDetail, ProblemSummary } from "../problems/problemsApi";
 import { cleared, installFakeServer, json, organizer, renderApp } from "../test/fakeServer";
 import { practiceLibraryId } from "../practice/practiceApi";
 import { practiceRedirect } from "./problemOwner";
+import { nextFreeLabel } from "./CopyGymProblemPage";
 import { statementWarnings } from "./ProblemFormPage";
-import { judgedTestNumber } from "../problems/problemsApi";
+import { formatLimits, judgedTestNumber } from "../problems/problemsApi";
 
 const contest = (phase: ContestPhase): ContestDetails => ({
   id: "c-1",
@@ -235,7 +236,7 @@ describe("problem forms", () => {
     expect(links.map((link) => link.textContent)).toEqual(trail);
     expect(links[0]!.getAttribute("href")).toBe("/organizer/contests");
     expect(links[1]!.getAttribute("href")).toBe("/organizer/contests/c-1");
-    expect(within(breadcrumb).queryByText("Practice problems")).toBeNull();
+    expect(within(breadcrumb).queryByText("Gym")).toBeNull();
 
     expect(screen.getAllByText("Optional").map((tag) => tag.closest("label")?.textContent)).toEqual(["ConstraintsOptional", "NoteOptional", "Absolute float toleranceOptional", "Relative float toleranceOptional"]);
     expect(screen.getByLabelText(/^Legend/).closest("div")?.textContent).not.toContain("Optional");
@@ -316,22 +317,12 @@ describe("problem forms", () => {
 });
 
 describe("practice details", () => {
-  it("sets the difficulty and tags of any internal problem, even after the contest started", async () => {
-    const calls = server("Running", {
-      "PUT /api/organizer/contests/c-1/problems/p-1/classification": () => json(200, { ...internalProblem, difficulty: "Medium", tags: ["Greedy", "Sorting"] }),
-    });
-    const user = userEvent.setup();
+  it("is not offered for contest problems, which reach the Gym only as copies", async () => {
+    server("Running");
     renderApp("/organizer/contests/c-1/problems/p-1");
 
-    const section = await screen.findByRole("region", { name: "Practice details" });
-    expect(within(section).getByRole("radio", { name: "Not set" })).toHaveProperty("checked", true);
-    await user.click(within(section).getByRole("radio", { name: "Medium" }));
-    await user.click(within(section).getByRole("checkbox", { name: "Greedy" }));
-    await user.click(within(section).getByRole("checkbox", { name: "Sorting" }));
-    await user.click(within(section).getByRole("button", { name: "Save practice details" }));
-
-    expect(await within(section).findByText("Practice details saved.")).toBeTruthy();
-    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ difficulty: "Medium", tags: ["Greedy", "Sorting"] });
+    await screen.findByRole("heading", { level: 1, name: /Sum of Two/ });
+    expect(screen.queryByRole("region", { name: "Gym details" })).toBeNull();
   });
 
   it("is not offered for Toph references", async () => {
@@ -339,7 +330,7 @@ describe("practice details", () => {
     renderApp("/organizer/contests/c-1/problems/p-2");
 
     await screen.findByText("Toph reference");
-    expect(screen.queryByRole("region", { name: "Practice details" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Gym details" })).toBeNull();
   });
 });
 
@@ -680,22 +671,22 @@ describe("practice library problems", () => {
   }
 
   function practiceNavLink() {
-    return within(screen.getAllByRole("navigation", { name: "Main" })[0]!).getByRole("link", { name: "Practice" });
+    return within(screen.getAllByRole("navigation", { name: "Main" })[0]!).getByRole("link", { name: "Gym" });
   }
 
   it("adds a practice problem on a practice route, highlighting Practice and returning to practice on cancel", async () => {
     libraryServer();
-    const router = renderApp("/organizer/practice/problems/new/internal");
+    const router = renderApp("/organizer/gym/problems/new/internal");
 
-    expect(await screen.findByText("Practice problems are judged on hidden test cases, so a new one must start with one.")).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/organizer/practice/problems/new/internal");
+    expect(await screen.findByText("Gym problems are judged on hidden test cases, so a new one must start with one.")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/organizer/gym/problems/new/internal");
     expect(screen.queryByRole("checkbox", { name: /Add one now/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/practice");
+    expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/gym");
     const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(breadcrumb).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Practice problems", "/practice"]]);
+    expect(within(breadcrumb).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Gym", "/gym"]]);
     expect(practiceNavLink().getAttribute("aria-current")).toBe("page");
     const main = screen.getAllByRole("navigation", { name: "Main" })[0]!;
-    expect(within(main).getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page").map((link) => link.textContent)).toEqual(["Practice"]);
+    expect(within(main).getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page").map((link) => link.textContent)).toEqual(["Gym"]);
   });
 
   it("hides the label for practice problems and opens the saved problem on its practice route", async () => {
@@ -704,7 +695,7 @@ describe("practice library problems", () => {
       [`GET /api/organizer/contests/${L}/problems/p-9`]: () => json(200, { ...internalProblem, id: "p-9", contestId: L, label: "P4" }),
     });
     const user = userEvent.setup();
-    const router = renderApp("/organizer/practice/problems/new/internal");
+    const router = renderApp("/organizer/gym/problems/new/internal");
 
     await screen.findByText(/must start with one/);
     expect(screen.queryByLabelText(/^Label/)).toBeNull();
@@ -715,55 +706,78 @@ describe("practice library problems", () => {
     await user.click(screen.getByRole("button", { name: "Add problem" }));
     await user.click(await screen.findByRole("button", { name: "Save anyway" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/organizer/practice/problems/p-9"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/organizer/gym/problems/p-9"));
     expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ title: "Even or Odd" });
   });
 
   it("edits a practice problem on its practice route and links back to it", async () => {
     libraryServer({ [`PUT /api/organizer/contests/${L}/problems/p-1/internal`]: () => json(200, { ...internalProblem, contestId: L }) });
     const user = userEvent.setup();
-    const router = renderApp("/organizer/practice/problems/p-1/edit");
+    const router = renderApp("/organizer/gym/problems/p-1/edit");
 
     expect(((await screen.findByLabelText(/^Title/)) as HTMLInputElement).value).toBe("Sum of Two");
     const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(breadcrumb).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Practice problems", "/practice"],
-      ["Sum of Two", "/organizer/practice/problems/p-1"],
+      ["Gym", "/gym"],
+      ["Sum of Two", "/organizer/gym/problems/p-1"],
     ]);
-    expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/organizer/practice/problems/p-1");
+    expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/organizer/gym/problems/p-1");
     expect(practiceNavLink().getAttribute("aria-current")).toBe("page");
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await user.click(await screen.findByRole("button", { name: "Save anyway" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/organizer/practice/problems/p-1"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/organizer/gym/problems/p-1"));
+  });
+
+  it("sets the difficulty and tags of a Gym problem", async () => {
+    const calls = libraryServer({
+      [`PUT /api/organizer/contests/${L}/problems/p-1/classification`]: () => json(200, { ...internalProblem, contestId: L, difficulty: "Medium", tags: ["Greedy", "Sorting"] }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/gym/problems/p-1");
+
+    const section = await screen.findByRole("region", { name: "Gym details" });
+    expect(within(section).getByRole("radio", { name: "Not set" })).toHaveProperty("checked", true);
+    await user.click(within(section).getByRole("radio", { name: "Medium" }));
+    await user.click(within(section).getByRole("checkbox", { name: "Greedy" }));
+    await user.click(within(section).getByRole("checkbox", { name: "Sorting" }));
+    await user.click(within(section).getByRole("button", { name: "Save Gym details" }));
+
+    expect(await within(section).findByText("Gym details saved.")).toBeTruthy();
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ difficulty: "Medium", tags: ["Greedy", "Sorting"] });
   });
 
   it("keeps practice problems editable and returns to practice after deleting", async () => {
     libraryServer({ [`DELETE /api/organizer/contests/${L}/problems/p-1`]: () => json(204) });
     const user = userEvent.setup();
-    renderApp("/organizer/practice/problems/p-1");
+    renderApp("/organizer/gym/problems/p-1");
 
-    expect((await screen.findByRole("link", { name: "Practice problems" })).getAttribute("href")).toBe("/practice");
-    expect(screen.getByRole("link", { name: "Edit problem" }).getAttribute("href")).toBe("/organizer/practice/problems/p-1/edit");
+    expect((await screen.findByRole("link", { name: "Edit problem" })).getAttribute("href")).toBe("/organizer/gym/problems/p-1/edit");
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Gym" }).getAttribute("href")).toBe("/gym");
+    expect(screen.getByRole("link", { name: "Edit problem" }).getAttribute("href")).toBe("/organizer/gym/problems/p-1/edit");
     expect(screen.queryByText(/problems are locked/)).toBeNull();
     const deleteSection = screen.getByRole("region", { name: "Delete problem" });
     await user.click(within(deleteSection).getByRole("button", { name: "Delete…" }));
     await user.click(within(deleteSection).getByRole("button", { name: "Delete problem" }));
 
     expect(await screen.findByText("Problem deleted.")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Practice problems" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Gym" })).toBeTruthy();
   });
 
   it.each([
-    ["/organizer/practice/problems/new/toph", "/organizer/practice/problems/new/internal"],
-    [`/organizer/contests/${L}/problems/new/internal`, "/organizer/practice/problems/new/internal"],
-    [`/organizer/contests/${L}/problems/new/toph`, "/organizer/practice/problems/new/internal"],
-    [`/organizer/contests/${L}/problems/p-1`, "/organizer/practice/problems/p-1"],
-    [`/organizer/contests/${L}/problems/p-1/edit`, "/organizer/practice/problems/p-1/edit"],
-    [`/organizer/contests/${L}`, "/practice"],
-    [`/organizer/contests/${L}/scoreboard`, "/practice"],
-    [`/contests/${L}`, "/practice"],
-    [`/contests/${L}/scoreboard`, "/practice"],
+    ["/organizer/gym/problems/new/toph", "/organizer/gym/problems/new/internal"],
+    ["/practice", "/gym"],
+    ["/organizer/practice/problems/new/internal", "/organizer/gym/problems/new/internal"],
+    ["/organizer/practice/problems/p-1", "/organizer/gym/problems/p-1"],
+    ["/organizer/practice/problems/p-1/edit", "/organizer/gym/problems/p-1/edit"],
+    [`/organizer/contests/${L}/problems/new/internal`, "/organizer/gym/problems/new/internal"],
+    [`/organizer/contests/${L}/problems/new/toph`, "/organizer/gym/problems/new/internal"],
+    [`/organizer/contests/${L}/problems/p-1`, "/organizer/gym/problems/p-1"],
+    [`/organizer/contests/${L}/problems/p-1/edit`, "/organizer/gym/problems/p-1/edit"],
+    [`/organizer/contests/${L}`, "/gym"],
+    [`/organizer/contests/${L}/scoreboard`, "/gym"],
+    [`/contests/${L}`, "/gym"],
+    [`/contests/${L}/scoreboard`, "/gym"],
   ])("redirects %s to %s", async (from, to) => {
     libraryServer();
     const router = renderApp(from);
@@ -772,11 +786,183 @@ describe("practice library problems", () => {
     expect(router.state.location.pathname).not.toContain(L);
   });
 
+  it("keeps the query string when an old Practice link redirects", async () => {
+    libraryServer();
+    const router = renderApp("/practice?difficulty=Easy");
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/gym"));
+    expect(router.state.location.search).toBe("?difficulty=Easy");
+  });
+
   it("leaves other contests and the student practice problem page alone", () => {
     expect(practiceRedirect("/organizer/contests/c-1/problems/new/internal")).toBeNull();
     expect(practiceRedirect("/organizer/contests/c-1")).toBeNull();
     expect(practiceRedirect("/contests/c-1")).toBeNull();
     expect(practiceRedirect(`/contests/${L}/problems/p-1`)).toBeNull();
+  });
+});
+
+describe("adding a problem from the Gym", () => {
+  const L = practiceLibraryId;
+  const gymProblems: ProblemSummary[] = [
+    { id: "g-1", label: "P1", title: "Even or Odd", type: "Internal", timeLimitMs: 1000, memoryLimitKb: 262144, sampleCount: 2, hiddenCount: 12 },
+    { id: "g-2", label: "P2", title: "Leap Year", type: "Internal", timeLimitMs: 2000, memoryLimitKb: 131072, sampleCount: 1, hiddenCount: 10 },
+  ];
+  const copied: ProblemDetail = { ...internalProblem, id: "p-9", label: "C", title: "Even or Odd" };
+
+  function gymServer(phase: ContestPhase, extra: Parameters<typeof installFakeServer>[0] = {}) {
+    return server(phase, {
+      [`GET /api/organizer/contests/${L}/problems`]: () => json(200, gymProblems),
+      "POST /api/organizer/contests/c-1/problems/from-gym": () => json(201, copied),
+      "GET /api/organizer/contests/c-1/problems/p-9": () => json(200, copied),
+      ...extra,
+    });
+  }
+
+  it("offers it next to the other ways of adding a problem", async () => {
+    server("Draft");
+    renderApp("/organizer/contests/c-1");
+
+    expect((await screen.findByRole("link", { name: "Add from Gym" })).getAttribute("href")).toBe("/organizer/contests/c-1/problems/new/gym");
+  });
+
+  it("warns that Gym problems are public and copies the chosen one under the next free label", async () => {
+    const calls = gymServer("Draft");
+    const user = userEvent.setup();
+    const router = renderApp("/organizer/contests/c-1/problems/new/gym");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Add a problem from the Gym" })).toBeTruthy();
+    const warning = screen.getByRole("status");
+    expect(within(warning).getByText("Gym problems are public.")).toBeTruthy();
+    expect(within(warning).getByText(/Students may have already seen or solved this problem/)).toBeTruthy();
+    expect(within(warning).getByText(/Later edits to either one don't change the other/)).toBeTruthy();
+    expect(screen.getByText(`P2 · ${formatLimits(gymProblems[1]!)} · 1 sample, 10 hidden`)).toBeTruthy();
+    expect((screen.getByLabelText("Label in this contest") as HTMLInputElement).value).toBe("C");
+
+    await user.click(screen.getByRole("radio", { name: /Even or Odd/ }));
+    await user.click(screen.getByRole("button", { name: "Copy into contest" }));
+
+    expect(await screen.findByText("Problem copied from the Gym.")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/organizer/contests/c-1/problems/p-9");
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ gymProblemId: "g-1", label: "C" });
+  });
+
+  it("searches by title and asks for a choice before copying", async () => {
+    const calls = gymServer("Published");
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/new/gym");
+
+    await user.type(await screen.findByRole("searchbox", { name: "Search the Gym" }), "leap");
+    expect(screen.getAllByRole("radio").map((radio) => radio.closest("label")?.querySelector("span span")?.textContent)).toEqual(["Leap Year"]);
+    await user.click(screen.getByRole("button", { name: "Copy into contest" }));
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Choose a Gym problem to add.");
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+
+    await user.clear(screen.getByRole("searchbox", { name: "Search the Gym" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search the Gym" }), "graphs");
+    expect(screen.getByText("No Gym problems match your search.")).toBeTruthy();
+  });
+
+  it("shows the server's answer when the label is taken", async () => {
+    gymServer("Draft", {
+      "POST /api/organizer/contests/c-1/problems/from-gym": () =>
+        json(400, { title: "The request violates a business rule.", detail: "Problem label 'A' is already used in this contest." }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1/problems/new/gym");
+
+    await user.click(await screen.findByRole("radio", { name: /Leap Year/ }));
+    await user.clear(screen.getByLabelText("Label in this contest"));
+    await user.type(screen.getByLabelText("Label in this contest"), "A");
+    await user.click(screen.getByRole("button", { name: "Copy into contest" }));
+
+    expect(await screen.findByText("Problem label 'A' is already used in this contest.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy into contest" })).toHaveProperty("disabled", false);
+  });
+
+  it("is closed once the contest starts", async () => {
+    gymServer("Running");
+    renderApp("/organizer/contests/c-1/problems/new/gym");
+
+    expect(await screen.findByRole("heading", { name: "Problems can no longer be changed" })).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("picks the first unused letter for the label", () => {
+    expect(nextFreeLabel([])).toBe("A");
+    expect(nextFreeLabel(["a", "B", "D"])).toBe("C");
+    expect(nextFreeLabel([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"])).toBe("");
+  });
+});
+
+describe("copying a finalized contest's problems to the Gym", () => {
+  const L = practiceLibraryId;
+  const more: ProblemSummary[] = [
+    ...summaries,
+    { id: "p-3", label: "C", title: "Graph Walk", type: "Internal", timeLimitMs: 1000, memoryLimitKb: 131072, sampleCount: 2, hiddenCount: 10 },
+  ];
+
+  function finalizedServer(extra: Parameters<typeof installFakeServer>[0] = {}) {
+    let gym: ProblemSummary[] = [{ id: "g-1", label: "P1", title: "sum of two ", type: "Internal", timeLimitMs: 1000, memoryLimitKb: 262144, sampleCount: 1, hiddenCount: 3 }];
+    return server("Finalized", {
+      "GET /api/organizer/contests/c-1/problems": () => json(200, more),
+      [`GET /api/organizer/contests/${L}/problems`]: () => json(200, gym),
+      "POST /api/organizer/contests/c-1/problems/copy-to-gym": () => {
+        gym = [...gym, { ...more[0]!, id: "g-2", label: "P2" }, { ...more[2]!, id: "g-3", label: "P3" }];
+        return json(200, [{ id: "g-2", label: "P2", title: "Sum of Two" }, { id: "g-3", label: "P3", title: "Graph Walk" }]);
+      },
+      ...extra,
+    });
+  }
+
+  it("lists only internal problems, warns about matching titles and copies the chosen ones", async () => {
+    const calls = finalizedServer();
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1");
+
+    const section = await screen.findByRole("region", { name: "Copy to the Gym" });
+    await within(section).findByRole("checkbox", { name: /Sum of Two/ });
+    expect(within(section).getAllByRole("checkbox").map((box) => box.closest("label")?.querySelector(".font-semibold")?.textContent)).toEqual(["Sum of Two", "Graph Walk"]);
+    expect(within(section).getByText("Toph problems can't be copied into the Gym, so they aren't listed.")).toBeTruthy();
+    expect(within(section).getAllByText(/A Gym problem already has this title/)).toHaveLength(1);
+
+    await user.click(within(section).getByRole("checkbox", { name: /Graph Walk/ }));
+    await user.click(within(section).getByRole("checkbox", { name: /Sum of Two/ }));
+    await user.click(within(section).getByRole("button", { name: "Copy 2 problems to the Gym" }));
+
+    expect(await within(section).findByText(/Copied to the Gym: Sum of Two \(P2\), Graph Walk \(P3\)\./)).toBeTruthy();
+    expect(within(section).getByRole("link", { name: "Open the Gym" }).getAttribute("href")).toBe("/gym");
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({ problemIds: ["p-3", "p-1"] });
+    expect(within(section).getAllByRole("checkbox").every((box) => !(box as HTMLInputElement).checked)).toBe(true);
+    await waitFor(() => expect(within(section).getAllByText(/A Gym problem already has this title/)).toHaveLength(2));
+    expect(within(section).getByText(/Copied to the Gym: Sum of Two \(P2\), Graph Walk \(P3\)\./)).toBeTruthy();
+  });
+
+  it("asks for a choice and shows the server's answer", async () => {
+    const calls = finalizedServer({
+      "POST /api/organizer/contests/c-1/problems/copy-to-gym": () =>
+        json(400, { title: "The request violates a business rule.", detail: "A Gym problem needs at least one hidden test case." }),
+    });
+    const user = userEvent.setup();
+    renderApp("/organizer/contests/c-1");
+
+    const section = await screen.findByRole("region", { name: "Copy to the Gym" });
+    await user.click(await within(section).findByRole("button", { name: "Copy to the Gym" }));
+    expect(within(section).getByRole("alert").textContent).toBe("Choose at least one problem to copy.");
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+
+    await user.click(within(section).getByRole("checkbox", { name: /Graph Walk/ }));
+    await user.click(within(section).getByRole("button", { name: "Copy to the Gym" }));
+    expect(await within(section).findByText("A Gym problem needs at least one hidden test case.")).toBeTruthy();
+  });
+
+  it("is offered only after the final standings are published", async () => {
+    server("Ended");
+    renderApp("/organizer/contests/c-1");
+
+    await screen.findByRole("table", { name: "Contest problems" });
+    expect(screen.queryByRole("region", { name: "Copy to the Gym" })).toBeNull();
   });
 });
 

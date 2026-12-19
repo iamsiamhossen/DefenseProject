@@ -172,7 +172,7 @@ describe("organizer submission review", () => {
     );
     renderApp("/organizer/contests/c-1/submissions");
 
-    expect(await screen.findByText("The final standings are published, so only practice submissions can be rejudged.")).toBeTruthy();
+    expect(await screen.findByText("The final standings are published, so only submissions made after the contest can be rejudged.")).toBeTruthy();
     await screen.findByText("3 submissions");
     expect(screen.queryByRole("button", { name: /^Rejudge the submission/ })).toBeNull();
   });

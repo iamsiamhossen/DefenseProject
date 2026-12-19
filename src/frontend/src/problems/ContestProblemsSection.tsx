@@ -27,7 +27,7 @@ export function ContestProblemsSection({ contest }: { contest: ContestDetails })
       </div>
       {contest.phase === "Finalized" && (
         <p className="mt-1 max-w-prose text-sm text-muted">
-          The final standings are published, so these problems are open for practice. Practice submissions are judged but never change the results.
+          The final standings are published, so you can still solve these problems. New submissions are judged but never change the results.
         </p>
       )}
       {contest.phase === "Published" ? (
