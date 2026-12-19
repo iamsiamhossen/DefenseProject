@@ -34,12 +34,12 @@ export function AppLayout() {
       </a>
       <header data-site-chrome className="sticky top-0 z-50 border-b border-rule bg-surface/85 backdrop-blur-md">
         <div className={`${pageContainer} flex h-14 items-center gap-6`}>
-          <Link to="/" aria-label="CP CHAPTER, KYAU" className="flex shrink-0 items-center">
+          <Link to="/" aria-label="CP CHAPTER, KYAU" className="group flex shrink-0 items-center">
             <span className="contents sm:hidden">
-              <LogoMark className="size-7" />
+              <LogoMark className="size-7 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105" />
             </span>
             <span className="hidden sm:contents">
-              <LogoHorizontal className="h-[34px] w-auto" />
+              <LogoHorizontal className="h-[34px] w-auto motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105" />
             </span>
           </Link>
           <div className="hidden h-full min-w-0 flex-1 items-center xl:flex">
