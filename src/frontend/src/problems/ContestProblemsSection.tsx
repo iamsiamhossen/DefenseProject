@@ -4,7 +4,7 @@ import { useApiData } from "../api/useApiData";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { Pill } from "../components/Pill";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import { formatDateTime } from "../contests/contestFormat";
 import type { ContestDetails } from "../contests/contestsApi";
 import { contestProblemsApi } from "./contestProblemsApi";
@@ -92,7 +92,7 @@ function ProblemList({ contestId }: { contestId: string }) {
                   <td className="px-4 py-3.5">
                     <Link to={`/contests/${contestId}/problems/${problem.id}`} className="flex items-center gap-3.5">
                       <span className="scale-125">
-                        <ProblemBalloon label={problem.label} />
+                        <ProblemLabel label={problem.label} />
                       </span>
                       <span className="min-w-0">
                         <span className="block font-semibold text-ink group-hover:text-action">{problem.title}</span>

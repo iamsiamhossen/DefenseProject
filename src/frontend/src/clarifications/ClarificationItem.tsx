@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pill } from "../components/Pill";
 import { formatDateTime } from "../contests/contestFormat";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import type { Clarification } from "./clarificationsApi";
 
 function kindLabel(clarification: Clarification, viewer: "participant" | "organizer"): string {
@@ -27,7 +27,7 @@ interface ClarificationItemProps {
 export function ClarificationItem({ clarification, viewer, isNew = false, askedBy, children }: ClarificationItemProps) {
   const subject = clarification.problemLabel ? (
     <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-      <ProblemBalloon label={clarification.problemLabel} />
+      <ProblemLabel label={clarification.problemLabel} />
       {clarification.problemTitle}
     </span>
   ) : (

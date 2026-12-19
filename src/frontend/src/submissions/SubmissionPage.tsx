@@ -2,7 +2,7 @@ import { Link, useParams } from "react-router";
 import { useApiData } from "../api/useApiData";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import { contestsApi } from "../contests/contestsApi";
 import { SourceCodePanel } from "./SourceCodePanel";
 import { formatReceivedAt, formatUsage } from "./submissionFormat";
@@ -32,7 +32,7 @@ export function SubmissionPage() {
       term: "Problem",
       value: (
         <Link to={`/contests/${contest.id}/problems/${submission.problemId}`} className="inline-flex items-center gap-2 text-action hover:text-action-strong">
-          <ProblemBalloon label={submission.problemLabel} />
+          <ProblemLabel label={submission.problemLabel} />
           {submission.problemTitle}
         </Link>
       ),

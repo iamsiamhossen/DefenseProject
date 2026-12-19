@@ -6,7 +6,7 @@ import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import { practiceLibraryId } from "../practice/practiceApi";
 import { formatLimits, problemsApi, type GymCopy, type ProblemSummary } from "../problems/problemsApi";
 
@@ -116,7 +116,7 @@ function CopyForm({ contestId, problems, gymProblems, onCopied, onCopying }: Cop
                   onChange={() => toggle(problem.id)}
                   className="size-4 shrink-0 accent-action"
                 />
-                <ProblemBalloon label={problem.label} />
+                <ProblemLabel label={problem.label} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{problem.title}</span>
                   <span className="block text-xs text-muted tabular-nums">

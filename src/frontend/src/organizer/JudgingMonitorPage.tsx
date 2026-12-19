@@ -5,7 +5,7 @@ import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { Pill } from "../components/Pill";
 import { formatDateTime } from "../contests/contestFormat";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import { practiceTag, sourceTitle } from "../practice/practiceApi";
 import { SubmissionResult } from "../submissions/SubmissionResult";
 import { judgeIssues, judgingApi, judgingRefreshMs, type JudgeQueue, type MonitorSubmission } from "./judgingApi";
@@ -156,7 +156,7 @@ function SubmissionTable({ rows }: { rows: MonitorSubmission[] }) {
               </td>
               <td className="px-3 py-2">
                 <span className="inline-flex items-center gap-2">
-                  <ProblemBalloon label={submission.problemLabel} />
+                  <ProblemLabel label={submission.problemLabel} />
                   {submission.problemTitle}
                 </span>
               </td>

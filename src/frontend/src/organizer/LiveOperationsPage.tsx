@@ -8,7 +8,7 @@ import { Pill } from "../components/Pill";
 import { formatDateTime } from "../contests/contestFormat";
 import { organizerContestsApi } from "../contests/contestsApi";
 import { PhasePill } from "../contests/PhasePill";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import { liveApi, liveRefreshMs, slowJudgingMs, type LiveOperations, type NotArrived } from "./liveApi";
 import { Countdown, formatCountdown } from "../components/Countdown";
 import { Panel, Stat, useNow, useVisibleRefresh, waited } from "./opsPanels";
@@ -257,7 +257,7 @@ function ProblemTable({ data }: { data: LiveOperations }) {
             <tr key={problem.id}>
               <th scope="row" className="py-2.5 pr-4 text-left font-medium">
                 <span className="flex items-center gap-2">
-                  <ProblemBalloon label={problem.label} />
+                  <ProblemLabel label={problem.label} />
                   {problem.title}
                 </span>
               </th>

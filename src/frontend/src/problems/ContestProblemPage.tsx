@@ -9,7 +9,7 @@ import { LoadingState } from "../components/LoadingState";
 import { ContestClock } from "../contests/ContestClock";
 import { contestsApi, type ContestDetails } from "../contests/contestsApi";
 import { PhasePill } from "../contests/PhasePill";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import { participationApi } from "../participation/participationApi";
 import { RegistrationStatusNotice } from "../participation/ParticipationPanel";
 import { Statement } from "../statements/Statement";
@@ -69,7 +69,7 @@ export function ContestProblemPage() {
       <div className="mt-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight">
-            {!contest.isPracticeLibrary && <ProblemBalloon label={problem.label} />}
+            {!contest.isPracticeLibrary && <ProblemLabel label={problem.label} />}
             {problem.title}
             {progress.get(problem.id)?.solved && <span className="print:hidden"><Pill tone="success">Solved</Pill></span>}
           </h1>
@@ -203,7 +203,7 @@ function ProblemTabs({
                     current ? "bg-action-soft text-ink ring-1 ring-action/40" : "text-muted hover:bg-surface-2 hover:text-ink"
                   }`}
                 >
-                  <ProblemBalloon label={item.label} />
+                  <ProblemLabel label={item.label} />
                   <span className="hidden max-w-36 truncate md:inline">{item.title}</span>
                   <span className="sr-only md:hidden">{item.title}</span>
                   {mine?.solved ? (

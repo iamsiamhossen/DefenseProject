@@ -3,7 +3,7 @@ import { useApiData } from "../api/useApiData";
 import { ButtonLink } from "../components/Button";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import { formatLimits, problemsApi, type ProblemSummary } from "../problems/problemsApi";
 
 export function ProblemsSection({ contestId, editable }: { contestId: string; editable: boolean }) {
@@ -60,7 +60,7 @@ function ProblemTable({ contestId, problems }: { contestId: string; problems: Pr
             <tr key={problem.id} className="border-b border-rule last:border-b-0">
               <td className="px-4 py-3">
                 <span className="flex items-center gap-3">
-                  <ProblemBalloon label={problem.label} />
+                  <ProblemLabel label={problem.label} />
                   <Link to={`/organizer/contests/${contestId}/problems/${problem.id}`} className="font-semibold text-action hover:text-action-strong">
                     {problem.title}
                   </Link>

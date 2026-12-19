@@ -8,7 +8,7 @@ import { controlClasses } from "../components/Field";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
 import { TextArea } from "../components/TextField";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import { organizerContestsApi } from "../contests/contestsApi";
 import { problemsApi, type ProblemSummary } from "../problems/problemsApi";
 import { fieldLimits } from "../fieldLimits";
@@ -363,7 +363,7 @@ function ReviewRow({ contestId, item, finalized, onChanged }: ReviewRowProps) {
         </td>
         <td className="px-4 py-3">
           <span className="flex items-center gap-2">
-            <ProblemBalloon label={submission.problemLabel} />
+            <ProblemLabel label={submission.problemLabel} />
             {submission.problemTitle}
           </span>
         </td>

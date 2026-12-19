@@ -42,7 +42,6 @@ describe("practice problems", () => {
       ["Segment Max", "Hard", "Data structures", "12.5%", "3 tries"],
       ["Graph Walk", "–", "–", "–", "Not attempted"],
     ]);
-    expect(screen.getByRole("table", { name: "Gym problems" }).querySelector("[class*=\"bg-balloon-\"]")).toBeNull();
     expect(screen.getByText(/You've solved 1 of 3\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Sum of Two/ }).getAttribute("href")).toBe(`/contests/${practiceLibraryId}/problems/p-1`);
   });

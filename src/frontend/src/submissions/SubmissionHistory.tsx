@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useApiData } from "../api/useApiData";
 import { LoadFailure } from "../components/LoadFailure";
 import { LoadingState } from "../components/LoadingState";
-import { ProblemBalloon } from "../contests/ProblemBalloon";
+import { ProblemLabel } from "../contests/ProblemLabel";
 import { formatReceivedAt, formatUsage } from "./submissionFormat";
 import { SubmissionResult } from "./SubmissionResult";
 import { isAwaitingResult, submissionsApi } from "./submissionsApi";
@@ -82,7 +82,7 @@ export function SubmissionHistory({ contestId, problemId, refreshKey = 0, team =
               {!problemId && (
                 <td className="px-4 py-2.5">
                   <span className="flex items-center gap-2">
-                    <ProblemBalloon label={submission.problemLabel} />
+                    <ProblemLabel label={submission.problemLabel} />
                     {submission.problemTitle}
                   </span>
                 </td>
