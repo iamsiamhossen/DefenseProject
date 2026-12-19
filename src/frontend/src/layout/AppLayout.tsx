@@ -4,7 +4,7 @@ import { Link, Navigate, Outlet, ScrollRestoration, useLocation } from "react-ro
 import { useAuth } from "../auth/AuthContext";
 import { PasswordChangeRequired } from "../auth/PasswordChangeRequired";
 import { SessionUnavailable } from "../auth/SessionUnavailable";
-import { LogoMark, Wordmark } from "../components/Logo";
+import { LogoHorizontal, LogoMark } from "../components/Logo";
 import { practiceRedirect } from "../organizer/problemOwner";
 import { useInternalCopyTracking } from "../signals/useActivitySignals";
 import { BackToTop } from "./BackToTop";
@@ -34,10 +34,12 @@ export function AppLayout() {
       </a>
       <header data-site-chrome className="sticky top-0 z-50 border-b border-rule bg-surface/85 backdrop-blur-md">
         <div className={`${pageContainer} flex h-14 items-center gap-6`}>
-          <Link to="/" className="flex shrink-0 items-center gap-2 text-sm">
-            <LogoMark className="size-8" />
-            <span className="sr-only sm:not-sr-only">
-              <Wordmark />
+          <Link to="/" aria-label="CP CHAPTER, KYAU" className="flex shrink-0 items-center">
+            <span className="contents sm:hidden">
+              <LogoMark className="size-7" />
+            </span>
+            <span className="hidden sm:contents">
+              <LogoHorizontal className="h-[34px] w-auto" />
             </span>
           </Link>
           <div className="hidden h-full min-w-0 flex-1 items-center xl:flex">
@@ -81,9 +83,9 @@ function SiteFooter() {
     <footer data-site-chrome className="border-t border-rule bg-surface text-sm">
       <div className={`${pageContainer} grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1.5fr]`}>
         <div className="max-w-sm">
-          <p className="flex items-center gap-2.5 text-ink">
-            <LogoMark className="size-7" />
-            <Wordmark />
+          <p>
+            <LogoHorizontal className="h-9 w-auto" />
+            <span className="sr-only">CP CHAPTER, KYAU</span>
           </p>
           <p className="mt-3 text-muted">
             Contests, practice and a club leaderboard for KYAU programmers, run by the KYAU Programming Club.

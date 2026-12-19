@@ -2,6 +2,7 @@
 @import "@fontsource-variable/inter";
 
 @custom-variant compact (@media (max-height: 1200px));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

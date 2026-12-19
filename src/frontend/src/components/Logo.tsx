@@ -1,24 +1,23 @@
-import { useId } from "react";
+import horizontal from "../assets/brand/kyau-cp-logo-horizontal.svg";
+import horizontalWhite from "../assets/brand/kyau-cp-logo-horizontal-white.svg";
+import mark from "../assets/brand/kyau-cp-mark.svg";
+import markWhite from "../assets/brand/kyau-cp-mark-white.svg";
+
+function ThemedImage({ light, dark, className }: { light: string; dark: string; className: string }) {
+  return (
+    <>
+      <img src={light} alt="" aria-hidden="true" className={`${className} dark:hidden`} />
+      <img src={dark} alt="" aria-hidden="true" className={`${className} hidden dark:block`} />
+    </>
+  );
+}
 
 export function LogoMark({ className = "size-8" }: { className?: string }) {
-  const id = `logo-${useId().replace(/:/g, "")}`;
+  return <ThemedImage light={mark} dark={markWhite} className={className} />;
+}
 
-  return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" className={className}>
-      <defs>
-        <linearGradient id={`${id}-tile`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1A9442" />
-          <stop offset="1" stopColor="#0E5F28" />
-        </linearGradient>
-      </defs>
-      <rect x="1" y="1" width="30" height="30" rx="8" fill={`url(#${id}-tile)`} />
-      <g transform="translate(0 2.2)">
-        <path d="M16 4.6c4.3 0 7.5 3.4 7.5 7.8 0 5-3.8 8.7-7.5 8.7s-7.5-3.7-7.5-8.7c0-4.4 3.2-7.8 7.5-7.8Z" fill="#FFFFFF" />
-        <path d="M14.5 21.1h3l-1.5 1.9Z" fill="#FFFFFF" />
-        <path d="m12.5 12.9 2.4 2.4 4.6-4.9" fill="none" stroke="#0E5F28" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      </g>
-    </svg>
-  );
+export function LogoHorizontal({ className = "h-9 w-auto" }: { className?: string }) {
+  return <ThemedImage light={horizontal} dark={horizontalWhite} className={className} />;
 }
 
 export function Wordmark({ className = "text-[18px]" }: { className?: string }) {
